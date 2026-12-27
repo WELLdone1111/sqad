@@ -441,6 +441,8 @@ impl Job {
             "codex" => {
                 cmd.args([
                     "exec",
+                    "--config",
+                    "approval_policy=\"never\"",
                     "--sandbox",
                     if write {
                         "workspace-write"

@@ -26,16 +26,24 @@ pub fn address(text: &str, to: &str) -> (String, bool) {
     } else {
         first
     };
-    let Some(name) = token.strip_prefix('@') else {
-        return (to.into(), false);
-    };
-    let name = name.trim_end_matches([',', ':']).to_lowercase();
-    match name.as_str() {
-        "all" | "усім" => ("all".into(), true),
-        "astra" => ("codex".into(), false),
-        "neon" => ("gemini".into(), false),
-        "agy" => ("antigravity".into(), false),
-        _ => (name, false),
+    if let Some(name) = token.strip_prefix('@') {
+        let name = name.trim_end_matches([',', ':', '?', '!']).to_lowercase();
+        return match name.as_str() {
+            "all" | "усім" | "всім" => ("all".into(), true),
+            "astra" | "астра" | "астро" => ("codex".into(), false),
+            "claude" | "клод" | "клоде" => ("claude".into(), false),
+            "neon" | "неон" => ("gemini".into(), false),
+            "agy" | "antigravity" | "антігравіті" => ("antigravity".into(), false),
+            _ => (name, false),
+        };
+    }
+    let clean = token.trim_end_matches([',', ':', '?', '!']).to_lowercase();
+    match clean.as_str() {
+        "клод" | "клоде" | "claude" => ("claude".into(), false),
+        "астра" | "астро" | "astra" => ("codex".into(), false),
+        "неон" | "neon" => ("gemini".into(), false),
+        "антігравіті" | "antigravity" | "agy" => ("antigravity".into(), false),
+        _ => (to.into(), false),
     }
 }
 
@@ -194,6 +202,8 @@ impl Reply {
             "codex" => {
                 cmd.args([
                     "exec",
+                    "--config",
+                    "approval_policy=\"never\"",
                     "--sandbox",
                     "read-only",
                     "--ephemeral",
