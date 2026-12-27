@@ -1,0 +1,12 @@
+/target/
+/target_v2/
+/.sqad/
+*.tmp
+*.bak
+sqad*.exe
+/.env
+/.env.*
+/REVIEW.md
+/demo/sqad-demo.html
+/demo/sqad-demo.mp4
+/demo/sqad-demo.gif

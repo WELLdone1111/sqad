@@ -1,0 +1,260 @@
+use crate::{
+    codeview, json, memory,
+    model::{TaskKind, TaskStatus},
+    runner,
+    store::{AppState, SharedState},
+};
+use std::{fs, path::PathBuf, sync::mpsc};
+
+struct Project(PathBuf);
+impl Project {
+    fn new() -> Self {
+        static ID: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+        let n = ID.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let name = format!(
+            "sqad_regression_{}_{}_{}",
+            std::process::id(),
+            crate::store::now_unix(),
+            n
+        );
+        let dir = std::env::temp_dir().join(name);
+        fs::create_dir(&dir).unwrap();
+        Self(dir)
+    }
+    fn open(&self) -> SharedState {
+        AppState::open(self.0.clone(), false).unwrap()
+    }
+}
+impl Drop for Project {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.0);
+    }
+}
+
+fn add(s: &mut AppState, agent: &str, files: Vec<String>) -> u32 {
+    s.create_task(
+        format!("Test {}", s.next_task_id),
+        "".into(),
+        TaskKind::Audit,
+        files,
+        vec![],
+        Some(agent.into()),
+        "Owner".into(),
+        false,
+        None,
+    )
+    .unwrap()
+    .id
+}
+
+#[test]
+fn state_recovery_and_exclusive_open() {
+    let p = Project::new();
+    let db = p.0.join(".sqad/state.json");
+    let brief = p.0.join(".sqad/brief.md");
+    let st = p.open();
+    assert!(AppState::open(p.0.clone(), false).is_err());
+    fs::write(&brief, "manual edit").unwrap();
+    add(&mut st.lock().unwrap(), "claude", vec![]);
+    assert_eq!(fs::read_to_string(&brief).unwrap(), "manual edit");
+    assert!(st.lock().unwrap().set_brief("stale edit".into()).is_err());
+    drop(st);
+    assert_eq!(p.open().lock().unwrap().tasks.len(), 1);
+    for raw in ["{", "{}", "[]", r#"{"tasks":[{}]}"#] {
+        fs::write(&db, raw).unwrap();
+        assert!(AppState::open(p.0.clone(), false).is_err());
+        assert_eq!(fs::read_to_string(&db).unwrap(), raw);
+    }
+}
+
+#[test]
+fn file_policy_and_dispatch_recheck() {
+    let p = Project::new();
+    let outside = Project::new();
+    fs::write(outside.0.join("external"), "test").unwrap();
+    fs::write(p.0.join(".env"), "dummy").unwrap();
+    fs::write(p.0.join("one..two.txt"), "test").unwrap();
+    let state = p.open();
+    let mut s = state.lock().unwrap();
+    for file in [
+        ".env",
+        ".sqad/state.json",
+        "..",
+        ".sqad",
+        "D:foo",
+        "x:stream",
+        outside.0.join("external").to_str().unwrap(),
+    ] {
+        assert!(codeview::read_project_file(&p.0, file).is_err());
+        assert!(memory::validate_files(&p.0, &[file.into()]).0.is_empty());
+        assert!(codeview::read_git_diff(&p.0, Some(file)).is_err());
+    }
+    assert!(codeview::read_project_file(&p.0, "one..two.txt").is_ok());
+    add(&mut s, "claude", vec!["one..two.txt".into()]);
+    fs::rename(p.0.join("one..two.txt"), p.0.join("moved")).unwrap();
+    assert_eq!(s.scheduler_tick().unwrap(), "missing_files");
+    assert_eq!(s.tasks[0].status, TaskStatus::NeedsOwner);
+    assert_eq!(s.agents[0].status, "idle");
+}
+
+#[test]
+fn eligible_pair_and_independent_review() {
+    let p = Project::new();
+    let state = p.open();
+    let mut s = state.lock().unwrap();
+    let id = add(&mut s, "claude", vec![]);
+    add(&mut s, "claude", vec![]);
+    add(&mut s, "codex", vec![]);
+    assert!(s.scheduler_tick().unwrap().ends_with("claude"));
+    assert!(s.scheduler_tick().unwrap().ends_with("codex"));
+    assert_eq!(s.agents[0].tokens_used, 0);
+    assert!(s
+        .move_task(id, Some(TaskStatus::Done), None, None, None)
+        .is_err());
+    s.move_task(id, Some(TaskStatus::Review), None, None, None)
+        .unwrap();
+    for reviewer in ["Claude", "claude", "unknown"] {
+        assert!(s
+            .submit_review(id, reviewer.into(), "approve", "".into(), None)
+            .is_err());
+    }
+    s.submit_review(id, "codex".into(), "approve", "ok".into(), None)
+        .unwrap();
+    assert_eq!(s.agents[0].status, "idle");
+    assert_eq!(s.agents[1].current_task, Some(3));
+    assert!(s.scheduler_tick().unwrap().ends_with("claude"));
+    assert!(s
+        .submit_review(id, "codex".into(), "approve", "".into(), None)
+        .is_err());
+}
+
+#[test]
+fn graph_rejects_cycles_and_missing_dependencies() {
+    let p = Project::new();
+    let state = p.open();
+    let mut s = state.lock().unwrap();
+    add(&mut s, "claude", vec![]);
+    add(&mut s, "codex", vec![]);
+    let mut deps =
+        |id, d| s.update_task_plans(id, "set_deps", None, None, String::new(), Some(vec![d]));
+    assert!(deps(1, 2).is_ok());
+    assert!(deps(2, 1).is_err());
+    assert!(deps(1, 1).is_err());
+    assert!(deps(2, 99).is_err());
+}
+
+#[test]
+fn memory_budget_order_and_isolation() {
+    let p = Project::new();
+    let state = p.open();
+    let mut s = state.lock().unwrap();
+    s.brief = "ї".repeat(1800);
+    for _ in 1..=7 {
+        add(&mut s, "claude", vec![]);
+    }
+    for id in (1..=6).rev() {
+        s.owner_decision(id, "approve", format!("summary-{id}"))
+            .unwrap();
+    }
+    s.move_task(7, Some(TaskStatus::Review), None, None, None)
+        .unwrap();
+    s.submit_review(
+        7,
+        "codex".into(),
+        "return",
+        "redo".into(),
+        Some("task-specific".into()),
+    )
+    .unwrap();
+    s.push_chat("Owner", "all", Some(1), "unrelated text", true, "decision");
+    s.push_chat("Owner", "all", None, "shared note", true, "decision");
+    let cap = s.capsule_for_task(&s.tasks[6]);
+    assert!(cap.tier0_tokens <= 450);
+    assert_eq!(cap.total_tokens, memory::estimate_tokens(&cap.prompt_text));
+    assert!(cap.prompt_text.contains("summary-1"));
+    assert!(!cap.prompt_text.contains("summary-6"));
+    assert!(cap.prompt_text.contains("task-specific"));
+    assert!(cap.prompt_text.contains("shared note"));
+    assert!(!cap.prompt_text.contains("unrelated text"));
+}
+
+#[test]
+fn stream_coalesces_and_pin_rotation_revokes() {
+    let p = Project::new();
+    let state = p.open();
+    let mut s = state.lock().unwrap();
+    s.access_pin = "838184".into();
+    let (tx, rx) = mpsc::sync_channel(1);
+    s.subscribers.push(tx);
+    for _ in 0..100 {
+        s.broadcast();
+    }
+    assert!(!s.snapshot_json().to_string_compact().contains("838184"));
+    assert!(rx.try_recv().is_ok());
+    assert_eq!(rx.try_recv(), Err(mpsc::TryRecvError::Empty));
+    s.configure_network(false, 0, String::new());
+    assert_eq!(rx.try_recv(), Err(mpsc::TryRecvError::Disconnected));
+    assert!(s.net_endpoints.is_empty());
+}
+
+#[test]
+fn live_result_requires_review_and_errors_escalate() {
+    let p = Project::new();
+    let st = AppState::open(p.0.clone(), true).unwrap();
+    let mut s = st.lock().unwrap();
+    s.config.setup_completed = true;
+    let id = add(&mut s, "claude", vec![]);
+    assert_eq!(s.scheduler_tick().unwrap(), "paused");
+    s.config.paused_all = false;
+    s.scheduler_tick().unwrap();
+    assert_eq!(s.pending_job.take().unwrap().task.id, id);
+    assert!(s.owner_decision(id, "approve", String::new()).is_err());
+    runner::finish(&mut s, id, Ok("ok\nmemory_fact: Result".into())).unwrap();
+    assert_eq!(s.tasks[0].status, TaskStatus::Review);
+    assert_eq!(s.facts.last().unwrap().source_task, Some(id));
+    assert_eq!(s.agents[0].current_task, None);
+    let second = add(&mut s, "codex", vec![]);
+    s.scheduler_tick().unwrap();
+    s.pending_job.take();
+    runner::finish(&mut s, second, Err("timed out".into())).unwrap();
+    assert_eq!(s.tasks[1].status, TaskStatus::NeedsOwner);
+}
+
+#[test]
+fn json_limits_and_unicode() {
+    assert!(json::parse(&format!("{}0{}", "[".repeat(52), "]".repeat(52))).is_err());
+    assert!(json::parse(r#""\ud800""#).is_err());
+    assert_eq!(
+        json::parse(r#""\ud83d\ude03""#).unwrap().as_str(),
+        Some("😃")
+    );
+    assert!(json::parse("4294967296").unwrap().as_u32().is_none());
+    assert!(json::parse("2.5").unwrap().as_u32().is_none());
+}
+
+#[test]
+fn interrupted_cli_is_not_relaunched() {
+    let p = Project::new();
+    let st = AppState::open(p.0.clone(), true).unwrap();
+    {
+        let mut s = st.lock().unwrap();
+        s.config.setup_completed = true;
+        s.config.paused_all = false;
+        add(&mut s, "codex", vec![]);
+        s.scheduler_tick().unwrap();
+        assert_eq!(s.active_job, Some(1));
+    }
+    drop(st);
+    let st = p.open();
+    let s = st.lock().unwrap();
+    assert_eq!(s.tasks[0].status, TaskStatus::NeedsOwner);
+    assert!(s.tasks[0].blocked_reason.contains("Interrupted"));
+    assert_eq!(s.agents[1].status, "idle");
+}
+
+#[test]
+fn strict_json_never_silently_changes_values() {
+    for raw in ["-", "1.", "01", "-.2", r#"{"x":1,"x":2}"#] {
+        assert!(json::parse(raw).is_err(), "{raw}");
+    }
+}

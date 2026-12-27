@@ -1,0 +1,2897 @@
+<!doctype html>
+<html lang="uk" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<meta name="theme-color" content="#11100f" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="sqad" />
+<title>sqad · Autonomous AI Coding Team Orchestrator</title>
+<style>
+  /* Exact Stitch PewDiePie Hyprland / Neovim "Dionysus" tactile retro-CRT design tokens (100% offline) */
+  :root {
+    --canvas: #11100f;
+    --surface: #191816;
+    --card: #211f1c;
+    --elevated: #292622;
+    --owner-bg: #261f24;
+    --text: #e6dfd5;
+    --muted: #a69d91;
+    --dim: #736b61;
+    --outline: #2f2c27;
+    --outline-ochre: #6e562e;
+    --outline-red: #6b322e;
+    --outline-sage: #47593e;
+    --outline-slate: #3e4e5c;
+    --red: #c85a53;
+    --red-bg: #361e1c;
+    --red-fg: #f2b8b4;
+    --ochre: #d6a85c;
+    --ochre-bg: #302617;
+    --ochre-fg: #f2d59e;
+    --sage: #8fae7f;
+    --sage-bg: #212b1d;
+    --sage-fg: #c2deb3;
+    --slate: #7d9bb5;
+    --slate-bg: #1d252c;
+    --slate-fg: #b8d0e6;
+    --gap: 10px;
+    --font: "Instrument Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+    --head: "Wix Madefor Display", "Segoe UI", system-ui, sans-serif;
+    --mono: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+  }
+  [data-theme="light"] {
+    --canvas: #dfd9cf;
+    --surface: #eae4dc;
+    --card: #f5f0e8;
+    --elevated: #fbf8f3;
+    --owner-bg: #ede2ea;
+    --text: #221f1c;
+    --muted: #5e574e;
+    --dim: #8a8175;
+    --outline: #cfc7bb;
+    --outline-ochre: #b89452;
+    --outline-red: #b56660;
+    --outline-sage: #6f8f60;
+    --outline-slate: #64829c;
+    --red: #a8423c;
+    --red-bg: #f0d7d5;
+    --red-fg: #6b201c;
+    --ochre: #9c6f1f;
+    --ochre-bg: #efe3ca;
+    --ochre-fg: #5e410d;
+    --sage: #456e3a;
+    --sage-bg: #dce8d6;
+    --sage-fg: #26421e;
+    --slate: #3b5f7d;
+    --slate-bg: #d9e4ee;
+    --slate-fg: #20394f;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; height: 100%; background: var(--canvas); color: var(--text);
+    font-family: var(--font); font-size: 13px; line-height: 1.44; overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+  .tabular { font-variant-numeric: tabular-nums; }
+
+  /* Stitch Tactile & Retro-CRT utilities */
+  .tactile-pane {
+    box-shadow: inset 0 1px 0 rgba(230,223,213,0.045), 0 3px 0 rgba(0,0,0,0.35);
+  }
+  .retro-pane {
+    background-image: repeating-linear-gradient(
+      to bottom, transparent 0px, transparent 2px, rgba(0,0,0,0.08) 2px, rgba(0,0,0,0.08) 4px
+    );
+    box-shadow: inset 0 1px 0 rgba(230,223,213,0.05), inset 0 0 36px rgba(0,0,0,0.28), 0 3px 0 rgba(0,0,0,0.4);
+  }
+  [data-theme="light"] .retro-pane { background-image: none; box-shadow: 0 2px 6px rgba(0,0,0,0.08); }
+  .tactile-card {
+    box-shadow: inset 0 1px 0 rgba(230,223,213,0.055), 0 2px 0 rgba(0,0,0,0.38);
+    transition: transform .1s ease-out, border-color .1s ease-out, box-shadow .1s ease-out;
+  }
+  .tactile-card:hover {
+    transform: translateY(-1px);
+    box-shadow: inset 0 1px 0 rgba(230,223,213,0.08), 0 3px 0 rgba(0,0,0,0.46);
+  }
+  .tactile-btn {
+    box-shadow: inset 0 1px 0 rgba(230,223,213,0.1), 0 2px 0 rgba(0,0,0,0.5);
+    transition: transform .09s ease-out, box-shadow .09s ease-out, border-color .1s;
+  }
+  .tactile-btn:active {
+    transform: translateY(1px);
+    box-shadow: inset 0 1px 2px rgba(0,0,0,0.45), 0 0 0 rgba(0,0,0,0.5);
+  }
+  .retro-led {
+    width: 8px; height: 8px; border-radius: 999px; background: var(--sage);
+    box-shadow: 0 0 6px rgba(143,174,127,0.8), inset 0 1px 1px rgba(255,255,255,0.4);
+  }
+  .retro-led.off { background: var(--red); box-shadow: none; }
+  .retro-led.pulse { animation: ledpulse 1.5s infinite ease-in-out; }
+  @keyframes ledpulse { 0%,100% { opacity: 1; } 50% { opacity: 0.35; } }
+  .phosphor-sage { text-shadow: 0 0 8px rgba(143,174,127,0.28); }
+  .phosphor-ochre { text-shadow: 0 0 8px rgba(214,168,92,0.28); }
+
+  .shell {
+    display: flex; flex-direction: column; height: 100vh;
+    padding: var(--gap); gap: var(--gap); background: var(--canvas);
+  }
+
+  /* 1. Stitch Floating Waybar */
+  .waybar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 8px; flex-shrink: 0;
+  }
+  .wb-pill {
+    display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px;
+    background: var(--surface); border: 1px solid var(--outline); border-radius: 9999px;
+  }
+  .wb-pill.compact { padding: 4px; gap: 4px; }
+  .brand-sq {
+    width: 24px; height: 24px; border-radius: 6px; background: var(--red); color: #121211;
+    font-family: var(--mono); font-size: 12px; font-weight: 700; display: grid; place-items: center;
+  }
+  .brand-title { font-family: var(--head); font-size: 14px; font-weight: 600; }
+  .ws-tab {
+    border: none; background: transparent; color: var(--muted); font-family: var(--mono);
+    font-size: 12px; font-weight: 500; padding: 4px 12px; border-radius: 9999px; cursor: pointer;
+    transition: color .1s, background .1s;
+  }
+  .ws-tab:hover { color: var(--text); }
+  .ws-tab.active { background: var(--red); color: #121211; font-weight: 600; }
+  .tele { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+  .tele .sep { color: var(--outline); }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px;
+    background: var(--card); border: 1px solid var(--outline); border-radius: 9999px;
+    color: var(--text); font-family: var(--font); font-size: 12px; font-weight: 500;
+    cursor: pointer;
+  }
+  .btn:hover { border-color: var(--outline-ochre); }
+  .btn.primary { background: var(--ochre); color: #11100f; border-color: var(--outline-ochre); font-weight: 600; }
+  .btn.sage { background: var(--sage-bg); color: var(--sage-fg); border-color: var(--outline-sage); }
+  .btn.red { background: var(--red-bg); color: var(--red-fg); border-color: var(--outline-red); }
+  .btn.ochre { background: var(--ochre-bg); color: var(--ochre-fg); border-color: var(--outline-ochre); }
+  .btn.sm { padding: 2px 8px; font-size: 11px; }
+  .btn.sq { border-radius: 7px; }
+  .btn.mono { font-family: var(--mono); }
+
+  /* 2. Main Split Tiling Area (68% Left / 32% Right) */
+  .tiling {
+    flex: 1; min-height: 0; display: grid;
+    grid-template-columns: minmax(0, 68fr) minmax(0, 32fr); gap: var(--gap);
+  }
+  @media (min-width:1081px) and (max-width:1399px) {
+    .tiling { grid-template-columns:minmax(0,1fr) 310px; }
+  }
+  .pane {
+    background: var(--surface); border: 1px solid var(--outline); border-radius: 12px;
+    display: flex; flex-direction: column; min-height: 0; min-width: 0; overflow: hidden;
+  }
+  .ws-view { display: none; flex: 1; min-height: 0; flex-direction: column; overflow: hidden; }
+  .ws-view.active { display: flex; }
+
+  /* Stitch Living Team Roster (Solo / Lead + Subagents / Resting) */
+  .roster-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 8px; padding: 14px 16px 10px; flex-shrink: 0;
+  }
+  .agent-card {
+    background: var(--card); border: 1px solid var(--outline); border-radius: 8px;
+    padding: 11px 12px; display: flex; flex-direction: column; justify-content: space-between; gap: 9px;
+  }
+  .agent-card.is-lead { border-color: var(--outline-sage); }
+  .agent-card.is-working { border-color: var(--outline-ochre); }
+  .agent-card.is-resting { border-color: var(--outline-slate); }
+  .a-row { display: flex; align-items: flex-start; gap: 9px; }
+  .a-badge {
+    width: 34px; height: 34px; flex-shrink: 0; border-radius: 8px;
+    display: grid; place-items: center; font-family: var(--head); font-size: 14px; font-weight: 700;
+  }
+  .a-head { flex: 1; min-width: 0; }
+  .a-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .a-name { font-family: var(--head); font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .a-role-pill {
+    padding: 2px 7px; border-radius: 9999px; font-family: var(--mono); font-size: 10.5px;
+    background: var(--elevated); border: 1px solid var(--outline); color: var(--muted); flex-shrink: 0;
+  }
+  .a-role-pill.lead { background: var(--sage-bg); border-color: var(--outline-sage); color: var(--sage-fg); }
+  .a-role-pill.rest { background: var(--slate-bg); border-color: var(--outline-slate); color: var(--slate-fg); }
+  .a-sub { font-size: 12px; color: var(--muted); margin-top: 1px; }
+
+  .status-pill {
+    display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 9999px;
+    font-family: var(--mono); font-size: 11.2px; align-self: flex-start;
+  }
+  .sp-working { background: var(--ochre-bg); color: var(--ochre-fg); border: 1px solid var(--outline-ochre); }
+  .sp-lead { background: var(--sage-bg); color: var(--sage-fg); border: 1px solid var(--outline-sage); }
+  .sp-rest { background: var(--slate-bg); color: var(--slate-fg); border: 1px solid var(--outline-slate); }
+  .sp-idle { background: var(--elevated); color: var(--muted); border: 1px solid var(--outline); }
+  .sp-paused { background: var(--red-bg); color: var(--red-fg); border: 1px solid var(--outline-red); }
+
+  /* Nested Subagent Tree Pills inside Lead card */
+  .sub-tree {
+    padding-left: 6px; margin-left: 4px; border-left: 1px solid rgba(71,89,62,0.7);
+    display: flex; flex-direction: column; gap: 4px; margin-top: 5px;
+  }
+  .sub-pill {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    padding: 3px 7px; border-radius: 6px; background: var(--canvas);
+    border: 1px solid var(--outline); font-family: var(--mono); font-size: 11px; color: var(--muted);
+  }
+  .sub-pill .sub-live { color: var(--ochre); font-weight: 600; flex-shrink: 0; }
+  .sub-pill .sub-done { color: var(--sage); flex-shrink: 0; }
+  .a-quick { display: flex; gap: 4px; margin-left: auto; }
+  .mini-icon-btn {
+    border: 1px solid var(--outline); background: var(--canvas); color: var(--muted);
+    border-radius: 5px; padding: 1px 5px; font-size: 10.5px; cursor: pointer; font-family: var(--mono);
+  }
+  .mini-icon-btn:hover { color: var(--text); border-color: var(--outline-ochre); }
+
+  /* Board Toolbar & 5 Columns */
+  .board-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    margin: 0 16px; padding: 8px 0; border-top: 1px solid var(--outline); border-bottom: 1px solid var(--outline);
+    flex-shrink: 0;
+  }
+  .kbd {
+    padding: 2px 6px; border-radius: 4px; background: var(--card); border: 1px solid var(--outline);
+    font-family: var(--mono); font-size: 11px; color: var(--text);
+  }
+  .board-grid {
+    flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(5,minmax(138px,1fr));
+    gap: 8px; padding: 10px 16px 14px; overflow-x: auto; overflow-y: hidden;
+  }
+  .col {
+    display: flex; flex-direction: column; min-height: 0;
+    background: var(--canvas); border: 1px solid var(--outline); border-radius: 8px; overflow: hidden;
+  }
+  .col.col-owner { border-color: var(--outline-ochre); }
+  .col.drag-over { border-color: var(--ochre); box-shadow: inset 0 0 0 1px var(--ochre); }
+  .col-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 10px; border-bottom: 1px solid var(--outline);
+    font-size: 12px; font-weight: 600; color: var(--muted);
+  }
+  .col.col-owner .col-head { color: var(--ochre); background: rgba(48,38,23,0.45); }
+  .col-body {
+    flex: 1; overflow-y: auto; padding: 7px; display: flex; flex-direction: column; gap: 8px;
+  }
+
+  /* Stitch Kanban Task Card with Segmented Plan Progress Bars */
+  .k-card {
+    background: var(--card); border: 1px solid var(--outline); border-radius: 8px;
+    padding: 10px; cursor: pointer; display: flex; flex-direction: column; gap: 7px;
+  }
+  .k-card.owner-wait { border-color: var(--outline-ochre); }
+  .k-card.has-missing { border-left: 3px solid var(--red); }
+  .k-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-family: var(--mono); font-size: 11px; }
+  .k-id { color: var(--ochre); font-weight: 600; }
+  .k-tok {
+    padding: 1px 6px; border-radius: 999px; background: var(--sage-bg); color: var(--sage-fg);
+    border: 1px solid var(--outline-sage); font-size: 10.5px;
+  }
+  .k-tok.ochre { background: var(--ochre-bg); color: var(--ochre-fg); border-color: var(--outline-ochre); }
+  .k-title { font-family: var(--head); font-size: 13px; font-weight: 600; line-height: 1.32; }
+  .k-note { font-size: 11.5px; color: var(--ochre); line-height: 1.35; }
+  .seg-bars { display: flex; gap: 3px; height: 3px; }
+  .seg { flex: 1; border-radius: 99px; background: var(--outline); }
+  .seg.done { background: var(--sage); }
+  .seg.working { background: var(--ochre); }
+  .seg.blocked { background: var(--red); }
+  .k-plan-txt { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+  .k-foot { font-family: var(--mono); font-size: 11px; color: var(--muted); display: flex; justify-content: space-between; }
+  .k-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 2px; }
+  .empty-col { text-align: center; color: var(--dim); font-family: var(--mono); font-size: 11px; padding: 20px 6px; }
+
+  /* 2. Stitch Detective Evidence Corkboard */
+  .graph-hud {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    margin: 12px 14px 8px; padding: 8px 12px;
+    background: var(--card); border: 1px solid var(--outline); border-radius: 8px; flex-shrink: 0;
+  }
+  .legend { display: flex; flex-wrap: wrap; gap: 12px; font-family: var(--mono); font-size: 11px; color: var(--muted); }
+  .legend-item { display: inline-flex; align-items: center; gap: 5px; }
+  .sw { width: 16px; height: 2px; border-radius: 2px; display: inline-block; }
+  .corkboard {
+    position: relative; flex: 1; margin: 0 14px 12px; border-radius: 8px;
+    border: 1px solid var(--outline); overflow: hidden; cursor: grab; user-select: none;
+    background-color: #141210;
+    background-image: radial-gradient(rgba(166,157,145,0.18) 1px, transparent 1px);
+    background-size: 20px 20px;
+  }
+  [data-theme="light"] .corkboard { background-color: #e4ddd2; background-image: radial-gradient(rgba(34,31,28,0.15) 1px, transparent 1px); }
+  .corkboard:active { cursor: grabbing; }
+  .g-vp { position: absolute; inset: 0; transform-origin: 0 0; }
+  svg.yarn-svg { position: absolute; left: 0; top: 0; width: 4200px; height: 2800px; pointer-events: none; overflow: visible; }
+  .g-node { position: absolute; cursor: grab; user-select: none; }
+  .g-node:active { cursor: grabbing; z-index: 30; }
+  .retro-index {
+    background-image: linear-gradient(to bottom, transparent 27px, rgba(230,223,213,0.035) 28px);
+    background-size: 100% 28px;
+  }
+  .pin {
+    position: absolute; top: -7px; left: 50%; transform: translateX(-50%);
+    width: 13px; height: 13px; border-radius: 9999px; border: 1px solid rgba(17,16,15,0.75);
+    box-shadow: 0 3px 4px rgba(0,0,0,0.65), inset 0 2px 2px rgba(255,255,255,0.32), inset 0 -2px 2px rgba(0,0,0,0.35);
+    z-index: 10;
+  }
+  .pin.sm { width: 10px; height: 10px; top: -5px; }
+  .pin.red { background: radial-gradient(circle at 35% 30%, #e07b74, #c85a53 60%, #822623 100%); }
+  .pin.ochre { background: radial-gradient(circle at 35% 30%, #ebd094, #d6a85c 60%, #7c5812 100%); }
+  .pin.sage { background: radial-gradient(circle at 35% 30%, #b5d1a6, #8fae7f 60%, #47593e 100%); }
+  .pin.slate { background: radial-gradient(circle at 35% 30%, #a5c0d6, #7d9bb5 60%, #3e4e5c 100%); }
+
+  .gn-task {
+    width: 225px; padding: 12px 11px 10px; border-radius: 8px;
+    background: var(--card); border: 1px solid var(--outline-red);
+  }
+  .gn-plan {
+    width: 195px; padding: 10px 10px 8px; border-radius: 8px;
+    background: var(--card); border: 1px solid var(--outline-ochre); font-size: 11.5px;
+  }
+  .gn-sub {
+    width: 175px; padding: 7px 9px; border-radius: 7px;
+    background: var(--surface); border: 1px dashed var(--outline-sage); font-size: 11px; color: var(--muted);
+  }
+  .gn-sub.done { border-style: solid; color: var(--sage-fg); }
+  .gn-fact {
+    width: 205px; padding: 9px 10px; border-radius: 8px;
+    background: var(--slate-bg); border: 1px solid var(--outline-slate); font-size: 11px; color: var(--slate-fg);
+  }
+  /* Pinned Lead Agent Medallion & Satellite Subagent Pills (Stitch Screen 2!) */
+  .gn-agent {
+    display: flex; flex-direction: column; align-items: center; gap: 4px; width: 68px;
+  }
+  .medallion {
+    width: 44px; height: 44px; border-radius: 9999px; display: grid; place-items: center;
+    font-family: var(--head); font-size: 16px; font-weight: 700; position: relative;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+  }
+  .medallion-lbl {
+    padding: 1px 8px; border-radius: 9999px; font-family: var(--mono); font-size: 10.5px;
+    background: var(--card); border: 1px solid var(--outline); color: var(--text); white-space: nowrap;
+  }
+  .gn-subagent {
+    padding: 4px 10px; border-radius: 9999px; background: var(--surface);
+    border: 1px dashed var(--outline-sage); font-family: var(--mono); font-size: 11px;
+    color: var(--ochre-fg); white-space: nowrap; box-shadow: 0 4px 12px rgba(0,0,0,0.45);
+  }
+  .gn-subagent.done { color: var(--sage-fg); }
+
+  /* 3. Brain & 4. Code */
+  .brain-grid {
+    flex: 1; overflow-y: auto; padding: 14px 16px;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-content: start;
+  }
+  .panel-box {
+    background: var(--card); border: 1px solid var(--outline); border-radius: 8px;
+    padding: 12px; display: flex; flex-direction: column; gap: 8px;
+  }
+  .panel-box h3 { margin: 0; font-family: var(--head); font-size: 13.5px; }
+  .prompt-pre {
+    background: var(--canvas); border: 1px solid var(--outline); border-radius: 7px;
+    padding: 10px; font-family: var(--mono); font-size: 11px; white-space: pre-wrap;
+    color: var(--muted); max-height: 240px; overflow-y: auto; margin: 0;
+  }
+  .elo-row {
+    display: flex; align-items: center; justify-content: space-between; padding: 5px 8px;
+    background: var(--canvas); border: 1px solid var(--outline); border-radius: 6px;
+    font-family: var(--mono); font-size: 11px;
+  }
+  .code-split { display: flex; flex: 1; min-height: 0; overflow: hidden; }
+  .code-tree {
+    width: 245px; border-right: 1px solid var(--outline); display: flex; flex-direction: column;
+    background: var(--canvas);
+  }
+  .code-tree-top { padding: 9px; border-bottom: 1px solid var(--outline); display: flex; flex-direction: column; gap: 6px; }
+  .code-list { flex: 1; overflow-y: auto; padding: 6px; display: flex; flex-direction: column; gap: 2px; }
+  .file-row {background:transparent;border:1px solid transparent;flex-shrink:0;
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    padding: 4px 7px; border-radius: 6px; font-family: var(--mono); font-size: 11px;
+    color: var(--muted); cursor: pointer;
+  }
+  .file-row:hover { background: var(--card); color: var(--text); }
+  .file-row.active { background: var(--red-bg); color: var(--red-fg); border: 1px solid var(--outline-red); }
+  .code-viewer { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; }
+  .code-bar {
+    display: flex; align-items: center; gap: 8px; padding: 8px 12px;
+    border-bottom: 1px solid var(--outline); font-family: var(--mono); font-size: 11.5px;
+  }
+  .code-body {
+    flex: 1; overflow: auto; padding: 10px 0; font-family: var(--mono); font-size: 11.8px;
+    line-height: 1.5; background: var(--canvas);
+  }
+  .c-line { display: flex; padding: 0 12px; white-space: pre; }
+  .c-ln { width: 42px; flex-shrink: 0; color: var(--dim); user-select: none; text-align: right; padding-right: 12px; }
+  .c-line.d-add { background: rgba(143,174,127,0.16); color: var(--sage-fg); }
+  .c-line.d-del { background: rgba(200,90,83,0.18); color: var(--red-fg); }
+  .c-line.d-hunk { background: rgba(125,155,181,0.14); color: var(--slate-fg); font-weight: 700; }
+
+  /* Right Pane: Stitch Team Chat */
+  .chat-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 13px 16px 8px;
+  }
+  .chat-head h3 { margin: 0; font-family: var(--head); font-size: 15px; font-weight: 600; }
+  .chat-filters { display: flex; gap: 5px; padding: 0 16px 10px; flex-wrap: wrap; }
+  .f-btn {
+    padding: 3px 10px; border-radius: 9999px; border: 1px solid var(--outline);
+    background: var(--card); color: var(--muted); font-size: 11.5px; cursor: pointer;
+  }
+  .f-btn.active { background: var(--red); color: #121211; border-color: var(--red); font-weight: 600; }
+  .chat-feed {
+    flex: 1; overflow-y: auto; padding: 4px 16px 10px; display: flex; flex-direction: column; gap: 9px;
+  }
+  .msg {
+    padding: 10px 12px; border-radius: 8px; background: var(--card);
+    border: 1px solid var(--outline); font-size: 12.5px;
+  }
+  .msg.owner { background: var(--owner-bg); border-color: #4b3847; }
+  .msg.alert { background: var(--red-bg); border-color: var(--outline-red); }
+  .msg.system { background: transparent; border-style: dashed; color: var(--muted); font-size: 11.5px; }
+  .m-head { display: flex; align-items: center; gap: 6px; margin-bottom: 5px; font-size: 12px; }
+  .m-from { font-weight: 600; }
+  .m-task {
+    font-family: var(--mono); font-size: 11px; padding: 1px 6px; border-radius: 5px;
+    background: var(--ochre-bg); color: var(--ochre-fg); cursor: pointer;
+  }
+  .m-ts { margin-left: auto; color: var(--dim); font-family: var(--mono); font-size: 11px; }
+  .m-text { white-space: pre-wrap; word-break: break-word; line-height: 1.44; }
+  .m-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 7px; gap: 6px; }
+  .v-btn {
+    border: 1px solid var(--outline); background: var(--canvas); color: var(--muted);
+    border-radius: 5px; padding: 2px 7px; font-family: var(--mono); font-size: 10.5px; cursor: pointer;
+  }
+  .v-btn:hover { color: var(--text); border-color: var(--outline-ochre); }
+
+  .composer {
+    padding: 10px 14px 12px; border-top: 1px solid var(--outline);
+    display: flex; flex-direction: column; gap: 7px;
+  }
+  .m-chips { display: flex; gap: 5px; flex-wrap: wrap; }
+  .m-chip {
+    font-family: var(--mono); font-size: 11px; padding: 2px 8px; border-radius: 9999px;
+    background: var(--card); border: 1px solid var(--outline); color: var(--muted); cursor: pointer;
+  }
+  .m-chip:hover { color: var(--text); border-color: var(--outline-ochre); }
+  .c-row { display: flex; gap: 6px; }
+  .c-inp {
+    flex: 1; background: var(--canvas); border: 1px solid var(--outline); border-radius: 6px;
+    color: var(--text); padding: 7px 10px; font-family: var(--mono); font-size: 12px; outline: none;
+  }
+  .c-inp:focus { border-color: var(--outline-ochre); }
+
+  /* 3. Stitch Bottom Neovim Lualine */
+  .lualine {
+    display: flex; align-items: center; gap: 12px; padding: 5px 12px;
+    background: var(--surface); border: 1px solid var(--outline); border-radius: 9999px;
+    font-family: var(--mono); font-size: 11.5px; color: var(--muted); flex-shrink: 0;
+  }
+  .ll-badge {
+    padding: 2px 9px; border-radius: 9999px; background: var(--sage); color: #11100f;
+    font-weight: 700; letter-spacing: 0.3px;
+  }
+  .ll-badge.paused { background: var(--red); }
+
+  /* Modals */
+  .backdrop {
+    position: fixed; inset: 0; background: rgba(10,9,8,0.78); backdrop-filter: blur(4px);
+    display: none; align-items: center; justify-content: center; z-index: 60; padding: 16px;
+  }
+  .backdrop.open { display: flex; }
+  .modal {
+    width: min(820px, 100%); max-height: 90vh; display: flex; flex-direction: column;
+    background: var(--surface); border: 1px solid var(--outline-ochre); border-radius: 12px;
+    box-shadow: 0 18px 48px rgba(0,0,0,0.62); overflow: hidden;
+  }
+  .modal.narrow { width: min(490px, 100%); }
+  .m-top { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid var(--outline); }
+  .m-top h2 { margin: 0; font-family: var(--head); font-size: 15px; }
+  .m-body { padding: 14px 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+  .m-foot { padding: 10px 16px; border-top: 1px solid var(--outline); display: flex; justify-content: flex-end; gap: 8px; }
+  label.fld { display: flex; flex-direction: column; gap: 4px; font-size: 11.5px; color: var(--muted); }
+  input.inp, textarea.inp, select.inp {
+    background: var(--canvas); border: 1px solid var(--outline); border-radius: 6px;
+    color: var(--text); padding: 7px 9px; font-family: var(--font); font-size: 12.5px; outline: none;
+  }
+  textarea.inp { font-family: var(--mono); font-size: 11.5px; resize: vertical; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .plan-box { background: var(--card); border: 1px solid var(--outline); border-radius: 8px; padding: 8px 10px; }
+  .sub-item { display: flex; align-items: center; gap: 7px; padding: 3px 0 3px 14px; font-size: 12px; }
+  .sub-item.done { text-decoration: line-through; color: var(--sage); }
+  .capsule-box {
+    background: var(--canvas); border: 1px solid var(--outline); border-radius: 7px;
+    padding: 9px; font-family: var(--mono); font-size: 11px; white-space: pre-wrap;
+    max-height: 210px; overflow-y: auto; color: var(--muted);
+  }
+  .bar-wrap { height: 6px; background: var(--canvas); border-radius: 99px; overflow: hidden; }
+  .bar-fill { height: 100%; background: var(--sage); }
+  .bar-fill.over { background: var(--red); }
+  .fact-row {
+    display: flex; align-items: flex-start; gap: 8px; padding: 7px 9px;
+    background: var(--canvas); border: 1px solid var(--outline); border-radius: 7px;
+  }
+  .fact-row.pinned { border-color: var(--outline-ochre); }
+  .toast {
+    position: fixed; bottom: 42px; left: 50%; transform: translateX(-50%);
+    background: var(--card); border: 1px solid var(--outline-ochre); color: var(--text);
+    padding: 7px 14px; border-radius: 9999px; font-family: var(--mono); font-size: 11.5px;
+    z-index: 95; display: none;
+  }
+  .toast.show { display: block; }
+
+  /* 4-Step Tactile Setup Wizard */
+  .modal.wizard { width: min(740px, 100%); }
+  .wiz-steps {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+    padding: 10px 16px; background: var(--canvas); border-bottom: 1px solid var(--outline);
+  }
+  .wiz-step {
+    display: flex; align-items: center; gap: 7px; padding: 6px 9px; border-radius: 7px;
+    border: 1px solid var(--outline); background: var(--surface); color: var(--muted);
+    font-family: var(--mono); font-size: 11px; cursor: pointer; transition: 0.14s;
+  }
+  .wiz-step .wn {
+    width: 19px; height: 19px; border-radius: 99px; display: inline-flex; align-items: center; justify-content: center;
+    background: var(--card); border: 1px solid var(--outline); font-size: 10.5px; font-weight: 700; flex-shrink: 0;
+  }
+  .wiz-step.active { border-color: var(--outline-ochre); background: var(--ochre-bg); color: var(--ochre-fg); }
+  .wiz-step.active .wn { background: var(--ochre); color: #11100f; border-color: var(--ochre); }
+  .wiz-step.done { border-color: var(--outline-sage); color: var(--sage); }
+  .wiz-step.done .wn { background: var(--sage); color: #11100f; border-color: var(--sage); }
+  .wiz-pane { display: none; flex-direction: column; gap: 12px; }
+  .wiz-pane.active { display: flex; }
+  .wiz-choice-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+  .wiz-choice {
+    padding: 9px 11px; border-radius: 8px; border: 1px solid var(--outline); background: var(--card);
+    cursor: pointer; display: flex; flex-direction: column; gap: 3px; text-align: left; color: var(--text);
+    transition: 0.12s;
+  }
+  .wiz-choice:hover { border-color: var(--outline-ochre); }
+  .wiz-choice.active { border-color: var(--outline-ochre); background: var(--ochre-bg); box-shadow: inset 0 1px 0 rgba(255,255,255,0.06); }
+  .wiz-choice b { font-size: 12.5px; }
+  .wiz-choice small { font-size: 11px; color: var(--muted); font-family: var(--mono); }
+  .wiz-agent-row {
+    display: grid; grid-template-columns: 30px 1fr 82px 0.9fr 96px 1.1fr auto; gap: 6px; align-items: center;
+    padding: 8px 10px; border-radius: 8px; background: var(--card); border: 1px solid var(--outline);
+  }
+  .wiz-ag-av {
+    width: 30px; height: 30px; border-radius: 7px; display: flex; align-items: center; justify-content: center;
+    font-family: var(--head); font-weight: 700; font-size: 13px; border: 1px solid var(--outline);
+  }
+  .wiz-ag-preview { grid-column: 2 / -1; font-family: var(--mono); font-size: 10.5px; color: var(--muted); display: flex; gap: 10px; align-items: center; }
+  .env-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(122px, 1fr)); gap: 7px; }
+  .env-chip {
+    display: flex; align-items: center; gap: 7px; padding: 7px 9px; border-radius: 7px;
+    background: var(--card); border: 1px solid var(--outline); font-family: var(--mono); font-size: 11px;
+  }
+  .env-chip.ok { border-color: var(--outline-sage); color: var(--sage); }
+  .env-chip .edot { width: 7px; height: 7px; border-radius: 99px; background: var(--dim); flex-shrink: 0; }
+  .env-chip.ok .edot { background: var(--sage); box-shadow: 0 0 6px var(--sage); }
+  .chip-row { display: flex; gap: 6px; flex-wrap: wrap; }
+  .sel-chip {
+    padding: 5px 11px; border-radius: 9999px; border: 1px solid var(--outline); background: var(--card);
+    color: var(--muted); font-family: var(--mono); font-size: 11.5px; cursor: pointer;
+  }
+  .sel-chip.active { border-color: var(--outline-ochre); background: var(--ochre-bg); color: var(--ochre-fg); font-weight: 600; }
+
+  /* ==================== TELEGRAM MOBILE UI (code 3/4/5) ==================== */
+  .m-header, .m-tabbar, .m-board-only, .m-chat-pin, .m-chat-pills, .m-tree-legend { display: none; }
+  .tg-row { display: flex; align-items: flex-end; gap: 7px; }
+  .tg-row.out { justify-content: flex-end; }
+  .tg-av {
+    width: 28px; height: 28px; border-radius: 9999px; display: inline-flex; align-items: center; justify-content: center;
+    font-family: var(--mono); font-size: 10.5px; font-weight: 700; flex-shrink: 0; border: 1px solid var(--outline);
+  }
+  .tg-bubble {
+    max-width: 86%; padding: 9px 11px; background: var(--card); border: 1px solid var(--outline);
+    border-radius: 12px 12px 12px 4px; display: flex; flex-direction: column; gap: 5px;
+  }
+  .tg-bubble.lead { border-color: var(--outline-ochre); }
+  .tg-bubble.out {
+    background: var(--owner-bg); border-color: var(--outline-red);
+    border-radius: 12px 12px 4px 12px;
+  }
+  .tg-sys-pill {
+    align-self: center; padding: 3px 12px; border-radius: 9999px; background: var(--surface);
+    border: 1px solid var(--outline); font-family: var(--mono); font-size: 11px; color: var(--muted);
+  }
+  .tg-sub-toggle {
+    width: 100%; display: flex; align-items: center; justify-content: space-between;
+    padding: 5px 8px; border-radius: 6px; background: var(--elev); border: 1px solid var(--outline);
+    color: var(--muted); font-family: var(--mono); font-size: 11px; cursor: pointer;
+  }
+  .tg-sub-list {
+    display: flex; flex-direction: column; gap: 4px; padding-left: 9px;
+    border-left: 1.5px solid var(--outline-ochre); font-family: var(--mono); font-size: 11px; color: var(--muted);
+  }
+  .tg-inline-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 4px; }
+
+  /* Mobile Preview Shell on Desktop (when user clicks 📱) */
+  body.mobile-preview {
+    background: #090807; display: flex; justify-content: center; align-items: center;
+  }
+  body.mobile-preview .shell {
+    width: 412px; max-width: 100vw; height: min(884px, 98vh);
+    border: 1px solid var(--outline-ochre); border-radius: 18px; overflow: hidden;
+    box-shadow: 0 24px 64px rgba(0,0,0,0.78); padding: 0; gap: 0;
+  }
+
+  /* Shared Mobile Layout rules (both <= 1080px real phones AND body.mobile-preview) */
+  body.mobile-preview .waybar, body.mobile-preview .roster-grid, body.mobile-preview .board-bar,
+  body.mobile-preview .board-grid, body.mobile-preview .chat-head, body.mobile-preview .chat-filters,
+  body.mobile-preview .m-chips, body.mobile-preview .ll-desktop-only { display: none !important; }
+
+  body.mobile-preview .m-header { display: flex; flex-direction: column; background: var(--surface); border-bottom: 1px solid var(--outline); flex-shrink: 0; }
+  body.mobile-preview .m-tabbar { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; padding: 5px 8px; background: var(--surface); border-top: 1px solid var(--outline); flex-shrink: 0; }
+  body.mobile-preview .tiling { grid-template-columns: 1fr; gap: 0; }
+  body.mobile-preview .pane { border: none; border-radius: 0; }
+  body.mobile-preview .lualine { border-radius: 0; border-left: none; border-right: none; border-bottom: none; padding: 4px 10px; font-size: 10.5px; gap: 8px; }
+  body.mobile-preview.mtab-chat .pane-main { display: none !important; }
+  body.mobile-preview.mtab-chat .pane-chat { display: flex !important; }
+  body.mobile-preview:not(.mtab-chat) .pane-chat { display: none !important; }
+  body.mobile-preview:not(.mtab-chat) .pane-main { display: flex !important; }
+  body.mobile-preview .m-board-only { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden; }
+  body.mobile-preview .m-chat-pin.has-pin { display: flex; }
+  body.mobile-preview .m-chat-pills { display: flex; }
+  body.mobile-preview .m-tree-legend { display: flex; }
+  body.mobile-preview .graph-hud .legend { display: none; }
+  body.mobile-preview .brain-grid { grid-template-columns: 1fr; padding: 10px; }
+  body.mobile-preview .code-split {display:grid;grid-template-columns:1fr;grid-template-rows:min(170px,30vh) minmax(0,1fr)}
+  body.mobile-preview .code-tree {width:100%;min-height:0;border-right:0}
+  body.mobile-preview .code-bar {flex-wrap:wrap}
+  body.mobile-preview .wiz-steps { grid-template-columns: repeat(2, 1fr); }
+  body.mobile-preview .wiz-agent-row { grid-template-columns: 28px 1fr 78px; }
+  body.mobile-preview .grid2 { grid-template-columns: 1fr; }
+
+  @media (max-width: 1080px) {
+    .shell { padding: 0; gap: 0; height: 100dvh; }
+    .waybar, .roster-grid, .board-bar, .board-grid, .chat-head, .chat-filters, .m-chips, .ll-desktop-only { display: none !important; }
+    .m-header { display: flex; flex-direction: column; background: var(--surface); border-bottom: 1px solid var(--outline); flex-shrink: 0; }
+    .m-tabbar { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; padding: 5px 8px; background: var(--surface); border-top: 1px solid var(--outline); flex-shrink: 0; }
+    .tiling { grid-template-columns: 1fr; gap: 0; }
+    .pane { border: none; border-radius: 0; }
+    .lualine { border-radius: 0; border-left: none; border-right: none; border-bottom: none; padding: 4px 10px; font-size: 10.5px; gap: 8px; }
+    body.mtab-chat .pane-main { display: none !important; }
+    body.mtab-chat .pane-chat { display: flex !important; }
+    body:not(.mtab-chat) .pane-chat { display: none !important; }
+    body:not(.mtab-chat) .pane-main { display: flex !important; }
+    .m-board-only { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden; }
+    .m-chat-pin.has-pin { display: flex; }
+    .m-chat-pills { display: flex; }
+    .m-tree-legend { display: flex; }
+    .graph-hud .legend { display: none; }
+    .brain-grid { grid-template-columns: 1fr; padding: 10px; }
+    .code-split {display:grid;grid-template-rows:min(170px,30vh) minmax(0,1fr)}
+    .code-tree {width:100%;min-height:0;border:0;border-bottom:1px solid var(--outline)}
+    .code-bar {flex-wrap:wrap}
+    .code-bar b {flex-basis:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    #pmLanPanel {grid-template-columns:minmax(0,1fr)!important}
+    .m-top-row .m-icon-btn {width:32px;height:32px}
+    .wiz-steps { grid-template-columns: repeat(2, 1fr); }
+    .wiz-agent-row { grid-template-columns: 28px 1fr 78px; }
+    .grid2 { grid-template-columns: 1fr; }
+  }
+
+  .m-top-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 12px; }
+  .m-brand-wrap { display: flex; align-items: center; gap: 9px; min-width: 0; }
+  .m-sq-box {
+    position: relative; width: 34px; height: 34px; border-radius: 9px; background: var(--red); color: #11100f;
+    display: inline-flex; align-items: center; justify-content: center; font-family: var(--mono); font-weight: 700; font-size: 12.5px; flex-shrink: 0;
+  }
+  .m-sq-led {
+    position: absolute; bottom: -2px; right: -2px; width: 9px; height: 9px; border-radius: 99px;
+    background: var(--sage); border: 2px solid var(--surface); box-shadow: 0 0 6px var(--sage);
+  }
+  .m-icon-btn {
+    width: 30px; height: 30px; border-radius: 9999px; background: var(--card); border: 1px solid var(--outline);
+    color: var(--muted); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; font-size: 12px;
+  }
+  .m-agent-strip {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 6px 10px;
+    background: var(--card); border-top: 1px solid var(--outline);
+  }
+  .m-ag-chip {
+    padding: 5px 8px; border-radius: 6px; background: var(--canvas); border: 1px solid var(--outline);
+    display: flex; align-items: center; justify-content: space-between; gap: 4px; font-size: 11.5px; cursor: pointer;
+  }
+  .m-ag-chip.lead { border-color: var(--outline-ochre); }
+  .m-ag-chip.work { border-color: var(--outline-sage); }
+  .m-pills-row {
+    display: flex; align-items: center; gap: 6px; padding: 7px 10px;
+    background: var(--canvas); border-top: 1px solid var(--outline); overflow-x: auto; flex-shrink: 0;
+  }
+  .m-pill {
+    padding: 4px 11px; border-radius: 9999px; background: var(--card); border: 1px solid var(--outline);
+    color: var(--muted); font-size: 11.5px; font-weight: 500; white-space: nowrap; cursor: pointer;
+  }
+  .m-pill.active { background: var(--red); border-color: var(--red); color: #11100f; font-weight: 600; }
+  .m-pill.ochre { border-color: var(--outline-ochre); color: var(--ochre-fg); }
+  .m-pill.sage { border-color: var(--outline-sage); color: var(--sage-fg); }
+  .m-cards-scroll { flex: 1; overflow-y: auto; padding: 10px 12px; display: flex; flex-direction: column; gap: 10px; }
+  .m-task-card {
+    background: var(--card); border: 1px solid var(--outline); border-radius: 11px; padding: 12px;
+    display: flex; flex-direction: column; gap: 7px; cursor: pointer;
+  }
+  .m-task-card.owner { background: var(--owner-bg); border-color: var(--outline-ochre); }
+  .m-task-card.working { border-color: var(--outline-sage); }
+  .m-sub-summary {
+    padding: 6px 9px; border-radius: 6px; background: var(--surface); border: 1px solid var(--outline);
+    display: flex; justify-content: space-between; font-family: var(--mono); font-size: 11px; color: var(--muted);
+  }
+  .m-chat-pin {
+    padding: 7px 12px; background: var(--card); border-bottom: 1px solid var(--outline);
+    align-items: center; justify-content: space-between; gap: 8px; flex-shrink: 0;
+  }
+  .m-tree-legend {
+    padding: 6px 10px; background: var(--surface); border-top: 1px solid var(--outline);
+    justify-content: space-between; font-family: var(--mono); font-size: 11px; flex-shrink: 0;
+  }
+  .m-tab-btn {
+    position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    padding: 5px 4px; border-radius: 9px; border: 1px solid transparent; background: transparent;
+    color: var(--muted); font-size: 11px; cursor: pointer;
+  }
+  .m-tab-btn.active { background: var(--red-bg); border-color: var(--outline-red); color: var(--red-fg); }
+  .m-tab-badge {
+    position: absolute; top: 1px; right: 10px; padding: 0 5px; border-radius: 99px;
+    font-family: var(--mono); font-size: 10px; font-weight: 700; line-height: 15px;
+  }
+  .m-tab-badge.red { background: var(--red); color: #11100f; }
+  .m-tab-badge.ochre { background: var(--ochre); color: #11100f; }
+
+  [hidden] {display:none!important}
+  #mLiveDot.off {background:var(--red);box-shadow:none}
+  .btn:disabled {opacity:.55;cursor:default}
+  .file-row {min-height:28px}
+  .code-bar button {white-space:nowrap}
+  .code-tree .inp {min-width:0}
+  #tmBody .plan-box {min-width:0}
+  .m-text {white-space:pre-wrap}
+  .m-body > * {flex-shrink:0;min-width:0}
+  #tmBody .capsule-box {overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+  .m-top-row .m-brand-wrap{flex:1;min-width:0}
+  .m-icon-btn:disabled{opacity:.45}
+  #tmBody [data-file]{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+  @media(max-width:390px){.m-top-row {gap:4px}.m-top-row .m-icon-btn {width:29px;height:32px} .m-brand-wrap {gap:5px}}
+  .m-icon-btn {touch-action:manipulation}
+  @media(max-width:380px){#mSavedBadge{display:none}.m-brand-wrap .m-sq-box{display:none}.m-top-row #mSubline{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-thumb { background: var(--outline); border-radius: 99px; }
+  .roster-grid {max-height:36%;overflow:auto}
+  .agent-card > div:last-child > div:first-child {flex-wrap:wrap}
+  .a-quick {flex-wrap:wrap;margin-left:0}
+  .k-top,.k-foot {flex-wrap:wrap;gap:4px}
+  .k-card,.m-task-card,.tg-bubble,.fact-row,.msg,.g-node,.col-head {overflow-wrap:anywhere}
+  .k-actions {flex-wrap:wrap}
+  .m-agent-strip {display:flex;overflow-x:auto;flex-shrink:0}
+  .m-ag-chip {flex:1 0 auto;gap:9px}
+  .m-pill,.m-ag-chip {min-height:32px}
+  .m-ag-chip b {max-width:125px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .m-icon-btn {flex-shrink:0}
+  .m-tabbar {padding-bottom:max(6px,env(safe-area-inset-bottom))!important}
+  .m-top-row {padding-top:max(9px,env(safe-area-inset-top))}
+  .m-header .btn {white-space:nowrap}
+  .gn-subagent {max-width:187px;overflow:hidden;text-overflow:ellipsis}
+  .corkboard {touch-action:none}
+  .tg-sub-list[hidden] {display:none}
+  .m-chat-pills {display:none}
+  #tmBody .inp,.grid2 > *, .brain-grid > *, .code-split > * {min-width:0}
+  #tmBody .plan-title {display:flex;flex-wrap:wrap;gap:6px}
+  #tmBody .plan-title>div {max-width:100%}
+  @media(max-width:1080px){
+    .m-chat-pills {display:flex}
+    .tiling,.brain-grid,.code-split {grid-template-columns:minmax(0,1fr)}
+    .m-tab-btn {min-height:44px}
+    .lualine {white-space:nowrap;overflow:auto}
+    .lualine>span:nth-child(2),.lualine>span:nth-child(5){display:none}
+    .graph-hud {margin:6px;gap:4px}
+    .graph-hud > div {flex-wrap:wrap}
+    .brain-grid,.m-body {overflow-wrap:anywhere}
+    .modal {max-width:100%}
+  }
+  @media(max-width:380px){#llThink{font-size:9px}.m-top-row {padding-inline:6px}}
+  body.mobile-preview .m-chat-pills {display:flex}
+  body.mobile-preview .m-agent-strip {display:flex}
+</style>
+</head>
+<body>
+<div class="shell">
+  <!-- 1. STITCH FLOATING WAYBAR -->
+  <header class="waybar">
+    <div class="wb-pill tactile-pane">
+      <span class="brand-sq tactile-btn">sq</span>
+      <span class="brand-title">sqad</span>
+      <span id="liveDot" class="retro-led pulse" title="Real-time SSE live"></span>
+    </div>
+
+    <nav class="wb-pill compact tactile-pane">
+      <button class="ws-tab active" data-ws="board" onclick="switchWs('board')">1: <span data-i="wsBoard">Дошка</span></button>
+      <button class="ws-tab" data-ws="graph" onclick="switchWs('graph')">2: <span data-i="wsGraph">Детектив</span></button>
+      <button class="ws-tab" data-ws="brain" onclick="switchWs('brain')">3: <span data-i="wsBrain">Мозок & Пам’ять</span></button>
+      <button class="ws-tab" data-ws="code" onclick="switchWs('code')">4: <span data-i="wsCode">Код & Diff</span></button>
+    </nav>
+
+    <div class="wb-pill tele tabular tactile-pane">
+      <span id="projPill" style="color:var(--text)">…</span>
+      <span class="sep">|</span>
+      <span id="tokenPill" style="color:var(--sage)" class="phosphor-sage">⚡ 0% saved</span>
+      <span class="sep">|</span>
+      <span id="browserPill" style="color:var(--slate);cursor:pointer" onclick="switchWs('brain')">🌐 agent-browser</span>
+    </div>
+
+    <div class="wb-pill compact tactile-pane">
+      <button id="btnImport" class="btn sm mono" style="display:none" onclick="importHandoff()">📥 handoff</button>
+      <button class="btn sm tactile-btn" onclick="runStep()"><span style="color:var(--sage)">▶</span> <span data-i="stepBtn">Крок</span></button>
+      <button id="btnPause" class="btn sm tactile-btn" onclick="togglePause()">⏸ <span data-i="pauseAll">Пауза</span></button>
+      <button class="btn sm primary tactile-btn" onclick="openNewTask()">+ <span data-i="newTask">Задача</span></button>
+      <button id="ownerBadge" class="btn sm" onclick="openOnboarding(true)" title="Setup Wizard">👤 Owner</button>
+      <button class="btn sm" onclick="openOnboarding(true)" title="Стартове налаштування">⚙</button>
+      <button id="btnPhoneConnect" class="btn sm" onclick="openPhoneModal()" title="Підключити телефон (Wi-Fi / Hamachi / VPN)">📱</button>
+      <button class="btn sm mono" onclick="toggleLang()" id="btnLang">UK</button>
+      <button class="btn sm" onclick="toggleTheme()" title="Theme">◐</button>
+    </div>
+  </header>
+
+  <!-- 1B. MOBILE TELEGRAM-STYLE HEADER (shown on phones & 📱 preview) -->
+  <header class="m-header tactile-pane">
+    <div class="m-top-row">
+      <div class="m-brand-wrap">
+        <span class="m-sq-box tactile-btn">sq<span id="mLiveDot" class="m-sq-led"></span></span>
+        <div style="min-width:0">
+          <div style="display:flex;align-items:center;gap:6px">
+            <b id="mProjTitle" style="font-family:var(--head);font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">sqad</b>
+            <span id="mSavedBadge" style="padding:1px 7px;border-radius:99px;background:var(--sage-bg);color:var(--sage-fg);font-family:var(--mono);font-size:10.5px">0%</span>
+          </div>
+          <div id="mSubline" style="font-family:var(--mono);font-size:10.5px;color:var(--muted)">main · 3 agents</div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:5px;flex-shrink:0">
+        <button class="m-icon-btn tactile-btn" style="color:var(--sage)" onclick="runStep()" title="Step">⏭</button>
+        <button id="mBtnPause" class="m-icon-btn tactile-btn" onclick="togglePause()" title="Pause">⏸</button>
+        <button class="btn sm primary tactile-btn" onclick="openNewTask()">+ <span data-i="newTask">Задача</span></button>
+        <button class="m-icon-btn" onclick="openOnboarding(true)" title="Setup">⚙</button>
+        <button class="m-icon-btn" id="mPhone" onclick="openPhoneModal()" title="Телефон">📱</button>
+        <button class="m-icon-btn" id="mLang" onclick="toggleLang()" title="Language">UK</button>
+        <button id="mExitPreview" class="m-icon-btn" style="display:none" onclick="toggleMobilePreview()" title="Back to Desktop">🖥</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 2. MAIN SPLIT TILING AREA -->
+  <div class="tiling">
+    <!-- LEFT PANE (68%) -->
+    <section class="pane retro-pane pane-main">
+      <!-- WS 1: LIVING ROSTER + KANBAN BOARD -->
+      <div id="ws-board" class="ws-view active">
+        <div id="agentsBar" class="roster-grid"></div>
+        <!-- Mobile Board Layout (code 3) -->
+        <div class="m-board-only">
+          <div id="mAgentStrip" class="m-agent-strip"></div>
+          <div id="mBoardPills" class="m-pills-row"></div>
+          <div id="mCardsList" class="m-cards-scroll"></div>
+        </div>
+        <div class="board-bar">
+          <label style="display:inline-flex;align-items:center;gap:7px;cursor:pointer;font-size:12px">
+            <input type="checkbox" id="ownerFocusToggle" onchange="if(STATE)render(STATE)" />
+            <span data-i="ownerFocus">Тільки рішення власника</span>
+          </label>
+          <div style="display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:11.5px;color:var(--muted)">
+            <span data-i="dndHint">Drag & drop · Keys</span>
+            <kbd class="kbd">1-4</kbd>
+            <kbd class="kbd">n</kbd>
+          </div>
+        </div>
+        <div class="board-grid" id="boardGrid">
+          <div class="col" data-drop="queue" ondragover="allowDrop(event)" ondragleave="leaveDrop(event)" ondrop="dropTask(event,'queue')"><div class="col-head"><span data-i="colQueue">Черга</span><span class="tabular" id="cnt-queue">0</span></div><div class="col-body" id="col-queue"></div></div>
+          <div class="col" data-drop="in_progress" ondragover="allowDrop(event)" ondragleave="leaveDrop(event)" ondrop="dropTask(event,'in_progress')"><div class="col-head"><span data-i="colProgress">У роботі</span><span class="tabular" id="cnt-in_progress">0</span></div><div class="col-body" id="col-in_progress"></div></div>
+          <div class="col" data-drop="review" ondragover="allowDrop(event)" ondragleave="leaveDrop(event)" ondrop="dropTask(event,'review')"><div class="col-head"><span data-i="colReview">Рев’ю</span><span class="tabular" id="cnt-review">0</span></div><div class="col-body" id="col-review"></div></div>
+          <div class="col col-owner" data-drop="needs_owner" ondragover="allowDrop(event)" ondragleave="leaveDrop(event)" ondrop="dropTask(event,'needs_owner')"><div class="col-head"><span data-i="colOwner">Чекає власника</span><span class="tabular" id="cnt-needs_owner">0</span></div><div class="col-body" id="col-needs_owner"></div></div>
+          <div class="col" data-drop="done" ondragover="allowDrop(event)" ondragleave="leaveDrop(event)" ondrop="dropTask(event,'done')"><div class="col-head"><span data-i="colDone">Готово</span><span class="tabular" id="cnt-done">0</span></div><div class="col-body" id="col-done"></div></div>
+        </div>
+      </div>
+
+      <!-- WS 2: STITCH DETECTIVE EVIDENCE CORKBOARD -->
+      <div id="ws-graph" class="ws-view">
+        <div class="graph-hud">
+          <div class="legend">
+            <span class="legend-item"><i class="sw" style="background:var(--red)"></i><span data-i="legDep">Dependency / Blocker</span></span>
+            <span class="legend-item"><i class="sw" style="background:var(--ochre)"></i><span data-i="legPlan">Task → Plan</span></span>
+            <span class="legend-item"><i class="sw" style="background:var(--sage)"></i><span data-i="legSub">Plan → Sub-plan</span></span>
+            <span class="legend-item"><i class="sw" style="border-top:2px dashed var(--slate);background:none"></i><span data-i="legFile">Shared Files / Memory</span></span>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:11.5px">
+            <label style="cursor:pointer"><input type="checkbox" id="gShowPlans" checked onchange="renderGraph()"> <span data-i="showPlans">Plans</span></label>
+            <label style="cursor:pointer"><input type="checkbox" id="gShowSubs" checked onchange="renderGraph()"> <span data-i="showSubs">Sub-plans</span></label>
+            <label style="cursor:pointer"><input type="checkbox" id="gShowMem" checked onchange="renderGraph()"> <span data-i="showMem">Memory</span></label>
+            <label style="cursor:pointer"><input type="checkbox" id="gShowSubagents" checked onchange="renderGraph()"> <span data-i="showSubsAg">Subagents</span></label>
+            <button class="btn sm sq mono" onclick="resetGraphLayout()">Auto Layout</button>
+            <div style="display:inline-flex;align-items:center;gap:4px;font-family:var(--mono);font-size:11px">
+              <button class="btn sm sq mono" onclick="zoomGraph(0.88)">−</button>
+              <span id="zoomReadout" class="tabular">100%</span>
+              <button class="btn sm sq mono" onclick="zoomGraph(1.14)">+</button>
+            </div>
+          </div>
+        </div>
+        <div id="graphStage" class="corkboard">
+          <div id="graphViewport" class="g-vp">
+            <svg id="yarnSvg" class="yarn-svg"></svg>
+            <div id="graphNodes"></div>
+          </div>
+        </div>
+        <div class="m-tree-legend">
+          <span style="color:var(--red-fg)">● Blocker</span>
+          <span style="color:var(--ochre-fg)">● Plan</span>
+          <span style="color:var(--sage-fg)">● Sub-plan</span>
+          <span style="color:var(--slate-fg)">-- Memory</span>
+        </div>
+      </div>
+
+      <!-- WS 3: BRAIN, PROMPTS, HUMOR ARENA & AGENT-BROWSER -->
+      <div id="ws-brain" class="ws-view">
+        <div class="brain-grid">
+          <div class="panel-box">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <h3 data-i="tier0Head">Tier 0 · Project Brief (.sqad/brief.md)</h3>
+              <span id="briefBudgetLabel" style="font-family:var(--mono);font-size:11px;color:var(--sage)">0 / 450 tok</span>
+            </div>
+            <div class="bar-wrap"><div id="briefBar" class="bar-fill" style="width:20%"></div></div>
+            <textarea id="briefInput" class="inp" rows="6"></textarea>
+            <div style="display:flex;justify-content:flex-end">
+              <button class="btn sm primary" onclick="saveBrief()" data-i="saveBrief">Зберегти паспорт</button>
+            </div>
+          </div>
+
+          <div class="panel-box">
+            <h3>🌐 vercel-labs/agent-browser</h3>
+            <div id="browserStatusText" style="font-size:12px;color:var(--muted)"></div>
+            <pre class="prompt-pre">npm install -g agent-browser &amp;&amp; agent-browser install
+agent-browser open http://127.0.0.1:4747 --session sqad_t0001
+agent-browser snapshot --session sqad_t0001</pre>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+              <label style="font-size:11.5px;color:var(--muted);cursor:pointer">
+                <input type="checkbox" id="cfgBrowserDef" onchange="saveBrowserToggle()" />
+                <span data-i="injectBrowser">Вшивати в Prompt Capsule кожної задачі</span>
+              </label>
+              <button class="btn sm sq mono" onclick="copyText('npm install -g agent-browser && agent-browser install')">Copy</button>
+            </div>
+          </div>
+
+          <div class="panel-box">
+            <h3>📜 Prompts (Humor Mechanics + Persona Duel)</h3>
+            <div style="display:flex;gap:4px;flex-wrap:wrap" id="promptTabs">
+              <button class="f-btn active" onclick="showPromptTab('core',this)">Core</button>
+              <button class="f-btn" onclick="showPromptTab('builder',this)">Builder</button>
+              <button class="f-btn" onclick="showPromptTab('critic',this)">Critic</button>
+              <button class="f-btn" onclick="showPromptTab('auditor',this)">Auditor</button>
+              <button class="f-btn" onclick="showPromptTab('humor_mechanics',this)">Humor Mechanics</button>
+              <button class="f-btn" onclick="showPromptTab('persona_duel',this)">Persona Duel</button>
+            </div>
+            <pre class="prompt-pre" id="promptViewer"></pre>
+          </div>
+
+          <div class="panel-box">
+            <h3>⚖️ Humor Arena (SaveTheRbtz/humor · Elo)</h3>
+            <div id="arenaEloList" style="display:flex;flex-direction:column;gap:5px"></div>
+            <div style="border-top:1px solid var(--outline);padding-top:8px">
+              <div id="arenaMatchup" style="font-family:var(--mono);font-size:11px;color:var(--ochre);margin-bottom:6px">A vs B</div>
+              <div style="display:flex;gap:5px;flex-wrap:wrap">
+                <button class="btn sm sage" onclick="votePairwise('a_wins')">A wins</button>
+                <button class="btn sm sage" onclick="votePairwise('b_wins')">B wins</button>
+                <button class="btn sm" onclick="votePairwise('both_good')">Both good</button>
+                <button class="btn sm red" onclick="votePairwise('both_bad')">Both slop</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel-box" style="grid-column:1/-1">
+            <h3>🧠 Tier 2 · Distilled Memory Facts (<span id="factsCount">0</span>)</h3>
+            <div class="grid2">
+              <input id="mfText" class="inp" placeholder="1-line memory fact for future tasks…" />
+              <input id="mfTags" class="inp" placeholder="Tags or files: auth, server.rs" />
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <label style="font-size:11.5px;color:var(--muted)"><input type="checkbox" id="mfPin" /> Pin for all tasks</label>
+              <button class="btn sm sage" onclick="addFact()">+ Add Fact</button>
+            </div>
+            <div id="factsList" style="display:flex;flex-direction:column;gap:6px;max-height:190px;overflow-y:auto"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- WS 4: NEOVIM CODE & GIT DIFF VIEW -->
+      <div id="ws-code" class="ws-view">
+        <div class="code-split">
+          <div class="code-tree">
+            <div class="code-tree-top">
+              <input id="codeSearch" class="inp" style="padding:5px 7px;font-size:11.5px" placeholder="Filter files…" oninput="renderFileList()" />
+              <div style="display:flex;justify-content:space-between;align-items:center">
+                <label style="font-size:11px;color:var(--muted);cursor:pointer"><input type="checkbox" id="codeOnlyGit" onchange="renderFileList()" /> Git modified</label>
+                <button class="btn sm sq mono" onclick="loadFiles()">↺</button>
+              </div>
+            </div>
+            <div id="codeFileList" class="code-list"></div>
+          </div>
+          <div class="code-viewer">
+            <div class="code-bar">
+              <b id="codePathLabel" style="color:var(--text)">Select a file or Git Diff</b>
+              <div style="flex:1"></div>
+              <button class="btn sm sq mono" onclick="setCodeMode('file')">File</button>
+              <button class="btn sm sq mono ochre" onclick="setCodeMode('diff')">Git Diff</button>
+              <button class="btn sm sq mono" onclick="loadRepoDiff()">Repo Diff</button>
+            </div>
+            <div id="codeBody" class="code-body">
+              <div style="padding:20px;color:var(--dim)">← Select a file in the tree or click any file pill on a task card.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT PANE (32%): STITCH LIVE TEAM CHAT -->
+    <aside class="pane retro-pane pane-chat">
+      <div class="chat-head">
+        <h3 data-i="chatTitle">Team Chat</h3>
+        <span id="onlineLabel" style="font-family:var(--mono);font-size:11.5px;color:var(--sage)">4 online</span>
+      </div>
+      <!-- Mobile Telegram Pinned Owner Banner (code 4) -->
+      <div id="mChatPin" class="m-chat-pin"></div>
+      <!-- Mobile Telegram Agent Filter Pills (code 4) -->
+      <div id="mChatPills" class="m-chat-pills m-pills-row"></div>
+      <div class="chat-filters">
+        <button class="f-btn active" data-f="all" onclick="setFilter('all')" data-i="fAll">All</button>
+        <button class="f-btn" data-f="owner" onclick="setFilter('owner')" data-i="fOwner">Owner</button>
+        <button class="f-btn" data-f="decision" onclick="setFilter('decision')" data-i="fDec">Decisions</button>
+        <button class="f-btn" data-f="alert" onclick="setFilter('alert')" data-i="fAlert">Alerts</button>
+      </div>
+      <div id="chatFeed" class="chat-feed"></div>
+      <div class="composer">
+        <div class="m-chips">
+          <span class="m-chip" onclick="insertMention('@all ')">@all</span>
+          <span class="m-chip" onclick="insertMention('@claude ')">@claude</span>
+          <span class="m-chip" onclick="insertMention('@astra ')">@astra</span>
+          <span class="m-chip" onclick="insertMention('@neon ')">@neon</span>
+          <span class="m-chip" onclick="insertMention('/pause')">/pause</span>
+        </div>
+        <div class="c-row">
+          <button class="m-icon-btn" onclick="insertMention('/')" title="Commands">/</button>
+          <input id="chatInput" class="c-inp" placeholder="> Message squad or /pause…" onkeydown="if(event.key==='Enter')sendChat()" />
+          <button class="btn primary tactile-btn" onclick="sendChat()">➤</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- 2B. MOBILE TELEGRAM BOTTOM TAB BAR (code 3/4/5) -->
+  <nav class="m-tabbar" aria-label="Mobile tabs">
+    <button class="m-tab-btn" data-mtab="chat" onclick="setMobileTab('chat')">
+      <span>💬</span><span data-i="tabChat">Chat</span>
+      <span id="mBadgeChat" class="m-tab-badge red" style="display:none">0</span>
+    </button>
+    <button class="m-tab-btn active" data-mtab="board" onclick="setMobileTab('board')">
+      <span>📋</span><span data-i="wsBoard">Board</span>
+      <span id="mBadgeBoard" class="m-tab-badge ochre" style="display:none">0</span>
+    </button>
+    <button class="m-tab-btn" data-mtab="graph" onclick="setMobileTab('graph')">
+      <span>🕸</span><span data-i="tabTree">Tree</span>
+    </button>
+    <button class="m-tab-btn" data-mtab="brain" onclick="setMobileTab('brain')">
+      <span>🧠</span><span data-i="tabBrain">Brain</span>
+    </button>
+    <button class="m-tab-btn" data-mtab="code" onclick="setMobileTab('code')">
+      <span>&lt;/&gt;</span><span data-i="tabCode">Code</span>
+    </button>
+  </nav>
+
+  <!-- 3. STITCH BOTTOM NEOVIM LUALINE -->
+  <footer class="lualine tabular tactile-pane">
+    <span id="llMode" class="ll-badge">NORMAL</span>
+    <span style="color:var(--text)">sqad v0.8</span>
+    <span class="ll-desktop-only" style="color:var(--outline)">|</span>
+    <span id="llBranch" class="ll-desktop-only">git: -</span>
+    <span style="color:var(--outline)">|</span>
+    <span id="llRam">RAM: 5.5 MB</span>
+    <span class="ll-desktop-only" style="color:var(--outline)">|</span>
+    <span id="llLiveWork" class="ll-desktop-only" style="color:var(--ochre)">0 active</span>
+    <span style="color:var(--outline)">|</span>
+    <span id="llThink" style="color:var(--slate);cursor:pointer" onclick="cycleGlobalThinking()" title="Click to cycle default thinking level">🧠 Think: AUTO</span>
+    <div style="flex:1"></div>
+    <span class="ll-desktop-only phosphor-ochre" style="color:var(--ochre)">3-Tier Token Cache: ON</span>
+    <span class="ll-desktop-only" style="color:var(--outline)">|</span>
+    <span class="ll-desktop-only">UTF-8</span>
+    <span class="ll-desktop-only" style="color:var(--outline)">|</span>
+    <span id="llSse" style="color:var(--sage)" class="phosphor-sage">SSE LIVE</span>
+  </footer>
+</div>
+
+<!-- First-Run 4-Step Tactile Setup Wizard -->
+<div id="onboardModal" class="backdrop">
+  <div class="modal wizard retro-pane">
+    <div class="m-top">
+      <div style="display:flex;align-items:center;gap:9px">
+        <span class="brand-sq tactile-btn">sq</span>
+        <div>
+          <h2 data-i="wizTitle">Стартове налаштування sqad</h2>
+          <div id="wizProjPath" style="font-family:var(--mono);font-size:10.5px;color:var(--muted)"></div>
+        </div>
+      </div>
+      <button id="obClose" class="btn sm" style="display:none" onclick="closeModals()">✕</button>
+    </div>
+
+    <div class="wiz-steps">
+      <button class="wiz-step active" data-step="1" onclick="setWizStep(1)"><span class="wn">1</span><span data-i="ws1">Профіль</span></button>
+      <button class="wiz-step" data-step="2" onclick="setWizStep(2)"><span class="wn">2</span><span data-i="ws2">Команда</span></button>
+      <button class="wiz-step" data-step="3" onclick="setWizStep(3)"><span class="wn">3</span><span data-i="ws3">Середовище</span></button>
+      <button class="wiz-step" data-step="4" onclick="setWizStep(4)"><span class="wn">4</span><span data-i="ws4">Старт</span></button>
+    </div>
+
+    <div class="m-body">
+      <!-- STEP 1: Profile, Language & Theme -->
+      <div id="wizPane1" class="wiz-pane active">
+        <div class="grid2">
+          <label class="fld">
+            <span data-i="obAskName">Як команді до тебе звертатися?</span>
+            <input id="obName" class="inp" placeholder="Оля / Alex / Катя" onkeydown="if(event.key==='Enter')wizNext()" />
+          </label>
+          <label class="fld">
+            <span data-i="wizProjName">Назва проєкту</span>
+            <input id="obProjectName" class="inp" placeholder="Atlas / MyApp" />
+          </label>
+        </div>
+
+        <div>
+          <div style="font-size:11.5px;color:var(--muted);margin-bottom:6px" data-i="wizLangLbl">Мова інтерфейсу</div>
+          <div class="wiz-choice-grid">
+            <button type="button" class="wiz-choice" id="wizLangUk" onclick="setWizLang('uk')">
+              <b>🇺🇦 Українська</b>
+              <small>Живі статуси з родами (він/вона)</small>
+            </button>
+            <button type="button" class="wiz-choice" id="wizLangEn" onclick="setWizLang('en')">
+              <b>🇬🇧 English</b>
+              <small>Live he/she/they status badges</small>
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <div style="font-size:11.5px;color:var(--muted);margin-bottom:6px" data-i="wizThemeLbl">Оформлення</div>
+          <div class="wiz-choice-grid">
+            <button type="button" class="wiz-choice" id="wizThemeDark" onclick="setWizTheme('dark')">
+              <b>🌙 Dionysus Dark</b>
+              <small>Warm charcoal · CRT ochre &amp; sage</small>
+            </button>
+            <button type="button" class="wiz-choice" id="wizThemeLight" onclick="setWizTheme('light')">
+              <b>📜 Parchment Light</b>
+              <small>Tactile paper · high daylight contrast</small>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 2: Squad Roster & Personalities -->
+      <div id="wizPane2" class="wiz-pane">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div style="font-size:12px;color:var(--muted)" data-i="wizSquadDesc">Налаштуй імена, стать (для живих статусів), ролі та CLI-команди агентів.</div>
+          <button type="button" class="btn sm sq ochre" onclick="addWizAgent()">+ <span data-i="wizAddAgent">Додати агента</span></button>
+        </div>
+        <div id="wizAgentsList" style="display:flex;flex-direction:column;gap:8px"></div>
+      </div>
+
+      <!-- STEP 3: Environment Auto-Check & Token Guardrails -->
+      <div id="wizPane3" class="wiz-pane">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <b style="font-size:12.5px" data-i="wizEnvHead">Автоперевірка встановлених CLI в PATH</b>
+          <div style="display:flex;gap:6px">
+            <button type="button" class="btn sm sq mono" onclick="rescanEnv()">↺ <span data-i="wizRescan">Пересканувати</span></button>
+            <button type="button" class="btn sm sq mono" onclick="copyText('npm install -g agent-browser && agent-browser install')">Copy agent-browser</button>
+          </div>
+        </div>
+        <div id="wizEnvGrid" class="env-grid"></div>
+
+        <div class="grid2">
+          <div>
+            <div style="font-size:11.5px;color:var(--muted);margin-bottom:6px" data-i="wizTokBudget">Ліміт токенів на капсулу (3-Tier Cache)</div>
+            <div class="chip-row" id="wizBudgetChips">
+              <button type="button" class="sel-chip" data-val="3000" onclick="pickBudget(3000)">3 000 tok · Ultra-lean</button>
+              <button type="button" class="sel-chip active" data-val="4500" onclick="pickBudget(4500)">4 500 tok · Optimal</button>
+              <button type="button" class="sel-chip" data-val="8000" onclick="pickBudget(8000)">8 000 tok · Deep</button>
+            </div>
+          </div>
+          <div>
+            <div style="font-size:11.5px;color:var(--muted);margin-bottom:6px" data-i="wizRoundsLbl">Запобіжник рев’ю (раундів до ескалації)</div>
+            <div class="chip-row" id="wizRoundChips">
+              <button type="button" class="sel-chip" data-val="1" onclick="pickRounds(1)">1 раунд</button>
+              <button type="button" class="sel-chip active" data-val="2" onclick="pickRounds(2)">2 раунди (рек.)</button>
+              <button type="button" class="sel-chip" data-val="3" onclick="pickRounds(3)">3 раунди</button>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div style="font-size:11.5px;color:var(--muted);margin-bottom:6px" data-i="wizThinkLbl">Рівень мислення за замовчуванням (Thinking Effort)</div>
+          <div class="chip-row" id="wizThinkChips">
+            <button type="button" class="sel-chip active" data-val="auto" onclick="pickThinking('auto')">⚡ Auto (адаптивно)</button>
+            <button type="button" class="sel-chip" data-val="low" onclick="pickThinking('low')">Low · швидко</button>
+            <button type="button" class="sel-chip" data-val="medium" onclick="pickThinking('medium')">Medium · баланс</button>
+            <button type="button" class="sel-chip" data-val="high" onclick="pickThinking('high')">🧠 High · глибоко</button>
+            <button type="button" class="sel-chip" data-val="xhigh" onclick="pickThinking('xhigh')">🔥 XHigh · максимум</button>
+          </div>
+        </div>
+
+        <label class="fld">
+          <span data-i="obBanter">Тон спілкування в чаті (Humor Mechanics + Persona Duel)</span>
+          <select id="obBanter" class="inp">
+            <option value="spicy">Spicy irony &amp; sharp banter (chat only, zero AI-slop)</option>
+            <option value="dry">Dry engineering irony (no profanity)</option>
+            <option value="clean">Clean &amp; strictly technical</option>
+          </select>
+        </label>
+
+        <label style="font-size:12px;color:var(--muted);cursor:pointer;display:flex;align-items:center;gap:7px">
+          <input type="checkbox" id="obBrowser" checked />
+          <span data-i="wizBrowserChk">Вшивати vercel-labs/agent-browser (@e1/@e2) за замовчуванням</span>
+        </label>
+      </div>
+
+      <!-- STEP 4: Project Brief & Starter Board -->
+      <div id="wizPane4" class="wiz-pane">
+        <label class="fld">
+          <span data-i="wizBriefLbl">Паспорт проєкту (Tier 0 · .sqad/brief.md · ≤ 450 токенів)</span>
+          <textarea id="obBrief" class="inp" rows="5"></textarea>
+        </label>
+
+        <div>
+          <div style="font-size:11.5px;color:var(--muted);margin-bottom:6px" data-i="wizStartMode">З чого почати дошку?</div>
+          <div class="wiz-choice-grid" id="wizStarterGrid">
+            <button type="button" class="wiz-choice active" data-mode="demo" onclick="pickStarter('demo')">
+              <b data-i="stDemoTitle">✨ Живий демо-сценарій</b>
+              <small data-i="stDemoSub">2 зв’язані задачі + Lead/Subagent + граф із нитками</small>
+            </button>
+            <button type="button" class="wiz-choice" id="wizStarterHandoff" data-mode="handoff" onclick="pickStarter('handoff')">
+              <b data-i="stHandoffTitle">📥 Імпорт із handoff/</b>
+              <small data-i="stHandoffSub">Read-only імпорт задач із папки handoff/tasks</small>
+            </button>
+            <button type="button" class="wiz-choice" data-mode="clean" onclick="pickStarter('clean')">
+              <b data-i="stCleanTitle">🧹 Чиста дошка</b>
+              <small data-i="stCleanSub">Порожній старт — створиш задачі вручну</small>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="m-foot" style="justify-content:space-between;align-items:center">
+      <div style="display:flex;gap:6px">
+        <button id="wizPrevBtn" type="button" class="btn" onclick="wizPrev()" style="display:none" data-i="wizBack">← Назад</button>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <span id="wizStepCounter" style="font-family:var(--mono);font-size:11px;color:var(--muted)">1 / 4</span>
+        <button id="wizNextBtn" type="button" class="btn primary tactile-btn" onclick="wizNext()" data-i="wizNext">Далі →</button>
+        <button id="wizFinishBtn" type="button" class="btn primary tactile-btn" onclick="saveOnboarding()" style="display:none" data-i="obStart">Запустити sqad →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- New Task Modal -->
+<div id="newTaskModal" class="backdrop" onclick="if(event.target===this)closeModals()">
+  <div class="modal">
+    <div class="m-top">
+      <h2 data-i="newTaskTitle">Нова задача (План → Підплан + перевірка файлів)</h2>
+      <button class="btn sm" onclick="closeModals()">✕</button>
+    </div>
+    <div class="m-body">
+      <label class="fld"><span data-i="fTitle">Назва</span><input id="ntTitle" class="inp" placeholder="Напр.: SSE reconnect jitter & heartbeat guard" /></label>
+      <label class="fld"><span data-i="fDesc">Мета й критерій готовності</span><textarea id="ntDesc" class="inp" rows="2"></textarea></label>
+      <div class="grid2">
+        <label class="fld"><span data-i="fKind">Тип</span>
+          <select id="ntKind" class="inp">
+            <option value="fix">fix (write · git worktree)</option>
+            <option value="review">review (read-only · diff)</option>
+            <option value="audit">audit (read-only)</option>
+            <option value="plan">plan (read-only)</option>
+            <option value="design">design (write)</option>
+          </select>
+        </label>
+        <label class="fld"><span data-i="fAssignee">Виконавець</span>
+          <select id="ntAssignee" class="inp"><option value="">Auto</option></select>
+        </label>
+      </div>
+      <div class="grid2">
+        <label class="fld"><span data-i="fFiles">Шляхи файлів (перевірка до старту!)</span><input id="ntFiles" class="inp" placeholder="Cargo.toml, src/main.rs" /></label>
+        <label class="fld"><span data-i="fDeps">Залежить від #ID (червона нитка)</span><input id="ntDeps" class="inp" placeholder="1, 2" /></label>
+      </div>
+      <div class="grid2" style="align-items:end">
+        <label class="fld"><span data-i="fThinking">Рівень мислення</span>
+          <select id="ntThinking" class="inp">
+            <option value="auto">⚡ Auto (адаптивно по складності)</option>
+            <option value="low">Low (швидко · мінімум токенів)</option>
+            <option value="medium">Medium (збалансовано)</option>
+            <option value="high">🧠 High (глибокий аналіз)</option>
+            <option value="xhigh">🔥 XHigh (максимальна глибина)</option>
+          </select>
+        </label>
+        <label style="font-size:11.5px;color:var(--muted);cursor:pointer;padding-bottom:7px">
+          <input type="checkbox" id="ntBrowser" checked /> 🌐 Include agent-browser session in capsule
+        </label>
+      </div>
+    </div>
+    <div class="m-foot">
+      <button class="btn" onclick="closeModals()" data-i="cancel">Закрити</button>
+      <button class="btn primary" onclick="createTask()" data-i="create">Створити</button>
+    </div>
+  </div>
+</div>
+
+<!-- Task & Capsule Modal -->
+<div id="taskModal" class="backdrop" onclick="if(event.target===this)closeModals()">
+  <div class="modal">
+    <div class="m-top">
+      <h2 id="tmTitle">#0001</h2>
+      <button class="btn sm" onclick="closeModals()">✕</button>
+    </div>
+    <div class="m-body" id="tmBody"></div>
+    <div class="m-foot" id="tmFoot"></div>
+  </div>
+</div>
+
+<!-- Phone / Wi-Fi / Hamachi VPN Connect Modal -->
+<div id="phoneModal" class="backdrop" onclick="if(event.target===this)closeModals()">
+  <div class="modal wizard retro-pane">
+    <div class="m-top">
+      <div style="display:flex;align-items:center;gap:9px">
+        <span class="brand-sq tactile-btn">📱</span>
+        <div>
+          <h2>Підключити телефон (Wi-Fi · Hamachi · VPN)</h2>
+          <div id="pmStatusSub" style="font-family:var(--mono);font-size:10.5px;color:var(--muted)"></div>
+        </div>
+      </div>
+      <div style="display:flex;gap:6px">
+        <button class="btn sm ochre" onclick="closeModals();toggleMobilePreview()">👀 Прев’ю на ПК</button>
+        <button class="btn sm" onclick="closeModals()">✕</button>
+      </div>
+    </div>
+    <div class="m-body">
+      <div id="pmLanWarn" class="k-note" style="display:none;padding:9px 11px;border-radius:8px;background:var(--ochre-bg);border:1px solid var(--outline-ochre);color:var(--ochre-fg)">
+        <div><b>Зараз сервер слухає тільки цей ПК (127.0.0.1).</b></div>
+          <div>Щоб підключити телефон, зупиніть цей локальний сервер, виконайте команду нижче в PowerShell з папки sqad у довіреній мережі і задайте PIN із 6–12 цифр.</div>
+        <div style="display:flex;gap:6px;margin-top:7px">
+          <input id="pmLanCmd" class="inp" style="flex:1;font-family:var(--mono);font-size:11px" readonly />
+          <button class="btn sm sq ochre" onclick="copyText(document.getElementById('pmLanCmd').value)">Copy</button>
+        </div>
+      </div>
+
+      <div id="pmLanPanel" style="display:grid;grid-template-columns:200px 1fr;gap:14px;align-items:start">
+        <div style="display:flex;flex-direction:column;align-items:center;gap:7px;padding:10px;background:var(--card);border:1px solid var(--outline);border-radius:10px">
+          <div id="pmQrBox" style="width:176px;height:176px;border-radius:8px;overflow:hidden;background:#f5f0e8;display:flex;align-items:center;justify-content:center;color:#111;font-family:var(--mono);font-size:11px">QR</div>
+          <div id="pmQrCap" style="font-family:var(--mono);font-size:10.5px;color:var(--muted);text-align:center">Наведи камеру телефона</div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <b style="font-size:12px">Знайдені адреси (Wi-Fi / Hamachi 25.x / Tailscale / VPN)</b>
+            <button class="btn sm sq mono" onclick="rescanNetwork()">↺ Оновити IP</button>
+          </div>
+          <div id="pmEndpoints" style="display:flex;flex-direction:column;gap:6px"></div>
+
+          <div style="border-top:1px solid var(--outline);padding-top:9px;display:flex;flex-direction:column;gap:6px">
+            <div style="font-size:12px">QR містить лише адресу. Введіть PIN окремо на телефоні. Зміна PIN від’єднає попередні сесії.</div>
+            <div style="display:flex;gap:6px;align-items:center">
+              <input id="pmPinInput" type="password" autocomplete="new-password" inputmode="numeric" maxlength="12" class="inp" style="width:130px" placeholder="6–12 цифр" />
+              <button class="btn sm sq sage" onclick="savePhonePin()">Змінити PIN</button>
+            </div>
+          </div>
+
+          <div style="border-top:1px solid var(--outline);padding-top:9px;display:flex;flex-direction:column;gap:5px">
+              <div style="font-size:12px;color:var(--ochre-fg)">HTTP без шифрування. Використовуйте тільки довірену приватну мережу або захищений VPN. Не відкривайте порт в інтернет.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="m-foot">
+      <button class="btn" onclick="closeModals()">Закрити</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+const I18N = {
+  uk: {
+    tabChat:'Чат', tabTree:'Граф',tabBrain:'Пам’ять',tabCode:'Код',active:'Активні',blocked:'Очікує',openChat:'До чату',
+    wsBoard: 'Дошка', wsGraph: 'Детектив', wsBrain: 'Мозок & Пам’ять', wsCode: 'Код & Diff',
+    stepBtn: 'Крок', pauseAll: 'Пауза', resumeAll: 'Старт', newTask: 'Задача',
+    ownerFocus: 'Тільки рішення власника', dndHint: 'Drag & drop · Клавіші',
+    colQueue: 'Черга', colProgress: 'У роботі', colReview: 'Рев’ю', colOwner: 'Чекає власника', colDone: 'Готово',
+    legDep: 'Залежність / Блокер', legPlan: 'Задача → План', legSub: 'План → Підплан', legFile: 'Спільні файли / Пам’ять',
+    showPlans: 'Плани', showSubs: 'Підплани', showMem: 'Пам’ять', showSubsAg: 'Субагенти',
+    tier0Head: 'Рівень 0 · Паспорт проєкту (.sqad/brief.md)', saveBrief: 'Зберегти паспорт',
+    injectBrowser: 'Вшивати в Prompt Capsule кожної задачі',
+    chatTitle: 'Чат команди', fAll: 'Усі', fOwner: 'Власник', fDec: 'Рішення', fAlert: 'Стоп-крани',
+    obTitle: 'Як команді до тебе звертатися?', obAskName: 'Як команді до тебе звертатися?',
+    obBanter: 'Тон спілкування в чаті (Humor Mechanics + Persona Duel)', obStart: 'Запустити sqad →',
+    wizTitle: 'Стартове налаштування sqad', ws1: 'Профіль', ws2: 'Команда', ws3: 'Середовище', ws4: 'Старт',
+    wizProjName: 'Назва проєкту', wizLangLbl: 'Мова інтерфейсу', wizThemeLbl: 'Оформлення',
+    wizSquadDesc: 'Налаштуй імена, стать (для живих статусів), ролі та CLI-команди агентів.',
+    wizAddAgent: 'Додати агента', wizEnvHead: 'Автоперевірка встановлених CLI в PATH', wizRescan: 'Пересканувати',
+    wizTokBudget: 'Ліміт токенів на капсулу (3-Tier Cache)', wizRoundsLbl: 'Запобіжник рев’ю (раундів до ескалації)',
+    wizThinkLbl: 'Рівень мислення за замовчуванням (Thinking Effort)', fThinking: 'Рівень мислення',
+    wizBrowserChk: 'Вшивати vercel-labs/agent-browser (@e1/@e2) за замовчуванням',
+    wizBriefLbl: 'Паспорт проєкту (Tier 0 · .sqad/brief.md · ≤ 450 токенів)',
+    wizStartMode: 'З чого почати дошку?',
+    stDemoTitle: '✨ Живий демо-сценарій', stDemoSub: '2 зв’язані задачі + Lead/Subagent + граф із нитками',
+    stHandoffTitle: '📥 Імпорт із handoff/', stHandoffSub: 'Read-only імпорт задач із папки handoff/tasks',
+    stCleanTitle: '🧹 Чиста дошка', stCleanSub: 'Порожній старт — створиш задачі вручну',
+    wizBack: '← Назад', wizNext: 'Далі →',
+    newTaskTitle: 'Нова задача (План → Підплан + перевірка файлів)', fTitle: 'Назва',
+    fDesc: 'Опис / критерій готовності', fKind: 'Тип', fAssignee: 'Виконавець',
+    fFiles: 'Шляхи файлів (перевірка до старту!)', fDeps: 'Залежить від #ID (червона нитка)',
+    cancel: 'Закрити', create: 'Створити', approve: 'Погодити', requeue: 'У чергу', empty: 'Порожньо'
+  },
+  en: {
+    tabChat:'Chat',tabTree:'Tree',tabBrain:'Brain',tabCode:'Code',active:'Active',blocked:'Blocked by',openChat:'Open in Chat',
+    wsBoard: 'Board', wsGraph: 'Detective Graph', wsBrain: 'Brain & Memory', wsCode: 'Code & Diff',
+    stepBtn: 'Step', pauseAll: 'Pause', resumeAll: 'Resume', newTask: 'Task',
+    ownerFocus: 'Owner decisions only', dndHint: 'Drag & drop · Keys',
+    colQueue: 'Queue', colProgress: 'In Progress', colReview: 'Review', colOwner: 'Needs Owner', colDone: 'Done',
+    legDep: 'Dependency / Blocker', legPlan: 'Task → Plan', legSub: 'Plan → Sub-plan', legFile: 'Shared Files / Memory',
+    showPlans: 'Plans', showSubs: 'Sub-plans', showMem: 'Memory', showSubsAg: 'Subagents',
+    tier0Head: 'Tier 0 · Project Brief (.sqad/brief.md)', saveBrief: 'Save Brief',
+    injectBrowser: 'Inject into every Task Prompt Capsule',
+    chatTitle: 'Team Chat', fAll: 'All', fOwner: 'Owner', fDec: 'Decisions', fAlert: 'Alerts',
+    obTitle: 'How should the team address you?', obAskName: 'How should the team address you?',
+    obBanter: 'Chat tone (Humor Mechanics + Persona Duel)', obStart: 'Launch sqad →',
+    wizTitle: 'sqad First-Run Setup', ws1: 'Profile', ws2: 'Squad', ws3: 'Environment', ws4: 'Launch',
+    wizProjName: 'Project name', wizLangLbl: 'Interface language', wizThemeLbl: 'Theme',
+    wizSquadDesc: 'Customize agent names, gender (for live statuses), roles, and CLI commands.',
+    wizAddAgent: 'Add agent', wizEnvHead: 'Auto-detected CLIs in PATH', wizRescan: 'Rescan',
+    wizTokBudget: 'Token budget per capsule (3-Tier Cache)', wizRoundsLbl: 'Review circuit breaker (rounds)',
+    wizThinkLbl: 'Default thinking level (Thinking Effort)', fThinking: 'Thinking level',
+    wizBrowserChk: 'Inject vercel-labs/agent-browser (@e1/@e2) by default',
+    wizBriefLbl: 'Project Brief (Tier 0 · .sqad/brief.md · ≤ 450 tokens)',
+    wizStartMode: 'How do you want to start the board?',
+    stDemoTitle: '✨ Live Demo Scenario', stDemoSub: '2 linked tasks + Lead/Subagent + Detective Graph yarn',
+    stHandoffTitle: '📥 Import from handoff/', stHandoffSub: 'Read-only import from handoff/tasks',
+    stCleanTitle: '🧹 Clean Board', stCleanSub: 'Empty start — create tasks manually',
+    wizBack: '← Back', wizNext: 'Next →',
+    newTaskTitle: 'New Task (Plan → Sub-plan + pre-flight check)', fTitle: 'Title',
+    fDesc: 'Goal / done criteria', fKind: 'Kind', fAssignee: 'Assignee',
+    fFiles: 'File paths (validated pre-flight!)', fDeps: 'Depends on #ID (red yarn)',
+    cancel: 'Close', create: 'Create', approve: 'Approve', requeue: 'Requeue', empty: 'Empty'
+  }
+};
+
+let STATE = null;
+let LANG = localStorage.getItem('sqad_lang')==='en'?'en':'uk';
+const LOCAL=['127.0.0.1','localhost'].includes(location.hostname);
+let briefDirty=false,taskRequest=0,codeRequest=0;
+const drafts=new Map();
+document.getElementById('briefInput').addEventListener('input',()=>{briefDirty=true;});
+document.getElementById('mPhone').hidden=!LOCAL;
+document.getElementById('mLang').hidden=LOCAL;
+if(!LOCAL)document.querySelectorAll('[onclick="openOnboarding(true)"],#btnPhoneConnect,#btnImport').forEach(el=>el.hidden=true);
+let THEME = localStorage.getItem('sqad_theme') || 'dark';
+let WS = 'board';
+let MOBILE_TAB = 'board';
+let MOBILE_BOARD_FILTER = 'active';
+let MOBILE_CHAT_SENDER = 'all';
+let CHAT_FILTER = 'all';
+let OPEN_TASK_ID = null;
+let ACTIVE_PROMPT_TAB = 'core';
+let ONBOARD_PROMPTED = false;
+let FILE_CACHE = [];
+let CURRENT_FILE = '';
+let CODE_MODE = 'file';
+let ARENA_PAIR = ['deadpan_inversion', 'callback_flip'];
+
+const GRAPH_POS = {};
+let G_SCALE = 1;
+let G_PAN = { x: 24, y: 24 };
+let G_DRAG = null;
+
+document.documentElement.dataset.theme = THEME;
+
+function t(k) { return (I18N[LANG] && I18N[LANG][k]) || k; }
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.classList.add('show');
+  clearTimeout(window._tt);
+  window._tt = setTimeout(() => el.classList.remove('show'), 2600);
+}
+function copyText(txt) {
+  if(!navigator.clipboard)return toast(txt);
+  navigator.clipboard.writeText(txt).then(() => toast('Copied')).catch(() => toast(txt));
+}
+function fmtElapsed(startUnix, nowUnix) {
+  if (!startUnix || nowUnix < startUnix) return '0s';
+  const s = nowUnix - startUnix;
+  if (s < 60) return s + 's';
+  const m = Math.floor(s / 60), rem = s % 60;
+  return `${m}m ${rem}s`;
+}
+function fmtRemMin(untilUnix, nowUnix) {
+  if (!untilUnix || untilUnix <= nowUnix) return '0m';
+  const s = untilUnix - nowUnix;
+  if (s < 90) return s + 's';
+  return Math.ceil(s / 60) + 'm';
+}
+function genderPronoun(g) {
+  if (LANG === 'uk') return g === 'female' ? 'вона' : g === 'male' ? 'він' : 'нейтр.';
+  return g === 'female' ? 'she/her' : g === 'male' ? 'he/him' : 'they';
+}
+function cuteStatusLabel(a, pausedAll, nowUnix) {
+  if (pausedAll) return { cls: 'sp-paused', icon: '⏸', text: LANG === 'uk' ? 'На паузі' : 'Paused' };
+  const fem = a.gender === 'female';
+  const activeSubs = (a.subagents || []).filter(x => x.status === 'working').length;
+  if (a.status === 'orchestrating' || activeSubs > 0) {
+    const el = a.started_at ? ` · ${fmtElapsed(a.started_at, nowUnix)}` : '';
+    return {
+      cls: 'sp-lead', icon: '🕸',
+      text: LANG === 'uk'
+        ? `Керує · ${activeSubs} субагент(и)${el}`
+        : `Orchestrating · ${activeSubs} subagents${el}`
+    };
+  }
+  if (a.status === 'working') {
+    const el = a.started_at ? ` · ${fmtElapsed(a.started_at, nowUnix)}` : '';
+    const tid = a.current_task ? `#${String(a.current_task).padStart(4,'0')}` : '';
+    return {
+      cls: 'sp-working', icon: '⚡',
+      text: LANG === 'uk' ? `Кодить ${tid}${el}` : `Coding ${tid}${el}`
+    };
+  }
+  if (a.status === 'reviewing') {
+    const el = a.started_at ? ` · ${fmtElapsed(a.started_at, nowUnix)}` : '';
+    const tid = a.current_task ? `#${String(a.current_task).padStart(4,'0')}` : '';
+    return {
+      cls: 'sp-lead', icon: '🔍',
+      text: LANG === 'uk' ? `Рев’ю ${tid}${el}` : `Reviewing ${tid}${el}`
+    };
+  }
+  if (a.status === 'break') {
+    const rem = fmtRemMin(a.cooldown_until, nowUnix);
+    return {
+      cls: 'sp-rest', icon: '☕',
+      text: LANG === 'uk' ? `На перерві · ${rem}` : `On a break · ${rem}`
+    };
+  }
+  if (a.status === 'sleeping' || a.status === 'cooldown') {
+    const rem = fmtRemMin(a.cooldown_until, nowUnix);
+    return {
+      cls: 'sp-rest', icon: '🌙',
+      text: LANG === 'uk'
+        ? `${fem ? 'Лягла спатки' : 'Ліг спатки'} · ${rem}`
+        : `Sleeping · ${rem}`
+    };
+  }
+  return {
+    cls: 'sp-idle', icon: '✨',
+    text: LANG === 'uk' ? (fem ? 'Вільна' : 'Вільний') : 'Ready'
+  };
+}
+
+function applyI18n() {
+  document.getElementById('mLang').textContent=document.getElementById('btnLang').textContent=LANG.toUpperCase();
+  document.querySelectorAll('[data-i]').forEach(el => {
+    const k = el.getAttribute('data-i');
+    if (I18N[LANG][k]) el.textContent = I18N[LANG][k];
+  });
+}
+function toggleLang() {
+  LANG = LANG === 'uk' ? 'en' : 'uk';
+  localStorage.setItem('sqad_lang', LANG);
+  applyI18n();
+  if (STATE) render(STATE);
+}
+function toggleTheme() {
+  THEME = THEME === 'dark' ? 'light' : 'dark';
+  localStorage.setItem('sqad_theme', THEME);
+  document.documentElement.dataset.theme = THEME;
+}
+function switchWs(ws) {
+  WS = ws;
+  document.querySelectorAll('.ws-tab').forEach(b => b.classList.toggle('active', b.dataset.ws === ws));
+  document.querySelectorAll('.ws-view').forEach(v => v.classList.toggle('active', v.id === 'ws-' + ws));
+  if (ws === 'graph' && STATE) renderGraph();
+  if (ws === 'brain' && STATE) renderBrain();
+  if (ws === 'code') loadFiles();
+}
+
+async function api(path, body) {
+  const opts = body !== undefined
+    ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }
+    : { method: 'GET' };
+  const r = await fetch(path, opts);
+  if(r.status===401){location.replace('/');throw new Error('Session expired');}
+  const data = await r.json();
+  if (!r.ok) throw new Error(data.error || ('HTTP ' + r.status));
+  return data;
+}
+
+let PM_SELECTED_URL = '';
+
+function openPhoneModal() {
+  document.getElementById('pmPinInput').value='';
+  if (STATE) renderPhoneModal(STATE);
+  document.getElementById('phoneModal').classList.add('open');
+}
+function renderPhoneModal(s) {
+  const net = s.network || { lan_enabled:false, port:4747, endpoints:[] };
+  document.getElementById('pmStatusSub').innerHTML = net.lan_enabled
+    ? `<span style="color:var(--sage)">● Доступ з телефона АКТИВНИЙ (0.0.0.0:${net.port})</span>`
+    : `<span style="color:var(--ochre)">○ Тільки цей ПК (127.0.0.1:${net.port}) — запусти з --lan</span>`;
+  document.getElementById('pmLanWarn').style.display = net.lan_enabled ? 'none' : '';
+  const project = s.project_dir || '.';
+  const displayPath = project.startsWith('\\\\?\\') && project[5] === ':' ? project.slice(4) : project;
+  document.getElementById('pmLanCmd').value = ".\\start-phone.bat '" + displayPath.replaceAll("'", "''") + "'";
+  document.getElementById('pmLanPanel').style.display=net.lan_enabled?'grid':'none';
+  const eps=net.lan_enabled?net.endpoints||[]:[];
+  if (!eps.some(e => e.url === PM_SELECTED_URL)) {
+    PM_SELECTED_URL = eps[0]?.url || '';
+  }
+  const listEl = document.getElementById('pmEndpoints');
+  listEl.innerHTML = eps.length ? eps.map(ep => {
+    const active = ep.url === PM_SELECTED_URL;
+    const icon = ep.kind === 'hamachi' ? '🛡' : ep.kind === 'tailscale' || ep.kind === 'vpn' ? '🔒' : '📶';
+    return `<div class="wiz-choice ${active?'active':''}" style="flex-direction:row;align-items:center;justify-content:space-between;padding:7px 10px" data-endpoint="${esc(ep.url)}">
+      <div style="min-width:0">
+        <div style="font-size:12px;font-weight:600">${icon} ${esc(ep.label)} <span style="color:var(--muted);font-family:var(--mono);font-size:11px">(${esc(ep.ip)})</span></div>
+        <div style="font-family:var(--mono);font-size:10.5px;color:var(--ochre-fg);overflow:hidden;text-overflow:ellipsis">${esc(ep.url)}</div>
+      </div>
+      <button type="button" class="btn sm sq mono">Copy</button>
+    </div>`;
+  }).join('') : `<div style="font-size:12px;color:var(--muted)">Не знайдено мережевих IP. Перевір Wi-Fi або Hamachi і натисни «Оновити IP».</div>`;
+
+  listEl.onclick=ev=>{
+    const row=ev.target.closest('[data-endpoint]'); if(!row)return;
+    if(ev.target.closest('button'))copyText(row.dataset.endpoint);
+    else selectPhoneEndpoint(row.dataset.endpoint);
+  };
+  loadPhoneQr(PM_SELECTED_URL, eps.find(e => e.url === PM_SELECTED_URL)?.label || '');
+}
+function selectPhoneEndpoint(url, label) {
+  PM_SELECTED_URL = url;
+  if (STATE) renderPhoneModal(STATE);
+  else loadPhoneQr(url, label);
+}
+function loadPhoneQr(url, label) {
+  const box = document.getElementById('pmQrBox');
+  const cap = document.getElementById('pmQrCap');
+  if (!box) return;
+  box.replaceChildren();
+  if(!url){cap.textContent='Немає адреси для підключення';return;}
+  const img=new Image();
+  img.alt='QR';img.style.cssText='display:block;width:100%;height:100%';
+  img.onerror=()=>{cap.textContent='Не вдалося побудувати QR';};
+  img.src='/api/qr?text='+encodeURIComponent(url);box.append(img);
+  cap.textContent = `${label} · скануй камерою`;
+}
+async function rescanNetwork() {
+  try {
+    await api('/api/network/rescan', {});
+    toast('IP-адреси оновлено');
+  } catch (e) { toast(e.message); }
+}
+async function savePhonePin() {
+  const pin=document.getElementById('pmPinInput').value.trim();
+  if(!/^[0-9]{6,12}$/.test(pin))return toast('Потрібно 6–12 цифр');
+  try {
+    await api('/api/network/pin', { pin });
+    document.getElementById('pmPinInput').value='';
+    toast('PIN змінено. Увійдіть на телефоні знову');
+  } catch (e) { toast(e.message); }
+}
+
+function isMobileLayout() {
+  return window.innerWidth <= 1080 || document.body.classList.contains('mobile-preview');
+}
+function toggleMobilePreview() {
+  const on = document.body.classList.toggle('mobile-preview');
+  const exitBtn = document.getElementById('mExitPreview');
+  if (exitBtn) exitBtn.style.display = on ? '' : 'none';
+  setMobileTab(MOBILE_TAB);
+  if (STATE) { resetGraphLayout(); render(STATE); }
+}
+function setMobileTab(tab) {
+  MOBILE_TAB = tab;
+  document.body.classList.toggle('mtab-chat', tab === 'chat');
+  document.querySelectorAll('.m-tab-btn').forEach(b => b.classList.toggle('active', b.dataset.mtab === tab));
+  if (tab !== 'chat') switchWs(tab);
+  if (STATE) render(STATE);
+}
+function setMobileBoardFilter(f) { MOBILE_BOARD_FILTER = f; if (STATE) render(STATE); }
+function setMobileChatSender(s) { MOBILE_CHAT_SENDER = s; if (STATE) render(STATE); }
+function openTaskInChat(tid) {
+  MOBILE_CHAT_SENDER = 'all';
+  setMobileTab('chat');
+  const inp = document.getElementById('chatInput');
+  if (inp) { inp.value = `#${String(tid).padStart(4,'0')} `; inp.focus(); }
+}
+
+function render(s) {
+  STATE = s;
+  applyI18n();
+
+  if(document.getElementById('phoneModal').classList.contains('open'))renderPhoneModal(s);
+  if(!LOCAL){document.getElementById('cfgBrowserDef').disabled=true;document.getElementById('llThink').style.pointerEvents='none';}
+  if (LOCAL && (!s.config.setup_completed || !s.config.owner_name) && !ONBOARD_PROMPTED) {
+    ONBOARD_PROMPTED = true;
+    openOnboarding(false);
+  }
+
+  const now = s.now_unix || Math.floor(Date.now() / 1000);
+  const ownerLbl = s.config.owner_name || 'Owner';
+  document.getElementById('ownerBadge').textContent = `👤 ${ownerLbl}`;
+  document.getElementById('projPill').textContent = `${s.config.project_name} · ${s.git_branch}@${s.git_head}`;
+
+  const saved = s.stats.total_saved_tokens || 0;
+  const est = s.stats.total_est_tokens || 0;
+  const pct = (saved + est) > 0 ? Math.round((saved / (saved + est)) * 100) : 0;
+  document.getElementById('tokenPill').textContent = `≈ ${pct}% ${LANG==='uk'?'прогноз економії':'estimated saving'} (` + saved.toLocaleString() + 't)';
+
+  const bp = document.getElementById('browserPill');
+  bp.textContent = s.browser_installed ? '🌐 agent-browser ON' : '🌐 agent-browser (setup)';
+  document.getElementById('btnImport').style.display = s.has_handoff ? '' : 'none';
+
+  const btnPause = document.getElementById('btnPause');
+  const llMode = document.getElementById('llMode');
+  if (s.config.paused_all) {
+    btnPause.className = 'btn sm sage tactile-btn';
+    btnPause.innerHTML = `▶ <span>${esc(t('resumeAll'))}</span>`;
+    llMode.textContent = s.config.live_cli?'CLI · PAUSED':'PAUSED'; llMode.classList.add('paused');
+  } else {
+    btnPause.className = 'btn sm tactile-btn';
+    btnPause.innerHTML = `⏸ <span>${esc(t('pauseAll'))}</span>`;
+    llMode.textContent = s.config.live_cli?'LIVE CLI':(LANG==='uk'?'СИМУЛЯЦІЯ':'SIMULATION'); llMode.classList.remove('paused');
+  }
+
+  // Real-time RAM & active work counters in Neovim lualine
+  const ramMb = ((s.ram_mb_x10 || 55) / 10).toFixed(1);
+  let activeAgents = 0, activeSubs = 0;
+  for (const a of s.agents) {
+    if (['working', 'reviewing', 'orchestrating'].includes(a.status)) activeAgents++;
+    for (const sa of (a.subagents || [])) if (sa.status === 'working') activeSubs++;
+  }
+  document.getElementById('llBranch').textContent = `git: ${s.git_branch}`;
+  document.getElementById('llRam').textContent = `RAM: ${ramMb} MB`;
+  document.getElementById('llLiveWork').textContent = activeAgents + activeSubs > 0
+    ? `⚡ ${activeAgents} lead · ${activeSubs} sub live`
+    : `${s.tasks.length} tasks · idle`;
+  const defTh = (s.config.default_thinking || 'auto').toUpperCase();
+  document.getElementById('llThink').textContent = `🧠 Think: ${defTh}`;
+  document.getElementById('onlineLabel').textContent = `${s.agents.length} ${LANG==='uk'?'у команді':'agents'}`;
+
+  // Stitch Living Team Roster (Solo / Lead + real-time Subagents / Resting)
+  document.getElementById('agentsBar').innerHTML = s.agents.map(a => {
+    const subs = a.subagents || [];
+    const isLead = subs.length > 0 || a.status === 'orchestrating';
+    const isRest = ['break', 'sleeping', 'cooldown'].includes(a.status);
+    const isWork = ['working', 'reviewing'].includes(a.status);
+    const cardCls = ['agent-card tactile-card', isLead ? 'is-lead' : isWork ? 'is-working' : isRest ? 'is-resting' : ''].join(' ');
+    const roleTag = isLead ? '<span class="a-role-pill lead">Lead</span>'
+      : isRest ? '<span class="a-role-pill rest">Resting</span>'
+      : '<span class="a-role-pill">Solo</span>';
+    const badgeBg = a.id === 'claude' ? 'var(--ochre-bg);color:var(--ochre);border:1px solid var(--outline-ochre)'
+      : a.id === 'codex' ? 'var(--sage-bg);color:var(--sage);border:1px solid var(--outline-sage)'
+      : 'var(--slate-bg);color:var(--slate);border:1px solid var(--outline-slate)';
+
+    const st = cuteStatusLabel(a, s.config.paused_all, now);
+    const subHtml = subs.length ? `<div class="sub-tree">${subs.map(sa => {
+      const done = sa.status === 'done';
+      const el = fmtElapsed(sa.started_at, done && sa.finished_at ? sa.finished_at : now);
+      const right = done
+        ? `<span class="sub-done">✓ done</span>`
+        : `<span class="sub-live" data-start="${sa.started_at}" data-tokens="${sa.tokens_used}">⚡ ${el}·${sa.tokens_used}t</span>`;
+      const finBtn = !done ? ` onclick="finishSub('${esc(a.id)}','${esc(sa.id)}')" title="Click to finish subagent"` : '';
+      return `<div class="sub-pill" style="${!done?'cursor:pointer':''}"${finBtn}>
+        <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><span style="color:var(--outline-sage)">└</span> ${esc(sa.id)} · ${esc(sa.label)}</span>
+        ${right}
+      </div>`;
+    }).join('')}</div>` : '';
+
+    return `<article class="${cardCls}">
+      <div class="a-row">
+        <div class="a-badge tactile-btn" style="background:${badgeBg}">${esc(a.name.slice(0,1).toUpperCase())}</div>
+        <div class="a-head">
+          <div class="a-top">
+            <span class="a-name">${esc(a.name)} · <span style="color:var(--muted);font-weight:400">${esc(genderPronoun(a.gender))}</span></span>
+            ${roleTag}
+          </div>
+          <div class="a-sub">${esc(a.role)} · ${a.tasks_done} done${a.activity ? ' · ' + esc(a.activity) : ''}</div>
+        </div>
+      </div>
+      <div>
+        <div style="display:flex;align-items:center;gap:6px">
+          <span data-agent="${esc(a.id)}" class="status-pill ${st.cls} tabular">${st.icon} ${esc(st.text)}</span>
+          <div class="a-quick">
+            <button class="mini-icon-btn" onclick="cycleAgentThinking('${esc(a.id)}')" title="Cycle agent thinking level">🧠 ${esc(a.thinking_level === 'inherit' ? (s.config.default_thinking || 'auto') : a.thinking_level)}</button>
+            <button class="mini-icon-btn" onclick="spawnQuickSub('${esc(a.id)}')" title="Spawn live subagent">+sub</button>
+            <button class="mini-icon-btn" onclick="setAgentBreak('${esc(a.id)}','break',6)" title="6m coffee break">☕</button>
+            <button class="mini-icon-btn" onclick="setAgentBreak('${esc(a.id)}','sleeping',30)" title="Sleep (rate limit)">🌙</button>
+            ${isRest || isWork || isLead ? `<button class="mini-icon-btn" onclick="setAgentBreak('${esc(a.id)}','idle',0)" title="Set idle">↺</button>` : ''}
+          </div>
+        </div>
+        ${subHtml}
+      </div>
+    </article>`;
+  }).join('');
+
+  // Kanban Columns
+  const ownerOnly = document.getElementById('ownerFocusToggle')?.checked;
+  const grid = document.getElementById('boardGrid');
+  if (grid) {
+    grid.style.gridTemplateColumns = ownerOnly ? '1fr' : '';
+    grid.querySelectorAll('.col').forEach(c => {
+      c.style.display = (ownerOnly && c.dataset.drop !== 'needs_owner') ? 'none' : '';
+    });
+  }
+  const cols = { queue: [], in_progress: [], review: [], needs_owner: [], done: [] };
+  for (const tk of s.tasks) (cols[tk.status] || cols.queue).push(tk);
+
+  for (const [key, list] of Object.entries(cols)) {
+    document.getElementById('cnt-' + key).textContent = list.length;
+    const el = document.getElementById('col-' + key);
+    if (!list.length) { el.innerHTML = `<div class="empty-col">${esc(t('empty'))}</div>`; continue; }
+    el.innerHTML = list.map(tk => {
+      const hasMissing = tk.missing_files && tk.missing_files.length > 0;
+      const cls = ['k-card tactile-card', tk.status === 'needs_owner' ? 'owner-wait' : '', hasMissing ? 'has-missing' : ''].join(' ');
+      let subTot = 0, subDone = 0;
+      const segs = (tk.plans || []).map(p => {
+        for (const sp of (p.subplans || [])) { subTot++; if (sp.done) subDone++; }
+        const sc = p.status === 'done' ? 'done' : p.status === 'working' ? 'working' : tk.status === 'needs_owner' ? 'blocked' : '';
+        return `<i class="seg ${sc}"></i>`;
+      }).join('');
+      const tokCls = tk.status === 'needs_owner' ? 'k-tok ochre' : 'k-tok';
+      const noteHtml = tk.blocked_reason ? `<div class="k-note">${esc(tk.blocked_reason)}</div>` : '';
+      const ownerBtns = tk.status === 'needs_owner'
+        ? `<div class="k-actions" onclick="event.stopPropagation()">
+             <button class="btn sm sq sage tactile-btn" style="justify-content:center" onclick="quickOwner(${tk.id},'approve')">✓ ${esc(t('approve'))}</button>
+             <button class="btn sm sq tactile-btn" style="justify-content:center" onclick="quickOwner(${tk.id},'requeue')">↺ ${esc(t('requeue'))}</button>
+           </div>` : '';
+      const thBadge = tk.thinking_level && tk.thinking_level !== 'auto'
+        ? ` · <span style="color:var(--slate)">🧠 ${esc(tk.thinking_level)}</span>` : '';
+      return `<div class="${cls}" draggable="true" ondragstart="dragTask(event,${tk.id})" onclick="openTask(${tk.id})">
+        <div class="k-top">
+          <span><span class="k-id">#${String(tk.id).padStart(4,'0')}</span> · <span style="color:var(--muted)">${esc(tk.kind)}</span>${thBadge}</span>
+          <span class="${tokCls} tabular">~${tk.est_tokens}t</span>
+        </div>
+        <div class="k-title">${esc(tk.title)}</div>
+        ${noteHtml}
+        <div class="seg-bars">${segs}</div>
+        <div class="k-plan-txt tabular">${(tk.plans||[]).length} Plans · ${subDone}/${subTot} Sub-plans</div>
+        <div class="k-foot"><span>${esc(tk.assignee || 'Unassigned')} · ${esc(tk.mode)}</span><span>${tk.review_round ? '↺ '+tk.review_round+'/'+tk.max_review_rounds : tk.files.length+'f'}</span></div>
+        ${ownerBtns}
+      </div>`;
+    }).join('');
+  }
+
+  // Team Chat (Desktop compact cards OR Mobile Telegram Bubbles!)
+  const feed = document.getElementById('chatFeed');
+  const mobile = isMobileLayout();
+  const msgs = s.chat.filter(m => {
+    if (mobile && MOBILE_CHAT_SENDER !== 'all') {
+      const a=s.agents.find(a=>a.id===MOBILE_CHAT_SENDER);
+      return [a?.id,a?.name].some(v=>v && (m.from===v||m.to===v));
+    }
+    if(mobile)return true;
+    if (CHAT_FILTER === 'owner') return m.is_owner;
+    if (CHAT_FILTER === 'decision') return m.kind === 'decision';
+    if (CHAT_FILTER === 'alert') return m.kind === 'alert';
+    return true;
+  });
+  const atBottom = feed.scrollHeight - feed.scrollTop - feed.clientHeight < 70;
+  if (mobile) {
+    feed.innerHTML = `<div class="tg-sys-pill">${s.chat.length} events</div>` + msgs.map(m => {
+      if (m.kind === 'system') {
+        return `<div class="tg-sys-pill">${esc(m.text)}</div>`;
+      }
+      if (m.is_owner) {
+        return `<div class="tg-row out"><div class="tg-bubble out tactile-card">
+          <div style="display:flex;justify-content:space-between;gap:8px;font-size:12px"><b style="color:var(--red-fg)">${esc(m.from)} · Owner</b>${m.task_id ? `<span class="m-task" onclick="openTask(${m.task_id})">#${String(m.task_id).padStart(4,'0')}</span>` : ''}</div>
+          <div style="font-size:12.5px;line-height:1.45">${esc(m.text)}</div>
+          <div style="text-align:right;font-family:var(--mono);font-size:10px;color:var(--muted)">${esc(m.ts.slice(11,16))} <span style="color:var(--sage)">✓✓</span></div>
+        </div></div>`;
+      }
+      const ag = s.agents.find(a => m.from.toLowerCase().includes(a.id) || a.name.toLowerCase().includes(m.from.toLowerCase()));
+      const subs = ag?.subagents || [];
+      const isLead = subs.length > 0;
+      const init = (m.from || 'AI').replace(/[^A-Za-zА-Яа-яІіЇїЄє]/g,'').slice(0,2).toUpperCase() || 'AI';
+      const avStyle = ag?.id === 'claude' ? 'background:var(--sage-bg);color:var(--sage-fg);border-color:var(--outline-sage)'
+        : ag?.id === 'codex' ? 'background:var(--ochre-bg);color:var(--ochre-fg);border-color:var(--outline-ochre)'
+        : 'background:var(--slate-bg);color:var(--slate-fg);border-color:var(--outline-slate)';
+      const subDrawer = isLead ? `
+        <button type="button" class="tg-sub-toggle" onclick="const d=this.nextElementSibling;d.hidden=!d.hidden;">
+          <span>↳ ${subs.length} subagents reported</span><span>▾</span>
+        </button>
+        <div class="tg-sub-list" hidden>${subs.map(sa => {
+          const el = fmtElapsed(sa.started_at, sa.status==='done' && sa.finished_at ? sa.finished_at : now);
+          return `<div style="display:flex;justify-content:space-between"><span>${esc(sa.id)} · ${esc(sa.label)}</span><span style="color:${sa.status==='done'?'var(--sage)':'var(--ochre)'}">${sa.status==='done'?'done':el+' · '+(sa.tokens_used||0)+'t'}</span></div>`;
+        }).join('')}</div>` : '';
+      const relTask = m.task_id ? s.tasks.find(t => t.id === m.task_id) : null;
+      const inlineActs = (relTask && relTask.status === 'needs_owner') ? `
+        <div class="tg-inline-acts">
+          <button class="btn sm primary tactile-btn" style="justify-content:center" onclick="quickOwner(${relTask.id},'approve')">✓ ${esc(t('approve'))}</button>
+          <button class="btn sm tactile-btn" style="justify-content:center" onclick="quickOwner(${relTask.id},'requeue')">↺ ${esc(t('requeue'))}</button>
+        </div>` : '';
+      return `<div class="tg-row">
+        <span class="tg-av" style="${avStyle}">${esc(init)}</span>
+        <div style="max-width:86%;display:flex;flex-direction:column;gap:4px">
+          <div class="tg-bubble ${isLead?'lead':''} tactile-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+              <b style="font-size:12px;color:${isLead?'var(--ochre-fg)':'var(--sage-fg)'}">${esc(m.from)}${isLead?' · Lead':' · Solo'}</b>
+              ${m.task_id ? `<span class="m-task" onclick="openTask(${m.task_id})">#${String(m.task_id).padStart(4,'0')}</span>` : ''}
+            </div>
+            <div style="font-size:12.5px;line-height:1.45">${esc(m.text)}</div>
+            ${subDrawer}
+            <div style="text-align:right;font-family:var(--mono);font-size:10px;color:var(--muted)">${esc(m.ts.slice(11,16))} <span style="color:${isLead?'var(--ochre)':'var(--sage)'}">✓✓</span></div>
+          </div>
+          ${inlineActs}
+        </div>
+      </div>`;
+    }).join('');
+  } else {
+    feed.innerHTML = msgs.map(m => {
+      const cls = ['msg', m.is_owner ? 'owner' : '', m.kind === 'alert' ? 'alert' : '', m.kind === 'system' ? 'system' : ''].join(' ');
+      const badge = m.task_id ? `<span class="m-task" onclick="openTask(${m.task_id})">#${String(m.task_id).padStart(4,'0')}</span>` : '';
+      const fromColor = m.is_owner ? 'var(--ochre)' : m.from.toLowerCase().includes('astra') ? 'var(--sage)' : m.from.toLowerCase().includes('neon') ? 'var(--slate)' : 'var(--ochre-fg)';
+      const voteRow = (!m.is_owner && m.kind !== 'system')
+        ? `<div class="m-foot"><span></span><span style="display:flex;gap:5px"><button class="v-btn" onclick="rateMsg(${m.id},'hit')">+Hit</button><button class="v-btn" onclick="rateMsg(${m.id},'slop')">−Slop</button></span></div>` : '';
+      return `<div class="${cls}">
+        <div class="m-head">
+          <span class="m-from" style="color:${fromColor}">${esc(m.from)} → ${esc(m.to)}</span>
+          ${badge}
+          <span class="m-ts tabular">${esc(m.ts.slice(11,16))}</span>
+        </div>
+        <div class="m-text">${esc(m.text)}</div>
+        ${voteRow}
+      </div>`;
+    }).join('');
+  }
+  if (atBottom) feed.scrollTop = feed.scrollHeight;
+
+  // Render Mobile Header, Pinned Owner Banner, Agent Strip, Stacked Board & Tab Badges
+  renderMobileWidgets(s, pct, now);
+
+  if (WS === 'graph') renderGraph();
+  if (WS === 'brain') renderBrain();
+  if (OPEN_TASK_ID) refreshOpenTask();
+}
+
+function renderMobileWidgets(s, pct, now) {
+  document.getElementById('mProjTitle').textContent = `sqad · ${s.config.project_name}`;
+  document.getElementById('mSavedBadge').textContent = `≈${pct}%`;
+  document.getElementById('mSubline').textContent = `${s.git_branch}@${s.git_head} · ${s.agents.length} agents`;
+  const mPause = document.getElementById('mBtnPause');
+  if(mPause){mPause.textContent=s.config.paused_all?'▶':'⏸';mPause.title=t(s.config.paused_all?'resumeAll':'pauseAll');}
+  document.querySelectorAll('[onclick="runStep()"]').forEach(btn=>btn.disabled=s.config.paused_all);
+
+  const ownerTasks = s.tasks.filter(t => t.status === 'needs_owner');
+  const workingTasks = s.tasks.filter(t => ['in_progress', 'review'].includes(t.status));
+  const doneTasks = s.tasks.filter(t => t.status === 'done');
+  const activeTasks = s.tasks.filter(t => t.status !== 'done');
+
+  const bChat = document.getElementById('mBadgeChat');
+  if (bChat) { bChat.textContent = s.chat.length; bChat.style.display = s.chat.length ? '' : 'none'; }
+  const bBoard = document.getElementById('mBadgeBoard');
+  if (bBoard) { bBoard.textContent = ownerTasks.length; bBoard.style.display = ownerTasks.length ? '' : 'none'; }
+
+  // Mobile Pinned Owner Banner in Chat
+  const pinEl = document.getElementById('mChatPin');
+  if (pinEl) {
+    if (ownerTasks.length) {
+      const pt = ownerTasks[0];
+      pinEl.classList.add('has-pin');
+      pinEl.innerHTML = `
+        <div style="display:flex;align-items:center;gap:8px;min-width:0">
+          <span style="color:var(--ochre)">📌</span>
+          <div style="min-width:0">
+            <div style="font-family:var(--mono);font-size:10.5px;color:var(--ochre-fg)">Pinned · #${String(pt.id).padStart(4,'0')} Needs Owner</div>
+            <div style="font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(pt.title)}</div>
+          </div>
+        </div>
+        <button class="btn sm sq ochre" onclick="openTask(${pt.id})">Review</button>`;
+    } else {
+      pinEl.classList.remove('has-pin');
+      pinEl.innerHTML = '';
+    }
+  }
+
+  // Mobile Chat Agent Filter Pills
+  const cpEl = document.getElementById('mChatPills');
+  if (cpEl) {
+    cpEl.innerHTML = `<button class="m-pill ${MOBILE_CHAT_SENDER==='all'?'active':''}" onclick="setMobileChatSender('all')">${esc(t("fAll"))} (${s.chat.length})</button>` +
+      s.agents.map(a => {
+        const subs = (a.subagents || []).length;
+        const short = a.name.split(' ')[0];
+        const tag = subs ? `${short} · ${subs} sub` : ['break','sleeping'].includes(a.status) ? `${short} · Rest` : `${short} · Solo`;
+        const cls = subs ? 'ochre' : ['working','reviewing'].includes(a.status) ? 'sage' : '';
+        return `<button class="m-pill ${cls} ${MOBILE_CHAT_SENDER===a.id?'active':''}" onclick="setMobileChatSender('${esc(a.id)}')">${esc(tag)}</button>`;
+      }).join('');
+  }
+
+  // Mobile Board Compact Agent Status Strip (code 3)
+  const asEl = document.getElementById('mAgentStrip');
+  if (asEl) {
+    asEl.innerHTML = s.agents.map(a => {
+      const subs = (a.subagents || []).length;
+      const isRest = ['break','sleeping'].includes(a.status);
+      const cls = subs ? 'lead' : ['working','reviewing'].includes(a.status) ? 'work' : '';
+      const right = subs ? `${subs} sub` : a.current_task ? `#${String(a.current_task).padStart(4,'0')}` : isRest ? 'Rest' : 'Idle';
+      const col = subs ? 'var(--ochre-fg)' : ['working','reviewing'].includes(a.status) ? 'var(--sage-fg)' : 'var(--muted)';
+      return `<div class="m-ag-chip ${cls}" onclick="cycleAgentThinking('${esc(a.id)}')">
+        <b style="color:${col}">${esc(a.name.split(' ')[0])}</b>
+        <span style="font-family:var(--mono);font-size:10.5px;color:var(--muted)">${esc(right)}</span>
+      </div>`;
+    }).join('');
+  }
+
+  // Mobile Board Filter Pills
+  const bpEl = document.getElementById('mBoardPills');
+  if (bpEl) {
+    bpEl.innerHTML = `
+      <button class="m-pill ${MOBILE_BOARD_FILTER==='active'?'active':''}" onclick="setMobileBoardFilter('active')">${esc(t("active"))} (${activeTasks.length})</button>
+      <button class="m-pill ochre ${MOBILE_BOARD_FILTER==='owner'?'active':''}" onclick="setMobileBoardFilter('owner')">${esc(t("fOwner"))} (${ownerTasks.length})</button>
+      <button class="m-pill sage ${MOBILE_BOARD_FILTER==='working'?'active':''}" onclick="setMobileBoardFilter('working')">${esc(t("colProgress"))} (${workingTasks.length})</button>
+      <button class="m-pill ${MOBILE_BOARD_FILTER==='done'?'active':''}" onclick="setMobileBoardFilter('done')">${esc(t("colDone"))} (${doneTasks.length})</button>`;
+  }
+
+  // Mobile Stacked Task Cards (code 3)
+  const mcEl = document.getElementById('mCardsList');
+  if (mcEl) {
+    const filtered = MOBILE_BOARD_FILTER === 'owner' ? ownerTasks
+      : MOBILE_BOARD_FILTER === 'working' ? workingTasks
+      : MOBILE_BOARD_FILTER === 'done' ? doneTasks
+      : activeTasks;
+    mcEl.innerHTML = filtered.length ? filtered.map(tk => {
+      const isOw = tk.status === 'needs_owner';
+      const isWk = tk.status === 'in_progress';
+      const ag = s.agents.find(a => a.id === tk.assignee);
+      const subs = ag?.subagents || [];
+      const donePlans = (tk.plans || []).filter(p => p.status === 'done').length;
+      const stLabel = t(({needs_owner:'colOwner',in_progress:'colProgress',review:'colReview',done:'colDone'})[tk.status]||'colQueue');
+      const stStyle = isOw ? 'background:var(--red-bg);color:var(--red-fg)' : isWk ? 'background:var(--sage-bg);color:var(--sage-fg)' : 'background:var(--slate-bg);color:var(--slate-fg)';
+      const subBox = subs.length ? `<div class="m-sub-summary"><span>└ ${subs.map(x=>esc(x.id)).join(' + ')}</span><span style="color:var(--ochre-fg)">${esc(ag.name.split(' ')[0])} · Lead</span></div>` : '';
+      const owBtns = isOw ? `<div class="tg-inline-acts" onclick="event.stopPropagation()">
+        <button class="btn sm primary tactile-btn" style="justify-content:center" onclick="quickOwner(${tk.id},'approve')">✓ ${esc(t('approve'))}</button>
+        <button class="btn sm tactile-btn" style="justify-content:center" onclick="openTaskInChat(${tk.id})">${esc(t("openChat"))}</button>
+      </div>` : '';
+      const pending=(tk.depends_on||[]).filter(id=>!s.tasks.some(x=>x.id===id && x.status==='done'));
+      const depTxt=pending.length ? t('blocked')+' '+pending.map(id=>'#'+String(id).padStart(4,'0')).join(', ') : `Plan ${donePlans}/${(tk.plans||[]).length}`;
+      return `<article class="m-task-card tactile-card ${isOw?'owner':isWk?'working':''}" onclick="openTask(${tk.id})">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div style="display:flex;align-items:center;gap:6px">
+            <span class="k-tok ${isOw?'ochre':''}">#${String(tk.id).padStart(4,'0')}</span>
+            <span style="padding:1px 8px;border-radius:99px;font-size:11px;font-weight:600;${stStyle}">${stLabel}</span>
+            ${tk.thinking_level && tk.thinking_level !== 'auto' ? `<span style="font-family:var(--mono);font-size:10.5px;color:var(--slate)">🧠 ${esc(tk.thinking_level)}</span>` : ''}
+          </div>
+          <span style="font-family:var(--mono);font-size:11px;color:var(--muted)">${tk.est_tokens}t</span>
+        </div>
+        <div style="font-size:13.5px;font-weight:600;line-height:1.35">${esc(tk.title)}</div>
+        ${tk.description ? `<div style="font-size:12px;color:var(--muted);line-height:1.4">${esc(tk.description)}</div>` : ''}
+        ${subBox}
+        ${owBtns}
+        ${!isOw ? `<div style="display:flex;justify-content:space-between;padding-top:6px;border-top:1px solid var(--outline);font-family:var(--mono);font-size:11px;color:var(--muted)">
+          <span style="color:${isWk?'var(--sage-fg)':'var(--muted)'}">${esc(ag ? ag.name.split(' ')[0] + (subs.length?' · Lead':' · Solo') : 'Queued')}</span>
+          <span>${depTxt}</span>
+        </div>` : ''}
+      </article>`;
+    }).join('') : `<div class="empty-col">${esc(t('empty'))}</div>`;
+  }
+}
+
+/* ==================== STITCH DETECTIVE YARN GRAPH (WITH LIVE MEDALLIONS + SUBAGENTS) ==================== */
+function ensureGraphPositions(s) {
+  const showPlans = document.getElementById('gShowPlans')?.checked ?? true;
+  const showSubs = document.getElementById('gShowSubs')?.checked ?? true;
+  const showMem = document.getElementById('gShowMem')?.checked ?? true;
+  const showAg = document.getElementById('gShowSubagents')?.checked ?? true;
+  const mob = isMobileLayout();
+
+  let y=20;
+  const place=(key,x,top)=>{if(!GRAPH_POS[key]?.manual)GRAPH_POS[key]={x,y:top};};
+  for(const tk of s.tasks){
+    const top=y;
+    place('t_'+tk.id,mob?8:35,y);
+    if(mob)y+=152;
+    if(showPlans)for(const p of tk.plans||[]){
+      const start=y;
+      place(`p_${tk.id}_${p.id}`,mob?44:310,y);
+      if(mob)y+=98;
+      if(showSubs)for(const sp of p.subplans||[]){
+        place(`s_${tk.id}_${p.id}_${sp.id}`,mob?70:545,y);
+        y+=76;
+      }
+      y=Math.max(y,start+104);
+    }
+    y=Math.max(y,top+160)+20;
+  }
+  if(showAg)for(const a of s.agents||[]){
+    place('a_'+a.id,10,y);
+    const start=y;
+    for(const sub of a.subagents||[]){
+      place(`sa_${a.id}_${sub.id}`,93,y); y+=44;
+    }
+    y=Math.max(y,start+92);
+  }
+  if(showMem)for(const f of s.facts||[]){
+    place('f_'+f.id,30,y);y+=126;
+  }
+}
+
+function resetGraphLayout() {
+  for (const k of Object.keys(GRAPH_POS)) delete GRAPH_POS[k];
+  G_SCALE = 1; G_PAN = { x: 24, y: 24 };
+  if (STATE) renderGraph();
+}
+function zoomGraph(factor) {
+  G_SCALE = Math.max(0.4, Math.min(2.0, G_SCALE * factor));
+  applyGraphTransform();
+}
+function applyGraphTransform() {
+  document.getElementById('graphViewport').style.transform = `translate(${G_PAN.x}px, ${G_PAN.y}px) scale(${G_SCALE})`;
+  document.getElementById('zoomReadout').textContent = Math.round(G_SCALE * 100) + '%';
+}
+function yarnPath(x1, y1, x2, y2, sag) {
+  const mx = (x1 + x2) / 2;
+  const dist = Math.hypot(x2 - x1, y2 - y1);
+  const drop = Math.min(70, Math.max(10, dist * sag));
+  return `M ${x1} ${y1} Q ${mx} ${(y1 + y2) / 2 + drop} ${x2} ${y2}`;
+}
+
+function renderGraph() {
+  if (!STATE) return;
+  const s = STATE;
+  const now = s.now_unix || Math.floor(Date.now() / 1000);
+  ensureGraphPositions(s);
+  applyGraphTransform();
+
+  const showPlans = document.getElementById('gShowPlans')?.checked ?? true;
+  const showSubs = document.getElementById('gShowSubs')?.checked ?? true;
+  const showMem = document.getElementById('gShowMem')?.checked ?? true;
+  const showAg = document.getElementById('gShowSubagents')?.checked ?? true;
+
+  const nodesEl = document.getElementById('graphNodes');
+  const svgEl = document.getElementById('yarnSvg');
+  let html = '';
+  const edges = [];
+
+  for (const tk of s.tasks) {
+    const pos = GRAPH_POS['t_' + tk.id];
+    const pinX = pos.x + 112, pinY = pos.y;
+    html += `<div class="g-node gn-task retro-index tactile-card" data-gkey="t_${tk.id}" style="left:${pos.x}px;top:${pos.y}px" onclick="if(!window._justDragged)openTask(${tk.id})">
+      <div class="pin red"></div>
+      <div class="k-top"><span class="k-id">#${String(tk.id).padStart(4,'0')} · ${esc(tk.kind)}</span><span class="a-role-pill">${esc(tk.status)}</span></div>
+      <div class="k-title" style="margin:5px 0">${esc(tk.title)}</div>
+      <div class="k-foot"><span>${esc(tk.assignee||'auto')}</span><span class="k-tok">~${tk.est_tokens}t</span></div>
+    </div>`;
+
+    for (const depId of (tk.depends_on || [])) {
+      const dp = GRAPH_POS['t_' + depId];
+      if (dp) edges.push({ x1: dp.x + 112, y1: dp.y, x2: pinX, y2: pinY, color: '#c85a53', w: 2.6, sag: 0.16, dash: '' });
+    }
+
+    if (showPlans) {
+      for (const p of (tk.plans || [])) {
+        const pk = `p_${tk.id}_${p.id}`;
+        const pp = GRAPH_POS[pk];
+        if (!pp) continue;
+        edges.push({ x1: pinX, y1: pinY, x2: pp.x + 97, y2: pp.y, color: '#d6a85c', w: 2, sag: 0.14, dash: '' });
+        const dCnt = (p.subplans || []).filter(x => x.done).length;
+        html += `<div class="g-node gn-plan retro-index tactile-card" data-gkey="${pk}" style="left:${pp.x}px;top:${pp.y}px" onclick="if(!window._justDragged)openTask(${tk.id})">
+          <div class="pin ochre"></div>
+          <div style="display:flex;justify-content:space-between;font-family:var(--mono);font-size:10.5px;color:var(--ochre)"><span>PLAN ${p.id} · ${esc(p.status)}</span><span>${dCnt}/${(p.subplans||[]).length}</span></div>
+          <div style="font-weight:600;margin-top:3px">${esc(p.title)}</div>
+        </div>`;
+
+        if (showSubs) {
+          for (const sp of (p.subplans || [])) {
+            const sk = `s_${tk.id}_${p.id}_${sp.id}`;
+            const spPos = GRAPH_POS[sk];
+            if (!spPos) continue;
+            edges.push({ x1: pp.x + 97, y1: pp.y, x2: spPos.x + 87, y2: spPos.y, color: '#8fae7f', w: 1.4, sag: 0.12, dash: '' });
+            html += `<div class="g-node gn-sub ${sp.done?'done':''}" data-gkey="${sk}" style="left:${spPos.x}px;top:${spPos.y}px" onclick="if(!window._justDragged)toggleSub(${tk.id},${p.id},${sp.id})">
+              <div class="pin sm sage"></div>
+              <span style="font-family:var(--mono)">${sp.done ? '✓' : '·'} ${p.id}.${sp.id} ${esc(sp.title)}</span>
+            </div>`;
+          }
+        }
+      }
+    }
+  }
+
+  // Shared-file slate yarn
+  for (let i = 0; i < s.tasks.length; i++) {
+    for (let j = i + 1; j < s.tasks.length; j++) {
+      if ((s.tasks[i].files || []).some(f => (s.tasks[j].files || []).includes(f))) {
+        const pa = GRAPH_POS['t_' + s.tasks[i].id], pb = GRAPH_POS['t_' + s.tasks[j].id];
+        edges.push({ x1: pa.x + 112, y1: pa.y, x2: pb.x + 112, y2: pb.y, color: '#7d9bb5', w: 1.5, sag: 0.22, dash: '5 4' });
+      }
+    }
+  }
+
+  // Memory facts
+  if (showMem) {
+    for (const f of (s.facts || [])) {
+      const fp = GRAPH_POS['f_' + f.id];
+      if (!fp) continue;
+      html += `<div class="g-node gn-fact tactile-card" data-gkey="f_${f.id}" style="left:${fp.x}px;top:${fp.y}px" onclick="if(!window._justDragged)switchWs('brain')">
+        <div class="pin slate"></div>
+        <div style="font-family:var(--mono);font-size:10px;color:var(--slate)">FACT #${f.id}${f.pinned?' · PIN':''}</div>
+        <div style="margin-top:3px">${esc(f.text.slice(0,82))}${f.text.length>82?'…':''}</div>
+      </div>`;
+      if (f.source_task && GRAPH_POS['t_' + f.source_task]) {
+        const tp = GRAPH_POS['t_' + f.source_task];
+        edges.push({ x1: fp.x + 102, y1: fp.y, x2: tp.x + 112, y2: tp.y, color: '#7d9bb5', w: 1.5, sag: 0.16, dash: '4 4' });
+      }
+    }
+  }
+
+  // Live Lead Agent Medallions + Subagent Satellite Pills tethered to exact Tasks/Subplans!
+  if (showAg) {
+    for (const a of (s.agents || [])) {
+      const ap = GRAPH_POS['a_' + a.id];
+      if (!ap) continue;
+      const isCol = a.id === 'claude' ? { bg: '#302617', bd: '#6e562e', fg: '#d6a85c', pin: 'ochre' }
+        : a.id === 'codex' ? { bg: '#212b1d', bd: '#47593e', fg: '#8fae7f', pin: 'sage' }
+        : { bg: '#1d252c', bd: '#3e4e5c', fg: '#7d9bb5', pin: 'slate' };
+      const st = cuteStatusLabel(a, s.config.paused_all, now);
+      html += `<div class="g-node gn-agent" data-gkey="a_${esc(a.id)}" style="left:${ap.x}px;top:${ap.y}px">
+        <div class="medallion" style="background:${isCol.bg};border:1.5px solid ${isCol.bd};color:${isCol.fg}">
+          <div class="pin sm ${isCol.pin}"></div>
+          ${esc(a.name.slice(0,1).toUpperCase())}
+        </div>
+        <div class="medallion-lbl">${esc(a.name.split(' ')[0])} · ${st.icon}</div>
+      </div>`;
+
+      // Connect Lead Medallion -> Current Task
+      if (a.current_task && GRAPH_POS['t_' + a.current_task]) {
+        const tp = GRAPH_POS['t_' + a.current_task];
+        edges.push({ x1: ap.x + 34, y1: ap.y, x2: tp.x + 112, y2: tp.y, color: isCol.fg, w: 2.2, sag: 0.15, dash: '' });
+      }
+
+      // Connect Lead Medallion -> Subagent Satellites -> Target Sub-plan!
+      for (const sa of (a.subagents || [])) {
+        const sap = GRAPH_POS[`sa_${a.id}_${sa.id}`];
+        if (!sap) continue;
+        const done = sa.status === 'done';
+        const el = fmtElapsed(sa.started_at, done && sa.finished_at ? sa.finished_at : now);
+        edges.push({ x1: ap.x + 34, y1: ap.y + 22, x2: sap.x + 65, y2: sap.y, color: '#8fae7f', w: 1.4, sag: 0.12, dash: '3 3' });
+
+        if (sa.task_id && sa.plan_id && sa.subplan_id && GRAPH_POS[`s_${sa.task_id}_${sa.plan_id}_${sa.subplan_id}`]) {
+          const spPos = GRAPH_POS[`s_${sa.task_id}_${sa.plan_id}_${sa.subplan_id}`];
+          edges.push({ x1: sap.x + 65, y1: sap.y, x2: spPos.x + 87, y2: spPos.y, color: '#8fae7f', w: 1.5, sag: 0.14, dash: '' });
+        } else if (sa.task_id && GRAPH_POS['t_' + sa.task_id]) {
+          const tp = GRAPH_POS['t_' + sa.task_id];
+          edges.push({ x1: sap.x + 65, y1: sap.y, x2: tp.x + 112, y2: tp.y, color: '#8fae7f', w: 1.3, sag: 0.15, dash: '3 3' });
+        }
+
+        html += `<div class="g-node gn-subagent ${done?'done':''}" data-gkey="sa_${esc(a.id)}_${esc(sa.id)}" style="left:${sap.x}px;top:${sap.y}px" onclick="if(!window._justDragged && !${done})finishSub('${esc(a.id)}','${esc(sa.id)}')">
+          <div class="pin sm sage"></div>
+          <span>${done ? '✓' : '⚡'} ${esc(sa.id)} · ${esc(sa.label)}${done ? '' : ' · ' + el}</span>
+        </div>`;
+      }
+    }
+  }
+
+  svgEl.innerHTML = edges.map(e => {
+    const d = yarnPath(e.x1, e.y1, e.x2, e.y2, e.sag);
+    return `<path d="${d}" fill="none" stroke="rgba(0,0,0,0.48)" stroke-width="${e.w + 2}" transform="translate(0,3)" />
+            <path d="${d}" fill="none" stroke="${e.color}" stroke-width="${e.w}" stroke-linecap="round" ${e.dash ? `stroke-dasharray="${e.dash}"` : ''} opacity="0.93" />`;
+  }).join('');
+  nodesEl.innerHTML = html;
+}
+
+(function initGraphEvents() {
+  const stage = document.getElementById('graphStage');
+  function startDrag(clientX, clientY, target) {
+    const node = target.closest('.g-node');
+    window._justDragged = false;
+    if (node) {
+      const k = node.dataset.gkey;
+      G_DRAG = { type: 'node', key: k, sx: clientX, sy: clientY, ox: GRAPH_POS[k].x, oy: GRAPH_POS[k].y };
+    } else {
+      G_DRAG = { type: 'pan', sx: clientX, sy: clientY, ox: G_PAN.x, oy: G_PAN.y };
+    }
+  }
+  function moveDrag(clientX, clientY) {
+    if (!G_DRAG) return;
+    const dx = clientX - G_DRAG.sx, dy = clientY - G_DRAG.sy;
+    if (Math.hypot(dx, dy) > 4) window._justDragged = true;
+    if (G_DRAG.type === 'node') {
+      if(!GRAPH_POS[G_DRAG.key] || !window._justDragged)return;
+      GRAPH_POS[G_DRAG.key].manual=true;
+      GRAPH_POS[G_DRAG.key].x = G_DRAG.ox + dx / G_SCALE;
+      GRAPH_POS[G_DRAG.key].y = G_DRAG.oy + dy / G_SCALE;
+      renderGraph();
+    } else {
+      G_PAN.x = G_DRAG.ox + dx; G_PAN.y = G_DRAG.oy + dy; applyGraphTransform();
+    }
+  }
+  function endDrag() { G_DRAG = null; setTimeout(() => { window._justDragged = false; }, 40); }
+  stage.addEventListener('mousedown', ev => startDrag(ev.clientX, ev.clientY, ev.target));
+  window.addEventListener('mousemove', ev => moveDrag(ev.clientX, ev.clientY));
+  window.addEventListener('mouseup', endDrag);
+  stage.addEventListener('touchstart', ev => { if (ev.touches.length === 1) startDrag(ev.touches[0].clientX, ev.touches[0].clientY, ev.target); }, { passive: true });
+  window.addEventListener('touchmove', ev => { if (G_DRAG && ev.touches.length === 1) moveDrag(ev.touches[0].clientX, ev.touches[0].clientY); }, { passive: true });
+  window.addEventListener('touchend', endDrag);
+  stage.addEventListener('wheel', ev => { ev.preventDefault(); zoomGraph(ev.deltaY < 0 ? 1.09 : 0.92); }, { passive: false });
+})();
+
+/* ==================== BRAIN, CODE, LIVE SUBAGENT & TASK ACTIONS ==================== */
+function renderBrain() {
+  if (!STATE) return;
+  const s = STATE;
+  if(!briefDirty && document.getElementById('briefInput').value!==s.brief)document.getElementById('briefInput').value=s.brief||'';
+  const max = s.config.brief_max_tokens || 450, cur = s.brief_tokens || 0;
+  document.getElementById('briefBudgetLabel').textContent = `${cur} / ${max} tok`;
+  const bar = document.getElementById('briefBar');
+  bar.style.width = Math.min(100, Math.round((cur / max) * 100)) + '%';
+  bar.classList.toggle('over', cur > max);
+  document.getElementById('cfgBrowserDef').checked = !!s.config.agent_browser_default;
+  document.getElementById('browserStatusText').innerHTML = s.browser_installed
+    ? `<span style="color:var(--sage)">✓ agent-browser detected in PATH.</span>`
+    : `<span style="color:var(--ochre)">⚠ agent-browser not installed yet — install once for @e1/@e2 snapshots.</span>`;
+  document.getElementById('factsCount').textContent = (s.facts || []).length;
+  document.getElementById('factsList').innerHTML = (s.facts || []).map(f => `
+    <div class="fact-row ${f.pinned?'pinned':''}">
+      <div style="flex:1"><div style="font-size:12px">${esc(f.text)}</div><div style="font-family:var(--mono);font-size:10px;color:var(--dim)">#${f.id} · ${f.pinned?'PIN · ':''}${esc((f.tags||[]).concat(f.files||[]).join(', ')||'global')}</div></div>
+      <button class="btn sm" onclick="factAct('toggle_pin',${f.id})">${f.pinned?'📌':'📍'}</button>
+      <button class="btn sm red" onclick="factAct('delete',${f.id})">✕</button>
+    </div>`).join('');
+  if (s.prompts) document.getElementById('promptViewer').textContent = s.prompts[ACTIVE_PROMPT_TAB] || '';
+  const styles = [...(s.humor?.styles || [])].sort((a,b) => b.elo - a.elo);
+  document.getElementById('arenaEloList').innerHTML = styles.map((st, i) =>
+    `<div class="elo-row"><span>${i+1}. <b>${esc(st.id)}</b> · <span style="color:var(--muted)">${esc(st.label)}</span></span><span style="color:var(--ochre)">Elo ${st.elo} (${st.wins}W/${st.losses}L)</span></div>`
+  ).join('');
+  document.getElementById('arenaMatchup').textContent = `A: ${ARENA_PAIR[0]}  vs  B: ${ARENA_PAIR[1]}  (votes: ${s.humor?.total_votes || 0})`;
+}
+function showPromptTab(key, btn) {
+  ACTIVE_PROMPT_TAB = key;
+  document.querySelectorAll('#promptTabs .f-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  if (STATE && STATE.prompts) document.getElementById('promptViewer').textContent = STATE.prompts[key] || '';
+}
+
+async function loadFiles() {
+  try { const res = await api('/api/files'); FILE_CACHE = res.files || []; renderFileList(); } catch (e) { toast(e.message); }
+}
+function renderFileList() {
+  const q = (document.getElementById('codeSearch')?.value || '').trim().toLowerCase();
+  const onlyGit = document.getElementById('codeOnlyGit')?.checked;
+  const list = FILE_CACHE.filter(f => (!q || f.path.toLowerCase().includes(q)) && (!onlyGit || !!f.git));
+  const el = document.getElementById('codeFileList');
+  if (!el) return;
+  el.innerHTML = list.length ? list.map(f => `
+    <button type="button" class="file-row ${f.path===CURRENT_FILE?'active':''}" style="width:100%;text-align:left" data-file="${esc(f.path)}">
+      <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(f.path)}</span>
+      ${f.git ? `<span class="k-tok ochre">${esc(f.git)}</span>` : ''}
+    </button>`).join('') : '<div class="empty-col">No files</div>';
+}
+document.addEventListener('click',ev=>{
+  const row=ev.target.closest('[data-file]'); if(!row)return;
+  const fromTask=row.dataset.source==='task';
+  if(fromTask){closeModals();if(isMobileLayout())setMobileTab('code');}
+  openCodeFile(row.dataset.file,fromTask?'file':undefined);
+});
+async function openCodeFile(path, mode) {
+  const request=++codeRequest;
+  CURRENT_FILE = path; if (mode) CODE_MODE = mode;
+  if(WS!=='code')switchWs('code'); renderFileList();
+  document.getElementById('codePathLabel').textContent = path + (CODE_MODE === 'diff' ? ' (git diff)' : '');
+  try {
+    if (CODE_MODE === 'diff') {
+      const d = await api('/api/diff?path=' + encodeURIComponent(path));
+      if(request===codeRequest)renderCodeLines(d.diff || '(No unstaged diff)', true);
+    } else {
+      const f = await api('/api/file?path=' + encodeURIComponent(path));
+      if(request===codeRequest)renderCodeLines(f.content || '', false);
+    }
+  } catch (e) { if(request!==codeRequest)return;document.getElementById('codeBody').innerHTML = `<div style="padding:16px;color:var(--red)">${esc(e.message)}</div>`; }
+}
+async function loadRepoDiff() {
+  const request=++codeRequest;CURRENT_FILE = ''; CODE_MODE = 'diff';
+  document.getElementById('codePathLabel').textContent = 'git diff (repo)';
+  try { const d = await api('/api/diff'); if(request===codeRequest)renderCodeLines(d.diff || '(Clean working tree)', true); } catch (e) { toast(e.message); }
+}
+function setCodeMode(m) { CODE_MODE = m; if (CURRENT_FILE) openCodeFile(CURRENT_FILE, m); else if (m === 'diff') loadRepoDiff(); }
+function renderCodeLines(text, isDiff) {
+  document.getElementById('codeBody').innerHTML = text.split('\n').map((ln, idx) => {
+    let cls = 'c-line';
+    if (isDiff) {
+      if (ln.startsWith('+') && !ln.startsWith('+++')) cls += ' d-add';
+      else if (ln.startsWith('-') && !ln.startsWith('---')) cls += ' d-del';
+      else if (ln.startsWith('@@')) cls += ' d-hunk';
+    }
+    return `<div class="${cls}"><span class="c-ln">${idx+1}</span><span>${esc(ln)}</span></div>`;
+  }).join('');
+}
+
+async function spawnQuickSub(agentId) {
+  const firstTask = STATE?.tasks?.find(t=>t.id===STATE.agents.find(a=>a.id===agentId)?.current_task) || STATE?.tasks?.find(t => t.status !== 'done') || STATE?.tasks?.[0];
+  const labels = ['Test scan', 'agent-browser', 'Diff audit', 'Edge repro'];
+  const ag = STATE?.agents?.find(a => a.id === agentId);
+  const idx = (ag?.subagents?.length || 0);
+  const label = labels[idx % labels.length];
+  try {
+    await api(`/api/agents/${agentId}/subagents`, {
+      action: 'spawn', label,
+      task_id: firstTask?.id || null,
+      plan_id: firstTask?.plans?.[0]?.id || null,
+      subplan_id: firstTask?.plans?.[0]?.subplans?.[idx % Math.max(1, firstTask?.plans?.[0]?.subplans?.length || 1)]?.id || null,
+      tokens_used: 0
+    });
+  } catch (e) { toast(e.message); }
+}
+async function finishSub(agentId, subId) {
+  try { await api(`/api/agents/${agentId}/subagents`, { action: 'finish', sub_id: subId }); } catch (e) { toast(e.message); }
+}
+async function setAgentBreak(agentId, status, minutes) {
+  try { await api(`/api/agents/${agentId}/status`, { status, minutes }); } catch (e) { toast(e.message); }
+}
+
+let WIZ_STEP = 1;
+let WIZ_BUDGET = 4500;
+let WIZ_ROUNDS = 2;
+let WIZ_THINK = 'auto';
+let WIZ_STARTER = 'demo';
+let WIZ_AGENTS = [];
+
+function openOnboarding(allowClose) {
+  WIZ_STEP = 1;
+  if (STATE) {
+    document.getElementById('obName').value = STATE.config.owner_name || '';
+    document.getElementById('obProjectName').value = STATE.config.project_name || '';
+    document.getElementById('wizProjPath').textContent = STATE.project_dir || '';
+    document.getElementById('obBanter').value = STATE.config.banter_level || 'spicy';
+    document.getElementById('obBrowser').checked = !!STATE.config.agent_browser_default;
+    document.getElementById('obBrief').value = STATE.brief || '';
+    WIZ_BUDGET = STATE.config.max_prompt_tokens || 4500;
+    WIZ_ROUNDS = STATE.config.max_review_rounds || 2;
+    WIZ_THINK = STATE.config.default_thinking || 'auto';
+    WIZ_AGENTS = (STATE.agents || []).map(a => ({
+      id: a.id, name: a.name, gender: a.gender || 'neutral',
+      role: a.role || 'Agent', cli_cmd: a.cli_cmd || '',
+      thinking_level: a.thinking_level || 'inherit',
+      can_write: !!a.can_write, color: a.color || '#d6a85c'
+    }));
+    const hasTasks = (STATE.tasks || []).length > 0;
+    const hfBtn = document.getElementById('wizStarterHandoff');
+    hfBtn.style.display = STATE.has_handoff ? '' : 'none';
+    WIZ_STARTER = hasTasks || STATE.config.live_cli ? 'clean' : (STATE.has_handoff ? 'handoff' : 'demo');
+    renderWizEnv(STATE.env || {});
+  }
+  syncWizChoices();
+  renderWizAgents();
+  setWizStep(1);
+  document.getElementById('obClose').style.display = allowClose ? '' : 'none';
+  document.getElementById('onboardModal').classList.add('open');
+  setTimeout(() => document.getElementById('obName').focus(), 40);
+}
+
+function setWizStep(step) {
+  WIZ_STEP = Math.max(1, Math.min(4, step));
+  document.querySelectorAll('.wiz-step').forEach(b => {
+    const n = parseInt(b.dataset.step, 10);
+    b.classList.toggle('active', n === WIZ_STEP);
+    b.classList.toggle('done', n < WIZ_STEP);
+  });
+  for (let i = 1; i <= 4; i++) {
+    document.getElementById('wizPane' + i)?.classList.toggle('active', i === WIZ_STEP);
+  }
+  document.getElementById('wizStepCounter').textContent = `${WIZ_STEP} / 4`;
+  document.getElementById('wizPrevBtn').style.display = WIZ_STEP > 1 ? '' : 'none';
+  document.getElementById('wizNextBtn').style.display = WIZ_STEP < 4 ? '' : 'none';
+  document.getElementById('wizFinishBtn').style.display = WIZ_STEP === 4 ? '' : 'none';
+}
+function wizNext() { setWizStep(WIZ_STEP + 1); }
+function wizPrev() { setWizStep(WIZ_STEP - 1); }
+
+function setWizLang(l) {
+  LANG = l; localStorage.setItem('sqad_lang', LANG);
+  applyI18n(); syncWizChoices(); renderWizAgents();
+  if (STATE) render(STATE);
+}
+function setWizTheme(th) {
+  THEME = th; localStorage.setItem('sqad_theme', THEME);
+  document.documentElement.dataset.theme = THEME;
+  syncWizChoices();
+}
+function pickBudget(v) { WIZ_BUDGET = v; syncWizChoices(); }
+function pickRounds(v) { WIZ_ROUNDS = v; syncWizChoices(); }
+function pickThinking(v) { WIZ_THINK = v; syncWizChoices(); }
+function pickStarter(m) { WIZ_STARTER = m; syncWizChoices(); }
+
+function syncWizChoices() {
+  document.getElementById('wizLangUk')?.classList.toggle('active', LANG === 'uk');
+  document.getElementById('wizLangEn')?.classList.toggle('active', LANG === 'en');
+  document.getElementById('wizThemeDark')?.classList.toggle('active', THEME === 'dark');
+  document.getElementById('wizThemeLight')?.classList.toggle('active', THEME === 'light');
+  document.querySelectorAll('#wizBudgetChips .sel-chip').forEach(c => c.classList.toggle('active', parseInt(c.dataset.val, 10) === WIZ_BUDGET));
+  document.querySelectorAll('#wizRoundChips .sel-chip').forEach(c => c.classList.toggle('active', parseInt(c.dataset.val, 10) === WIZ_ROUNDS));
+  document.querySelectorAll('#wizThinkChips .sel-chip').forEach(c => c.classList.toggle('active', c.dataset.val === WIZ_THINK));
+  document.querySelectorAll('#wizStarterGrid .wiz-choice').forEach(c => c.classList.toggle('active', c.dataset.mode === WIZ_STARTER));
+}
+
+function renderWizEnv(env) {
+  const items = [
+    ['git', 'git'], ['claude', 'claude CLI'], ['codex', 'codex CLI'],
+    ['gemini', 'gemini CLI'], ['agent_browser', 'agent-browser']
+  ];
+  document.getElementById('wizEnvGrid').innerHTML = items.map(([k, lbl]) => {
+    const ok = !!env[k];
+    return `<div class="env-chip ${ok ? 'ok' : ''}"><span class="edot"></span><span>${lbl}</span></div>`;
+  }).join('');
+}
+
+async function rescanEnv() {
+  try {
+    const env = await api('/api/env/rescan', {});
+    renderWizEnv(env);
+    toast(LANG === 'uk' ? 'Середовище перескановано' : 'Environment rescanned');
+  } catch (e) { toast(e.message); }
+}
+
+function renderWizAgents() {
+  const host = document.getElementById('wizAgentsList');
+  if (!host) return;
+  host.innerHTML = WIZ_AGENTS.map((a, idx) => {
+    const fem = a.gender === 'female';
+    const sleepPreview = LANG === 'uk' ? (fem ? '🌙 Лягла спатки · 15m' : '🌙 Ліг спатки · 15m') : '🌙 Sleeping · 15m';
+    const readyPreview = LANG === 'uk' ? (fem ? '✨ Вільна' : '✨ Вільний') : '✨ Ready';
+    return `<div class="wiz-agent-row">
+      <div class="wiz-ag-av" style="color:${esc(a.color)}">${esc((a.name||'A').slice(0,1).toUpperCase())}</div>
+      <input class="inp" style="padding:5px 7px;font-size:12px" value="${esc(a.name)}" oninput="WIZ_AGENTS[${idx}].name=this.value" placeholder="Name" />
+      <select class="inp" style="padding:5px 6px;font-size:11.5px" onchange="WIZ_AGENTS[${idx}].gender=this.value;renderWizAgents()">
+        <option value="male" ${a.gender==='male'?'selected':''}>${LANG==='uk'?'він':'he/him'}</option>
+        <option value="female" ${a.gender==='female'?'selected':''}>${LANG==='uk'?'вона':'she/her'}</option>
+        <option value="neutral" ${a.gender==='neutral'?'selected':''}>${LANG==='uk'?'нейтр.':'they'}</option>
+      </select>
+      <input class="inp" style="padding:5px 7px;font-size:11.5px" value="${esc(a.role)}" oninput="WIZ_AGENTS[${idx}].role=this.value" placeholder="Role" />
+      <select class="inp" style="padding:5px 6px;font-size:11px;font-family:var(--mono)" onchange="WIZ_AGENTS[${idx}].thinking_level=this.value" title="Thinking effort">
+        <option value="inherit" ${(a.thinking_level||'inherit')==='inherit'?'selected':''}>🧠 inherit</option>
+        <option value="low" ${a.thinking_level==='low'?'selected':''}>⚡ low</option>
+        <option value="medium" ${a.thinking_level==='medium'?'selected':''}>medium</option>
+        <option value="high" ${a.thinking_level==='high'?'selected':''}>🧠 high</option>
+        <option value="xhigh" ${a.thinking_level==='xhigh'?'selected':''}>🔥 xhigh</option>
+      </select>
+      <input class="inp" style="padding:5px 7px;font-size:11px;font-family:var(--mono)" value="${esc(a.cli_cmd)}" oninput="WIZ_AGENTS[${idx}].cli_cmd=this.value" placeholder="CLI command" />
+      <label style="font-size:11px;color:var(--muted);white-space:nowrap;cursor:pointer">
+        <input type="checkbox" ${a.can_write?'checked':''} onchange="WIZ_AGENTS[${idx}].can_write=this.checked" /> write
+      </label>
+      <div class="wiz-ag-preview">
+        <span>Preview: <b style="color:var(--sage)">${readyPreview}</b> · <b style="color:var(--slate)">${sleepPreview}</b></span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function addWizAgent() {
+  const n = WIZ_AGENTS.length + 1;
+  WIZ_AGENTS.push({
+    id: 'agent-' + n, name: 'Agent ' + n, gender: 'female',
+    role: 'Specialist', cli_cmd: '', thinking_level: 'inherit', can_write: true, color: '#c47a74'
+  });
+  renderWizAgents();
+}
+
+async function saveOnboarding() {
+  const owner_name = document.getElementById('obName').value.trim() || 'Owner';
+  const project_name = document.getElementById('obProjectName').value.trim();
+  const banter_level = document.getElementById('obBanter').value;
+  const agent_browser_default = document.getElementById('obBrowser').checked;
+  const brief = document.getElementById('obBrief').value;
+  try {
+    const res = await api('/api/setup', {
+      owner_name, project_name, banter_level, agent_browser_default,
+      default_thinking: WIZ_THINK,
+      max_prompt_tokens: WIZ_BUDGET, max_review_rounds: WIZ_ROUNDS,
+      brief, starter_mode: WIZ_STARTER, agents: WIZ_AGENTS
+    });
+    closeModals();
+    toast(res.message || 'Setup saved');
+  } catch (e) { toast(e.message); }
+}
+
+async function cycleGlobalThinking() {
+  const order = ['auto', 'low', 'medium', 'high', 'xhigh'];
+  const cur = STATE?.config?.default_thinking || 'auto';
+  const next = order[(order.indexOf(cur) + 1) % order.length];
+  try {
+    await api('/api/config', { default_thinking: next });
+    toast(`Thinking: ${next.toUpperCase()}`);
+  } catch (e) { toast(e.message); }
+}
+
+async function cycleAgentThinking(agentId) {
+  const order = ['inherit', 'low', 'medium', 'high', 'xhigh'];
+  const ag = STATE?.agents?.find(a => a.id === agentId);
+  const cur = ag?.thinking_level || 'inherit';
+  const next = order[(order.indexOf(cur) + 1) % order.length];
+  try {
+    await api(`/api/agents/${agentId}/status`, { thinking_level: next });
+    toast(`${ag?.name || agentId} thinking → ${next.toUpperCase()}`);
+  } catch (e) { toast(e.message); }
+}
+
+async function setTaskThinking(taskId, level) {
+  try {
+    await api(`/api/tasks/${taskId}/move`, { thinking_level: level });
+    await refreshOpenTask();
+    toast(`#${String(taskId).padStart(4,'0')} thinking → ${level.toUpperCase()}`);
+  } catch (e) { toast(e.message); }
+}
+async function saveBrowserToggle() {
+  try { await api('/api/config', { agent_browser_default: document.getElementById('cfgBrowserDef').checked }); toast('Saved'); } catch (e) { toast(e.message); }
+}
+
+function setFilter(f) {
+  CHAT_FILTER = f;
+  document.querySelectorAll('.chat-filters .f-btn').forEach(b => b.classList.toggle('active', b.dataset.f === f));
+  if (STATE) render(STATE);
+}
+function insertMention(txt) {
+  const inp = document.getElementById('chatInput');
+  inp.value = txt + (inp.value.startsWith(txt) ? '' : inp.value); inp.focus();
+}
+async function sendChat() {
+  const inp = document.getElementById('chatInput');
+  const text = inp.value.trim(); if (!text) return;
+  const match=text.match(/^#(\d+)\s+/);
+  const task_id=match?Number(match[1]):null;
+  if(inp.readOnly)return;
+  if(STATE?.config.live_cli && ['/resume','@all resume','@усім старт'].includes(text.toLowerCase())&&!confirm('Запустити чергу через CLI з можливими витратами токенів?'))return;
+  inp.readOnly=true;
+  try { await api('/api/chat', { text, is_owner:true,task_id }); if(inp.value.trim()===text)inp.value=''; }
+  catch(e){toast(e.message);}finally{inp.readOnly=false;}
+}
+function closeModals() { OPEN_TASK_ID = null; document.querySelectorAll('.backdrop').forEach(b => b.classList.remove('open')); }
+function openNewTask() {
+  const agents=document.getElementById('ntAssignee');
+  agents.replaceChildren(new Option('Auto',''),...(STATE?.agents||[]).map(a=>new Option(a.name,a.id)));
+  ['ntTitle','ntDesc','ntFiles','ntDeps'].forEach(id => document.getElementById(id).value = '');
+  const sel = document.getElementById('ntThinking');
+  if (sel) sel.value = 'auto';document.getElementById('ntBrowser').checked=!!STATE?.config.agent_browser_default;
+  document.getElementById('newTaskModal').classList.add('open');
+  document.getElementById('ntTitle').focus();
+}
+async function createTask() {
+  const title = document.getElementById('ntTitle').value.trim(); if (!title) return toast('Title required');
+  const description = document.getElementById('ntDesc').value.trim();
+  const kind = document.getElementById('ntKind').value;
+  const assignee = document.getElementById('ntAssignee').value;
+  const thinking_level = document.getElementById('ntThinking')?.value || 'auto';
+  const use_browser = document.getElementById('ntBrowser').checked;
+  const files = document.getElementById('ntFiles').value.split(/[\n,;]+/).map(s => s.trim()).filter(Boolean);
+  const deps=document.getElementById('ntDeps').value.trim().split(/[\s,;]+/).filter(Boolean);
+  if(deps.some(v=>!/^#?\d+$/.test(v)))return toast(t('fDeps'));
+  const depends_on=[...new Set(deps.map(v=>Number(v.replace('#',''))))];
+  try {
+    const tk = await api('/api/tasks', { title, description, kind, assignee, thinking_level, files, depends_on, use_browser });
+    closeModals();
+    toast(tk.missing_files.length ? 'Blocked pre-flight (0 tokens)' : `Created #${String(tk.id).padStart(4,'0')}`);
+  } catch (e) { toast(e.message); }
+}
+async function openTask(id) {
+  OPEN_TASK_ID = id;
+  document.getElementById('tmBody').textContent='…';
+  document.getElementById('taskModal').classList.add('open');
+  await refreshOpenTask();
+}
+async function refreshOpenTask() {
+  if (!STATE || !OPEN_TASK_ID) return;
+  const tk = STATE.tasks.find(x => x.id === OPEN_TASK_ID); if (!tk) return closeModals();
+  const request=++taskRequest;
+  document.getElementById('tmTitle').textContent = `#${String(tk.id).padStart(4,'0')} · ${tk.title}`;
+  let cap = null; try { cap = await api(`/api/tasks/${tk.id}/capsule`); } catch (_) {}
+  if(request!==taskRequest || OPEN_TASK_ID!==tk.id)return;
+  const filesHtml = tk.files.length ? tk.files.map(f => {
+    const miss = (tk.missing_files || []).includes(f);
+    return miss ? `<span class="k-tok" style="background:var(--red-bg);color:var(--red-fg);border-color:var(--outline-red)">✕ ${esc(f)}</span>`
+      : `<button type="button" class="k-tok" style="cursor:pointer" data-source="task" data-file="${esc(f)}">✓ ${esc(f)} ↗</button>`;
+  }).join(' ') : '<span style="color:var(--dim)">—</span>';
+
+  const plansHtml = (tk.plans || []).map(p => `
+    <div class="plan-box">
+      <div style="display:flex;justify-content:space-between;margin-bottom:4px"><b style="color:var(--ochre)">${p.id}. ${esc(p.title)}</b><span class="a-role-pill">${esc(p.status)}</span></div>
+      ${(p.subplans || []).map(sp => `<div class="sub-item ${sp.done?'done':''}"><input type="checkbox" ${sp.done?'checked':''} onchange="toggleSub(${tk.id},${p.id},${sp.id})"><span>${p.id}.${sp.id} ${esc(sp.title)}</span></div>`).join('')}
+      <div style="display:flex;gap:5px;margin-top:5px;padding-left:14px">
+        <input id="spAdd_${p.id}" class="inp" style="flex:1;padding:3px 7px;font-size:11.5px" placeholder="+ Sub-plan…" onkeydown="if(event.key==='Enter')addSub(${tk.id},${p.id})" />
+        <button class="btn sm sq" onclick="addSub(${tk.id},${p.id})">+</button>
+      </div>
+    </div>`).join('');
+
+  const capHtml = cap ? `
+    <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px">
+      <b>Token-Lean Prompt Capsule</b>
+      <span style="font-family:var(--mono);color:var(--sage)">T0:${cap.tier0_tokens} + T1:${cap.tier1_tokens} + Mem:${cap.tier2_memory_tokens} + Task:${cap.tier2_task_tokens} = <b>${cap.total_tokens} tok</b> (saved ${cap.saved_tokens})</span>
+    </div>
+    <div class="capsule-box">${esc(cap.prompt_text)}</div>` : '';
+
+  const body=document.getElementById('tmBody');
+  const focused=body.contains(document.activeElement)?document.activeElement:null;
+  const focusId=focused?.id,start=focused?.selectionStart,end=focused?.selectionEnd;
+  const scroll=body.scrollTop;
+  body.innerHTML = `
+    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+      <span class="a-role-pill">${esc(tk.status)}</span>
+      <span class="a-role-pill">${esc(tk.kind)} · ${esc(tk.mode)}</span>
+      <span class="a-role-pill">Round ${tk.review_round}/${tk.max_review_rounds}</span>
+      <span class="a-role-pill" style="color:var(--slate);border-color:var(--outline-slate)">🧠 ${esc((cap?.effective_thinking || tk.thinking_level || 'auto').toUpperCase())}</span>
+      <select class="inp" style="padding:2px 6px;font-size:11px;font-family:var(--mono);margin-left:auto" onchange="setTaskThinking(${tk.id}, this.value)">
+        <option value="auto" ${(tk.thinking_level||'auto')==='auto'?'selected':''}>Think: auto</option>
+        <option value="low" ${tk.thinking_level==='low'?'selected':''}>Think: low</option>
+        <option value="medium" ${tk.thinking_level==='medium'?'selected':''}>Think: medium</option>
+        <option value="high" ${tk.thinking_level==='high'?'selected':''}>Think: high</option>
+        <option value="xhigh" ${tk.thinking_level==='xhigh'?'selected':''}>Think: xhigh</option>
+      </select>
+    </div>
+    ${tk.description ? `<div>${esc(tk.description)}</div>` : ''}
+    ${tk.blocked_reason ? `<div class="k-note">${esc(tk.blocked_reason)}</div>` : ''}
+    <div><div style="font-size:11px;color:var(--muted);margin-bottom:4px">${esc(t('fFiles'))}</div>${filesHtml}</div>
+    ${tk.status==='needs_owner' || tk.status==='queue'?`<div style="display:flex;gap:6px">
+      <input class="inp" style="flex:1" aria-label="Task files" id="editTaskFiles" value="${esc(tk.files.join('; '))}">
+      <button class="btn sm" onclick="saveTaskFiles(${tk.id})">${LANG==='uk'?'Перевірити':'Check files'}</button>
+    </div>`:''}
+    <div>
+      <div class="plan-title" style="align-items:center;justify-content:space-between;margin-bottom:6px">
+        <b>Task → Plan → Sub-plan</b>
+        <div style="display:flex;gap:5px"><input id="newPlanInp" class="inp" style="padding:3px 7px;font-size:11.5px" placeholder="+ Plan step…" onkeydown="if(event.key==='Enter')addPlan(${tk.id})"><button class="btn sm sq ochre" onclick="addPlan(${tk.id})">+ Plan</button></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:7px">${plansHtml}</div>
+    </div>
+    ${tk.summary?`<div style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(tk.summary)}</div>`:''}
+    ${capHtml}
+    <div class="grid2" style="border-top:1px solid var(--outline);padding-top:10px">
+      <div>
+        <div style="font-size:11.5px;font-weight:600;margin-bottom:5px">Review Gate (Circuit Breaker @ ${tk.max_review_rounds})</div>
+        <select id="rvAgent" class="inp" aria-label="Reviewer" style="width:100%;margin-bottom:5px">
+          ${STATE.agents.filter(a=>![tk.author,tk.assignee,tk.worker_id].some(x=>x===a.id||x===a.name)).map(a=>`<option value="${esc(a.id)}">${esc(a.name)}</option>`).join('')}
+        </select>
+        <input id="rvComment" class="inp" style="width:100%;margin-bottom:5px" placeholder="Review finding…" />
+        <input id="rvFact" class="inp" style="width:100%;margin-bottom:6px" placeholder="1-line memory_fact…" />
+        <div style="display:flex;gap:6px"><button class="btn sm sq sage" onclick="submitReview(${tk.id},'approve')">✓ Approve</button><button class="btn sm sq ochre" onclick="submitReview(${tk.id},'return')">↺ Return (+1)</button></div>
+      </div>
+      <div>
+        <div style="font-size:11.5px;font-weight:600;margin-bottom:5px">Owner Decision</div>
+        <input id="owNote" class="inp" style="width:100%;margin-bottom:6px" placeholder="Directive…" value="${esc(tk.owner_note)}" />
+        <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm sq sage" onclick="quickOwner(${tk.id},'approve',document.getElementById('owNote').value)">✓ Approve</button><button class="btn sm sq" onclick="quickOwner(${tk.id},'requeue',document.getElementById('owNote').value)">↺ Requeue</button><button class="btn sm sq" onclick="moveStatus(${tk.id},'review')">→ Review</button></div>
+      </div>
+    </div>`;
+  const saved=drafts.get(tk.id)||{};
+  for(const el of body.querySelectorAll('input[id],select[id]')){
+    if(Object.hasOwn(saved,el.id))el.value=saved[el.id];
+    el.oninput=()=>{saved[el.id]=el.value;drafts.set(tk.id,saved);};
+  }
+  body.querySelectorAll('button[onclick^="submitReview"]').forEach(el=>el.disabled=tk.status!=='review'||!document.getElementById('rvAgent').value);
+  if(focusId){
+    const next=document.getElementById(focusId);next?.focus({preventScroll:true});
+    if(start!=null)next?.setSelectionRange(start,end);
+  }
+  body.scrollTop=scroll;
+  document.getElementById('tmFoot').innerHTML = `<button class="btn" onclick="closeModals()">${esc(t('cancel'))}</button>`;
+}
+
+async function addPlan(id) { const v = document.getElementById('newPlanInp')?.value.trim(); if (!v) return; try { await api(`/api/tasks/${id}/plans`, { action:'add_plan', title:v }); if(drafts.has(id))delete drafts.get(id).newPlanInp; if(OPEN_TASK_ID===id)refreshOpenTask(); } catch(e){ toast(e.message); } }
+async function addSub(id, pid) { const v = document.getElementById('spAdd_'+pid)?.value.trim(); if (!v) return; try { await api(`/api/tasks/${id}/plans`, { action:'add_subplan', plan_id:pid, title:v }); if(drafts.has(id))delete drafts.get(id)['spAdd_'+pid]; if(OPEN_TASK_ID===id)refreshOpenTask(); } catch(e){ toast(e.message); } }
+async function toggleSub(id, pid, sid) { try { await api(`/api/tasks/${id}/plans`, { action:'toggle_subplan', plan_id:pid, sub_id:sid }); } catch(e){ toast(e.message); } }
+async function saveTaskFiles(id){
+  const files=document.getElementById('editTaskFiles').value.split(/[;,]+/).map(s=>s.trim()).filter(Boolean);
+  try{
+    const task=await api('/api/tasks/'+id+'/move',{files});
+    if(drafts.has(id))delete drafts.get(id).editTaskFiles;
+    if(OPEN_TASK_ID===id)await refreshOpenTask();
+    toast(task.missing_files.length ? task.blocked_reason : (LANG==='uk'?'Шляхи перевірено':'Files checked'));
+  }catch(e){toast(e.message);}
+}
+async function submitReview(id, verdict) {
+  const comment = document.getElementById('rvComment')?.value || '', memory_fact = document.getElementById('rvFact')?.value || '';
+  const reviewer=document.getElementById('rvAgent').value;
+  try { await api(`/api/tasks/${id}/review`, { reviewer, verdict, comment, memory_fact }); drafts.delete(id);if(OPEN_TASK_ID===id)closeModals(); } catch(e){ toast(e.message); }
+}
+async function quickOwner(id, action, note='') { try { await api(`/api/tasks/${id}/owner`, { action, note });drafts.delete(id);if(OPEN_TASK_ID===id)closeModals(); } catch(e){ toast(e.message); } }
+async function moveStatus(id, status) { try { await api(`/api/tasks/${id}/move`, { status }); } catch(e){ toast(e.message); } }
+async function togglePause() { if(!STATE)return;
+  if(STATE.config.live_cli && STATE.config.paused_all && !confirm('Запустити чергу через локальні CLI? Завдання та контекст можуть бути передані провайдерам і використати платні токени.'))return;
+  try { await api('/api/pause', {paused:!STATE.config.paused_all}); } catch(e){ toast(e.message); } }
+async function runStep() { try { const r = await api('/api/step', {}); toast('Tick: ' + r.result); } catch(e){ toast(e.message); } }
+async function importHandoff() { try { const r = await api('/api/import-handoff', {}); toast(r.message); } catch(e){ toast(e.message); } }
+async function saveBrief() {
+  const field=document.getElementById('briefInput'),brief=field.value;
+  try {await api('/api/brief',{brief}); if(field.value===brief)briefDirty=false;toast('Saved');}catch(e){toast(e.message);}
+}
+async function addFact() {
+  const text = document.getElementById('mfText').value.trim(); if (!text) return;
+  const raw = document.getElementById('mfTags').value.split(/[,;]+/).map(s=>s.trim()).filter(Boolean);
+  const files = raw.filter(x => x.includes('.') || x.includes('/') || x.includes('\\'));
+  const tags = raw.filter(x => !files.includes(x));
+  try { await api('/api/memory', { action:'add', text, tags, files, pinned: document.getElementById('mfPin').checked }); document.getElementById('mfText').value=''; document.getElementById('mfTags').value=''; } catch(e){ toast(e.message); }
+}
+async function factAct(action, id) { try { await api('/api/memory', { action, id }); } catch(e){ toast(e.message); } }
+async function rateMsg(msgId, vote) {
+  const m = (STATE?.chat || []).find(x => x.id === msgId); if (!m) return;
+  try { await api('/api/humor/vote', { text: m.text, vote }); toast(vote === 'hit' ? 'Saved hit' : 'Marked slop'); } catch(e){ toast(e.message); }
+}
+async function votePairwise(outcome) {
+  try {
+    await api('/api/humor/pairwise', { style_a: ARENA_PAIR[0], style_b: ARENA_PAIR[1], outcome });
+    const ids = (STATE?.humor?.styles || []).map(s => s.id);
+    if (ids.length >= 2) {
+      const i = Math.floor(Math.random() * ids.length);
+      let j = Math.floor(Math.random() * ids.length);
+      if (j === i) j = (i + 1) % ids.length;
+      ARENA_PAIR = [ids[i], ids[j]];
+    }
+    toast('Arena Elo updated');
+  } catch(e){ toast(e.message); }
+}
+
+function dragTask(ev, id) { ev.dataTransfer.setData('text/plain', String(id)); }
+function allowDrop(ev) { ev.preventDefault(); ev.currentTarget.classList.add('drag-over'); }
+function leaveDrop(ev) { ev.currentTarget.classList.remove('drag-over'); }
+async function dropTask(ev, status) {
+  ev.preventDefault(); ev.currentTarget.classList.remove('drag-over');
+  const id = parseInt(ev.dataTransfer.getData('text/plain'), 10);
+  if (!isNaN(id)) await moveStatus(id, status);
+}
+window.addEventListener('keydown', ev => {
+  if (['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)) {
+    if (ev.key === 'Escape') closeModals(); return;
+  }
+  if (ev.key === '1') switchWs('board');
+  else if (ev.key === '2') switchWs('graph');
+  else if (ev.key === '3') switchWs('brain');
+  else if (ev.key === '4') switchWs('code');
+  else if (ev.key === 'n') openNewTask();
+  else if (ev.key === 'Escape') closeModals();
+});
+
+function tick(data){
+  if(!STATE)return;
+  Object.assign(STATE,data);
+  document.getElementById('llRam').textContent=`RAM: ${(data.ram_mb_x10/10).toFixed(1)} MB`;
+  document.querySelectorAll('[data-agent]').forEach(el=>{
+    const a=STATE.agents.find(a=>a.id===el.dataset.agent);if(!a)return;
+    const st=cuteStatusLabel(a,STATE.config.paused_all,data.now_unix);
+    el.textContent=st.icon+' '+st.text;
+  });
+  document.querySelectorAll('[data-start]').forEach(el=>{
+    el.textContent=`⚡ ${fmtElapsed(Number(el.dataset.start),data.now_unix)}·${el.dataset.tokens}t`;
+  });
+}
+let delay=750;
+function connectSSE() {
+  const dot = document.getElementById('liveDot'), ll = document.getElementById('llSse');
+  const es = new EventSource('/api/events');
+  es.onmessage=ev=>{
+    try {render(JSON.parse(ev.data));delay=750;dot.classList.remove('off');document.getElementById('mLiveDot').classList.remove('off');ll.textContent='SSE LIVE';ll.style.color='var(--sage)';}
+    catch(err){console.error(err);ll.textContent='STATE ERROR';toast(err.message);}
+  };
+  es.addEventListener('tick',ev=>tick(JSON.parse(ev.data)));
+  es.onerror=async()=>{
+    dot.classList.add('off');document.getElementById('mLiveDot').classList.add('off');ll.textContent='RECONNECT';ll.style.color='var(--red)';es.close();
+    try {
+      const res=await fetch('/api/state',{signal:AbortSignal.timeout(4000)});
+      if(res.status===401){location.replace('/');return;}
+    }catch{}
+    setTimeout(connectSSE,delay+Math.random()*300);
+    delay=Math.min(15000,delay*2);
+  };
+}
+matchMedia('(max-width:1080px)').addEventListener('change',()=>{
+  if(!STATE)return;
+  if(isMobileLayout())setMobileTab(WS);
+  resetGraphLayout();render(STATE);
+});
+applyI18n();
+connectSSE();
+</script>
+</body>
+</html>
