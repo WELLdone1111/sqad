@@ -1,3 +1,4 @@
+mod chat;
 mod codeview;
 mod http;
 mod humor;
@@ -119,6 +120,7 @@ fn main() {
     });
     let endpoints = {
         let mut st = state.lock().unwrap();
+        st.chat_live = live_cli && !lan;
         st.configure_network(lan, port, access_pin.clone());
         st.net_endpoints.clone()
     };
@@ -163,12 +165,20 @@ fn main() {
         println!("  PIN     : required · HTTP on trusted networks only");
     }
     println!("  browser : vercel-labs/agent-browser (default)");
+    for tool in ["claude", "codex", "agy", "gemini"] {
+        match runner::executable(tool) {
+            Some(p) => println!("  cli {:<6}: FOUND ({})", tool, p.display()),
+            None => println!("  cli {:<6}: not found", tool),
+        }
+    }
     println!(
         "  mode    : {}",
         if live_cli {
-            "LIVE CLI · paused until Resume"
+            "LIVE CLI (chat active immediately · tasks paused until Resume)"
+        } else if lan {
+            "LAN · board and chat history only"
         } else {
-            "Simulation · Board + Graph + Mobile UI"
+            "Local · enable AI chat on first send"
         }
     );
 

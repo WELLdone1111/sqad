@@ -26,9 +26,22 @@ pub fn detect_agent_browser() -> bool {
 pub fn detect_environment() -> Json {
     Json::obj(vec![
         ("git", Json::Bool(detect_cmd("git"))),
-        ("claude", Json::Bool(detect_cmd("claude"))),
-        ("codex", Json::Bool(detect_cmd("codex"))),
-        ("gemini", Json::Bool(detect_cmd("gemini"))),
+        (
+            "claude",
+            Json::Bool(crate::runner::executable("claude").is_some()),
+        ),
+        (
+            "codex",
+            Json::Bool(crate::runner::executable("codex").is_some()),
+        ),
+        (
+            "agy",
+            Json::Bool(crate::runner::executable("agy").is_some()),
+        ),
+        (
+            "gemini",
+            Json::Bool(crate::runner::executable("gemini").is_some()),
+        ),
         ("agent_browser", Json::Bool(detect_cmd("agent-browser"))),
     ])
 }

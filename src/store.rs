@@ -90,6 +90,8 @@ pub struct AppState {
     pub repo_index: String,
     pub active_job: Option<u32>,
     pub pending_job: Option<crate::runner::Job>,
+    pub chat_live: bool,
+    pub chat_pending: Vec<String>,
     _lock: Option<fs::File>,
 }
 
@@ -217,6 +219,17 @@ impl AppState {
         st.git = memory::git_branch_and_head(&st.project_dir);
         st.repo_index = memory::build_repo_index(&st.project_dir, &st.git);
         st.config.live_cli = live_cli;
+        for a in &mut st.agents {
+            if a.status == "working"
+                && a.current_task.is_none()
+                && a.activity == "Відповідає в чат..."
+            {
+                a.status = "idle".into();
+                a.activity.clear();
+                a.started_at = None;
+            }
+        }
+        st.add_antigravity();
         if live_cli {
             st.config.paused_all = true;
         }
@@ -375,6 +388,8 @@ impl AppState {
             repo_index: String::new(),
             active_job: None,
             pending_job: None,
+            chat_live: false,
+            chat_pending: Vec::new(),
             _lock: None,
         }
     }
@@ -455,6 +470,8 @@ impl AppState {
             repo_index: String::new(),
             active_job: None,
             pending_job: None,
+            chat_live: false,
+            chat_pending: Vec::new(),
             _lock: None,
         }
     }
@@ -555,6 +572,24 @@ impl AppState {
             ("has_handoff", Json::Bool(has_handoff)),
             ("browser_installed", Json::Bool(self.browser_installed)),
             ("env", self.env_tools.clone()),
+            ("chat_live", Json::Bool(self.chat_live && !self.lan_enabled)),
+            (
+                "chat_pending",
+                Json::Arr(self.chat_pending.iter().map(Json::str).collect()),
+            ),
+            (
+                "chat_agents",
+                Json::Arr(
+                    self.agents
+                        .iter()
+                        .filter(|a| {
+                            crate::runner::provider(a)
+                                .is_some_and(|p| self.env_tools.get_bool(p) == Some(true))
+                        })
+                        .map(|a| Json::str(&a.id))
+                        .collect(),
+                ),
+            ),
             (
                 "network",
                 Json::obj(vec![
@@ -1437,9 +1472,41 @@ impl AppState {
         Ok(out)
     }
 
+    // Preserve existing IDs, assignments and user-defined presets.
+    fn add_antigravity(&mut self) {
+        if self.env_tools.get_bool("agy") != Some(true)
+            || self.agents.iter().any(|a| {
+                a.id == "antigravity" || a.id == "agy" || crate::runner::provider(a) == Some("agy")
+            })
+        {
+            return;
+        }
+        self.agents.push(Agent {
+            id: "antigravity".into(),
+            name: "Antigravity".into(),
+            gender: "neutral".into(),
+            role: "Reviewer".into(),
+            cli_cmd: "agy --print".into(),
+            thinking_level: "inherit".into(),
+            color: "#7d9bb5".into(),
+            status: "idle".into(),
+            activity: String::new(),
+            can_write: false,
+            current_task: None,
+            started_at: None,
+            cooldown_until: None,
+            cooldown_reason: String::new(),
+            tasks_done: 0,
+            tokens_used: 0,
+            tokens_saved: 0,
+            subagents: vec![],
+        });
+    }
+
     /// Re-scans installed CLI tools (`git`, `claude`, `codex`, `gemini`, `agent-browser`).
     pub fn rescan_env(&mut self) -> Json {
         self.env_tools = prompts::detect_environment();
+        self.add_antigravity();
         self.browser_installed = self.env_tools.get_bool("agent_browser").unwrap_or(false);
         self.broadcast();
         self.env_tools.clone()
@@ -1745,6 +1812,7 @@ impl AppState {
                 .enumerate()
                 .filter(|(_, a)| {
                     a.status == "idle"
+                        && !self.chat_pending.contains(&a.id)
                         && (!t.kind.requires_write() || a.can_write)
                         && t.assignee
                             .as_ref()

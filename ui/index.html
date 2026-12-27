@@ -1050,13 +1050,8 @@ agent-browser snapshot --session sqad_t0001</pre>
       </div>
       <div id="chatFeed" class="chat-feed"></div>
       <div class="composer">
-        <div class="m-chips">
-          <span class="m-chip" onclick="insertMention('@all ')">@all</span>
-          <span class="m-chip" onclick="insertMention('@claude ')">@claude</span>
-          <span class="m-chip" onclick="insertMention('@astra ')">@astra</span>
-          <span class="m-chip" onclick="insertMention('@neon ')">@neon</span>
-          <span class="m-chip" onclick="insertMention('/pause')">/pause</span>
-        </div>
+        <div id="chatStatus" role="status" aria-live="polite" style="font:12px/1.4 var(--mono);color:var(--sage-fg);overflow-wrap:anywhere"></div>
+        <div class="m-chips" id="chatTargets"></div>
         <div class="c-row">
           <button class="m-icon-btn" onclick="insertMention('/')" title="Commands">/</button>
           <input id="chatInput" class="c-inp" placeholder="> Message squad or /pause…" onkeydown="if(event.key==='Enter')sendChat()" />
@@ -1528,6 +1523,9 @@ function genderPronoun(g) {
   return g === 'female' ? 'she/her' : g === 'male' ? 'he/him' : 'they';
 }
 function cuteStatusLabel(a, pausedAll, nowUnix) {
+  if(STATE?.chat_pending?.includes(a.id))return {cls:'sp-working',icon:'✎',text:LANG==='uk'?'Пише відповідь…':'Replying…'};
+  if(LOCAL && !STATE?.network?.lan_enabled && STATE?.chat_agents && !STATE.chat_agents.includes(a.id) && a.status==='idle')
+    return {cls:'sp-paused',icon:'○',text:LANG==='uk'?'CLI недоступний':'CLI unavailable'};
   if (pausedAll) return { cls: 'sp-paused', icon: '⏸', text: LANG === 'uk' ? 'На паузі' : 'Paused' };
   const fem = a.gender === 'female';
   const activeSubs = (a.subagents || []).filter(x => x.status === 'working').length;
@@ -1756,7 +1754,26 @@ function render(s) {
   // Real-time RAM & active work counters in Neovim lualine
   const ramMb = ((s.ram_mb_x10 || 55) / 10).toFixed(1);
   let activeAgents = 0, activeSubs = 0;
+  const localChat = LOCAL && !s.network?.lan_enabled;
+  const ready = s.chat_agents || [];
+  const waiting = s.chat_pending || [];
+  const status = document.getElementById('chatStatus');
+  const ua = LANG==='uk';
+  const chatInfo = !localChat ? (ua?'LAN · без відповідей ШІ':'LAN · chat history only')
+    : !ready.length ? (ua?'CLI не знайдено · перескануй у налаштуваннях':'No CLI found · rescan in Setup')
+    : waiting.length ? (ua?'Пишуть… ':'Replying… ') + waiting.map(a=>'@'+a).join(', ')
+    : (s.chat_live ? (ua?'ШІ-чат · ':'AI chat · ') : (ua?'Підключити при надсиланні · ':'Enable on send · ')) + ready.map(a=>'@'+a).join(', ');
+  status.textContent=chatInfo;
+  if(s.chat_live && !s.config.live_cli)llMode.textContent=ua?'ШІ-ЧАТ · СИМУЛЯЦІЯ ЗАДАЧ':'AI CHAT · TASK SIM';
+  const targets=document.getElementById('chatTargets');
+  targets.replaceChildren();
+  if(localChat && ready.length)for(const tag of ['@all',...ready.map(id=>'@'+id)]){
+    const el=document.createElement('button');el.type='button';el.className='m-chip';el.textContent=tag;
+    el.onclick=()=>insertMention(tag+' ');targets.append(el);
+  }
+  targets.style.display = localChat && ready.length ? "" : "none";
   for (const a of s.agents) {
+
     if (['working', 'reviewing', 'orchestrating'].includes(a.status)) activeAgents++;
     for (const sa of (a.subagents || [])) if (sa.status === 'working') activeSubs++;
   }
@@ -1767,7 +1784,7 @@ function render(s) {
     : `${s.tasks.length} tasks · idle`;
   const defTh = (s.config.default_thinking || 'auto').toUpperCase();
   document.getElementById('llThink').textContent = `🧠 Think: ${defTh}`;
-  document.getElementById('onlineLabel').textContent = `${s.agents.length} ${LANG==='uk'?'у команді':'agents'}`;
+  document.getElementById('onlineLabel').textContent = localChat ? ready.length+' / '+s.agents.length+' CLI' : `${s.agents.length} ${LANG==='uk'?'у команді':'agents'}`;
 
   // Stitch Living Team Roster (Solo / Lead + real-time Subagents / Resting)
   document.getElementById('agentsBar').innerHTML = s.agents.map(a => {
@@ -2523,7 +2540,7 @@ function syncWizChoices() {
 function renderWizEnv(env) {
   const items = [
     ['git', 'git'], ['claude', 'claude CLI'], ['codex', 'codex CLI'],
-    ['gemini', 'gemini CLI'], ['agent_browser', 'agent-browser']
+    ['agy', 'Antigravity CLI'], ['gemini', 'Gemini CLI'], ['agent_browser', 'agent-browser']
   ];
   document.getElementById('wizEnvGrid').innerHTML = items.map(([k, lbl]) => {
     const ok = !!env[k];
@@ -2639,18 +2656,32 @@ function setFilter(f) {
 }
 function insertMention(txt) {
   const inp = document.getElementById('chatInput');
-  inp.value = txt + (inp.value.startsWith(txt) ? '' : inp.value); inp.focus();
+  const prefix = inp.value.match(/^#\d+\s+/)?.[0] || '';
+  inp.value = prefix + txt + inp.value.slice(prefix.length).replace(/^@\S+\s*/, ''); inp.focus();
 }
 async function sendChat() {
   const inp = document.getElementById('chatInput');
   const text = inp.value.trim(); if (!text) return;
+  if(inp.readOnly || !STATE)return;
   const match=text.match(/^#(\d+)\s+/);
   const task_id=match?Number(match[1]):null;
-  if(inp.readOnly)return;
-  if(STATE?.config.live_cli && ['/resume','@all resume','@усім старт'].includes(text.toLowerCase())&&!confirm('Запустити чергу через CLI з можливими витратами токенів?'))return;
+  const resume=['/resume','@all resume','@усім старт'].includes(text.toLowerCase());
+  const control=resume||['/pause','@all pause','@усім пауза'].includes(text.toLowerCase());
+  if(STATE.config.live_cli && resume&&!confirm(LANG==='uk'?'Запустити чергу через CLI з можливими витратами токенів?':'Start the CLI task queue? Provider charges may apply.'))return;
+  const enable_chat=LOCAL&&!STATE.network?.lan_enabled&&!STATE.chat_live&&!control;
+  if(enable_chat && !confirm(LANG==='uk'?'Увімкнути ШІ-чат до закриття сервера? Команда CLI отримає повідомлення й контекст проєкту. Можливі витрати токенів. Черга задач залишиться в симуляції.':'Enable AI chat until the server stops? Messages and project context go to a CLI provider and may incur costs. Tasks stay simulated.'))return;
   inp.readOnly=true;
-  try { await api('/api/chat', { text, is_owner:true,task_id }); if(inp.value.trim()===text)inp.value=''; }
-  catch(e){toast(e.message);}finally{inp.readOnly=false;}
+  try {
+    CHAT_FILTER='all';MOBILE_CHAT_SENDER='all';
+    document.querySelectorAll('.chat-filters .f-btn').forEach(b=>b.classList.toggle('active',b.dataset.f==='all'));
+    const feed=document.getElementById('chatFeed');feed.scrollTop=feed.scrollHeight;
+    await api('/api/chat', { text, is_owner:true,task_id,enable_chat });
+    if(inp.value.trim()===text)inp.value='';
+  } catch(e){
+    const msg=LANG==='uk' && e.message.startsWith('Claude Code CLI not found')
+      ? 'Claude Code CLI не знайдено. Для чату потрібен CLI. Спробуй @codex або @antigravity.' : e.message;
+    document.getElementById('chatStatus').textContent=msg;
+  }finally{inp.readOnly=false;}
 }
 function closeModals() { OPEN_TASK_ID = null; document.querySelectorAll('.backdrop').forEach(b => b.classList.remove('open')); }
 function openNewTask() {

@@ -78,39 +78,300 @@ fn ensure_worktree(project: &Path, id: u32) -> Result<PathBuf, String> {
     Ok(path)
 }
 
-fn executable(name: &str) -> Option<PathBuf> {
-    let filename = format!("{name}{}", std::env::consts::EXE_SUFFIX);
-    std::env::split_paths(&std::env::var_os("PATH")?)
-        .filter(|p| p.is_absolute())
-        .map(|p| p.join(&filename))
-        .find(|p| p.is_file())
+#[cfg(windows)]
+fn store_codex() -> Option<PathBuf> {
+    // Explorer doesn't inherit the PATH injected into a Codex terminal.
+    static CODEX: std::sync::OnceLock<Option<PathBuf>> = std::sync::OnceLock::new();
+    CODEX.get_or_init(|| {
+        let system = PathBuf::from(std::env::var_os("SystemRoot")?).join("System32");
+        let ps=system.join(r"WindowsPowerShell\v1.0\powershell.exe");
+        let output=build_command(&ps).current_dir(system)
+            .args(["-NoProfile","-NonInteractive","-Command",
+            "[Console]::OutputEncoding=[Text.Encoding]::UTF8; (Get-AppxPackage -Name OpenAI.Codex).InstallLocation"]).output().ok()?;
+        if !output.status.success(){return None;}
+        String::from_utf8_lossy(&output.stdout).lines()
+            .map(|s|PathBuf::from(s.trim().trim_start_matches('\u{feff}')).join(r"app\resources\codex.exe"))
+            .find(|p|p.is_absolute() && p.is_file())
+    }).clone().filter(|p|p.is_file())
 }
 
-fn preset(agent: &Agent) -> Result<(&str, PathBuf), String> {
-    let name = match agent.cli_cmd.trim() {
-        "codex exec" | "codex exec --full-auto" => "codex",
-        "claude -p" | "claude --print" | "claude --print --output-format text" => "claude",
-        "gemini -p" => "gemini",
-        _ => return Err("Select a supported CLI preset in local setup".into()),
-    };
-    Ok((
-        name,
-        executable(name).ok_or_else(|| format!("{name} executable not found in PATH"))?,
-    ))
+#[cfg(windows)]
+fn search_ext_subpath(ext_root: &Path, prefix: &str, rel_candidates: &[&str]) -> Option<PathBuf> {
+    let mut dirs: Vec<PathBuf> = std::fs::read_dir(ext_root)
+        .ok()?
+        .flatten()
+        .map(|e| e.path())
+        .filter(|p| {
+            p.is_dir()
+                && p.file_name()
+                    .and_then(|s| s.to_str())
+                    .is_some_and(|n| n.to_lowercase().starts_with(prefix))
+        })
+        .collect();
+    dirs.sort_by(|a, b| b.file_name().cmp(&a.file_name()));
+    for d in dirs {
+        for rel in rel_candidates {
+            let p = d.join(rel);
+            if p.is_file() {
+                return Some(p);
+            }
+        }
+    }
+    None
+}
+
+#[cfg(windows)]
+fn find_in_dir(dir: &Path, name: &str) -> Option<PathBuf> {
+    let exts = [".exe", ".cmd", ".bat"];
+    for ext in exts {
+        let p = dir.join(format!("{name}{ext}"));
+        if p.is_file() {
+            return Some(p);
+        }
+    }
+    None
+}
+
+/// Discovers native or IDE-bundled CLI executables (`claude`, `codex`, `gemini`) even when IDEs are closed
+/// and the CLI is not in system PATH.
+pub fn executable(name: &str) -> Option<PathBuf> {
+    // 1. Standard PATH (.exe first, then .cmd on Windows)
+    if let Some(path_var) = std::env::var_os("PATH") {
+        let exe_name = format!("{name}{}", std::env::consts::EXE_SUFFIX);
+        for dir in std::env::split_paths(&path_var).filter(|p| p.is_absolute()) {
+            let p = dir.join(&exe_name);
+            if p.is_file() {
+                return Some(p);
+            }
+        }
+        #[cfg(target_os = "windows")]
+        {
+            for dir in std::env::split_paths(&path_var).filter(|p| p.is_absolute()) {
+                for ext in [".cmd", ".bat"] {
+                    let p = dir.join(format!("{name}{ext}"));
+                    if p.is_file() {
+                        return Some(p);
+                    }
+                }
+            }
+        }
+    }
+
+    // 2. Standard user & IDE-bundled locations on Windows
+    #[cfg(target_os = "windows")]
+    {
+        let home = std::env::var_os("USERPROFILE").map(PathBuf::from);
+        let appdata = std::env::var_os("APPDATA").map(PathBuf::from);
+        let local = std::env::var_os("LOCALAPPDATA").map(PathBuf::from);
+
+        if let Some(ref h) = home {
+            if let Some(p) = find_in_dir(&h.join(".local").join("bin"), name) {
+                return Some(p);
+            }
+        }
+        if let Some(ref a) = appdata {
+            if let Some(p) = find_in_dir(&a.join("npm"), name) {
+                return Some(p);
+            }
+        }
+        if let Some(ref l) = local {
+            if name == "agy" {
+                let p = l.join(r"agy\bin\agy.exe");
+                if p.is_file() {
+                    return Some(p);
+                }
+            }
+            if let Some(p) = find_in_dir(&l.join("Programs").join("nodejs"), name) {
+                return Some(p);
+            }
+        }
+
+        // Bundled binaries inside Codex / Claude / VS Code / Antigravity / Cursor installations
+        let ext_roots: Vec<PathBuf> = home
+            .iter()
+            .flat_map(|h| {
+                [
+                    h.join(".vscode").join("extensions"),
+                    h.join(".antigravity").join("extensions"),
+                    h.join(".cursor").join("extensions"),
+                ]
+            })
+            .collect();
+
+        if name == "codex" {
+            if let Some(p) = store_codex() {
+                return Some(p);
+            }
+            for er in &ext_roots {
+                if let Some(p) = search_ext_subpath(
+                    er,
+                    "openai.chatgpt-",
+                    &[
+                        "bin\\windows-x86_64\\codex.exe",
+                        "bin\\windows-aarch64\\codex.exe",
+                        "bin\\codex.exe",
+                    ],
+                ) {
+                    return Some(p);
+                }
+            }
+            if let Some(ref l) = local {
+                for cand in [
+                    l.join("Programs")
+                        .join("Codex")
+                        .join("resources")
+                        .join("codex.exe"),
+                    l.join("Programs").join("Codex").join("codex.exe"),
+                    l.join("OpenAI").join("Codex").join("codex.exe"),
+                ] {
+                    if cand.is_file() {
+                        return Some(cand);
+                    }
+                }
+                if let Some(p) = search_ext_subpath(
+                    &l.join("Programs"),
+                    "codex",
+                    &["resources\\codex.exe", "codex.exe"],
+                ) {
+                    return Some(p);
+                }
+            }
+        }
+
+        if name == "claude" {
+            for er in &ext_roots {
+                if let Some(p) = search_ext_subpath(
+                    er,
+                    "anthropic.claude-code-",
+                    &[
+                        "resources\\native-binary\\claude.exe",
+                        "resources\\claude.exe",
+                        "bin\\claude.exe",
+                    ],
+                ) {
+                    return Some(p);
+                }
+            }
+            if let Some(ref a) = appdata {
+                if let Some(p) =
+                    search_ext_subpath(&a.join("Claude").join("claude-code"), "", &["claude.exe"])
+                {
+                    return Some(p);
+                }
+            }
+        }
+    }
+
+    None
+}
+
+pub(crate) fn build_command(path: &Path) -> Command {
+    // Let std handle the special quoting required by Windows batch files.
+    let mut cmd = Command::new(path);
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(0x08000000);
+    }
+    cmd
+}
+
+pub fn provider(agent: &Agent) -> Option<&'static str> {
+    match agent.cli_cmd.trim() {
+        "codex exec" | "codex exec --full-auto" => Some("codex"),
+        "claude -p" | "claude --print" | "claude --print --output-format text" => Some("claude"),
+        "gemini -p" => Some("gemini"),
+        "agy -p" | "agy --print" => Some("agy"),
+        _ => None,
+    }
+}
+
+pub(crate) fn preset(agent: &Agent) -> Result<(&'static str, PathBuf), String> {
+    let name = provider(agent).ok_or("Select a supported CLI preset in local setup")?;
+    let path = executable(name).ok_or_else(|| match name {
+        "claude" => {
+            "Claude Code CLI not found. The desktop app alone cannot answer terminal prompts."
+                .into()
+        }
+        _ => format!("{name} CLI not found. Check Setup and rescan."),
+    })?;
+    Ok((name, path))
 }
 
 pub fn available(agent: &Agent) -> bool {
     preset(agent).is_ok()
 }
 
-fn drain(mut pipe: impl Read) -> Vec<u8> {
+fn drain(mut pipe: impl Read, keep_tail: bool) -> Vec<u8> {
+    if keep_tail {
+        // In a stream the final event carries the answer after any tool logs.
+        let mut tail = Vec::new();
+        let mut chunk = [0u8; 16384];
+        while let Ok(n) = pipe.read(&mut chunk) {
+            if n == 0 {
+                break;
+            }
+            tail.extend_from_slice(&chunk[..n]);
+            if tail.len() > 512 * 1024 {
+                tail.drain(..256 * 1024);
+            }
+        }
+        return tail;
+    }
     let mut bytes = Vec::new();
     let _ = (&mut pipe).take(65536).read_to_end(&mut bytes);
     let _ = std::io::copy(&mut pipe, &mut std::io::sink());
     bytes
 }
 
-fn invoke(mut command: Command, prompt: String, timeout: Duration) -> Result<String, String> {
+pub(crate) fn agy_result(events: &str) -> Result<String, String> {
+    for line in events.lines().rev() {
+        let Ok(event) = crate::json::parse(line) else {
+            continue;
+        };
+        if event.get_str("event").as_deref() != Some("result") {
+            continue;
+        }
+        if let Some(result) = event.get("result") {
+            if result.get_bool("is_error") != Some(true) {
+                if let Some(text) = result.get_str("response").filter(|s| !s.trim().is_empty()) {
+                    return Ok(text);
+                }
+            }
+            return Err(
+                "Antigravity could not complete the prompt. Check agy login and permissions."
+                    .into(),
+            );
+        }
+    }
+    Err("No Antigravity result. Check agy login and CLI version.".into())
+}
+
+pub(crate) fn run_agy(mut cmd: Command, prompt: &str, timeout: Duration) -> Result<String, String> {
+    use crate::json::Json;
+    cmd.args([
+        "--mode",
+        "plan",
+        "--disable-slash-commands",
+        "--input-format",
+        "stream-json",
+        "--output-format",
+        "stream-json",
+    ]);
+    let line = Json::obj(vec![
+        ("event", Json::str("user")),
+        ("message", Json::obj(vec![("content", Json::str(prompt))])),
+    ])
+    .to_string_compact();
+    agy_result(&invoke(cmd, line + "\n", timeout)?)
+}
+
+pub(crate) fn invoke(
+    mut command: Command,
+    prompt: String,
+    timeout: Duration,
+) -> Result<String, String> {
+    let stream_json = command.get_args().any(|arg| arg == "stream-json");
     let mut child = command
         .env_remove("SQAD_PIN")
         .stdin(Stdio::piped())
@@ -122,14 +383,16 @@ fn invoke(mut command: Command, prompt: String, timeout: Duration) -> Result<Str
     let stdout = child.stdout.take().unwrap();
     let stderr = child.stderr.take().unwrap();
     let writer = thread::spawn(move || input.write_all(prompt.as_bytes()));
-    let output = thread::spawn(move || drain(stdout));
-    let errors = thread::spawn(move || drain(stderr));
+    let output = thread::spawn(move || drain(stdout, stream_json));
+    let errors = thread::spawn(move || drain(stderr, false));
     let start = Instant::now();
     loop {
         if start.elapsed() > timeout {
             let _ = child.kill();
             let _ = child.wait();
-            return Err("CLI timeout. Check the worktree before retrying.".into());
+            return Err(
+                "CLI timeout. Check provider sign-in and the project before retrying.".into(),
+            );
         }
         if let Some(status) = child.try_wait().map_err(|e| e.to_string())? {
             if !writer.is_finished() || !output.is_finished() || !errors.is_finished() {
@@ -171,7 +434,7 @@ impl Job {
             return Err("Files missing in isolated Git worktree. Check committed HEAD.".into());
         }
         let head = git(&dir, &["rev-parse", "HEAD"])?;
-        let mut cmd = Command::new(path);
+        let mut cmd = build_command(&path);
         cmd.current_dir(&dir)
             .env("SQAD_THINKING_LEVEL", &self.capsule.effective_thinking);
         match name {
@@ -195,6 +458,8 @@ impl Job {
                     cmd.args(["--tools", "Read,Grep,Glob"]);
                 }
             }
+            "agy" if !write => {}
+            "agy" => return Err("Antigravity is configured for read-only review".into()),
             "gemini" => {
                 cmd.args(["-p", "Follow the task on stdin."]);
                 if !write {
@@ -203,11 +468,12 @@ impl Job {
             }
             _ => return Err("Unsupported CLI".into()),
         }
-        let text = invoke(
-            cmd,
-            self.capsule.prompt_text.clone(),
-            Duration::from_secs(900),
-        )?;
+        let timeout = Duration::from_secs(900);
+        let text = if name == "agy" {
+            run_agy(cmd, &self.capsule.prompt_text, timeout)?
+        } else {
+            invoke(cmd, self.capsule.prompt_text.clone(), timeout)?
+        };
         let changed = !git(&dir, &["status", "--porcelain", "--untracked-files=normal"])?
             .is_empty()
             || git(&dir, &["rev-parse", "HEAD"])? != head;

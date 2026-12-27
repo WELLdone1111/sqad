@@ -1,72 +1,136 @@
 # sqad
 
-**Run a coding task in its own Git worktree and review the result from a local dashboard.** sqad keeps the task, chat, dependencies and project notes together. The Rust binary embeds the offline UI and has no third-party Cargo dependencies.
+**One project, one task board, several coding agents.** sqad is a local Rust app for developers who use more than one coding assistant on the same repository. Ask a question, turn a decision into a task, and inspect the resulting patch before it reaches your main checkout.
 
-![A simulated team fixes a C++ search bug, reviews the patch and saves a note for future tasks](demo/sqad-demo-en.gif)
+[Українською](docs/guide-uk.md) · [Quick start](#quick-start-on-windows) · [How tasks run](#from-a-bug-report-to-a-reviewed-patch) · [Phone access](#phone-access)
 
-[Watch the 30-second video](demo/sqad-demo-en.mp4) · [Download the interactive HTML demo](https://github.com/WELLdone1111/sqad/raw/refs/heads/main/demo/sqad-demo-en.html)
+![Scripted demo showing a C++ search bug, the task graph, a patch and review](demo/sqad-demo-en.gif)
 
-The demo uses scripted agent messages. Open the downloaded HTML locally, skip to **Result** and try your own query when playback ends. The encoding checks run in your browser without a provider account.
+[Watch the 30-second video](demo/sqad-demo-en.mp4) · [Download the interactive demo](https://github.com/WELLdone1111/sqad/raw/refs/heads/main/demo/sqad-demo-en.html)
+
+The demo uses scripted replies. Open the HTML file locally and skip to **Result**. When playback ends, try a search term of your own. The encoding check runs in your browser.
+
+## What sqad coordinates
+
+Imagine a search box that turns `C++` into `C` followed by two spaces. You want a second opinion on the cause, a small fix and a regression test. With sqad you can keep the discussion, relevant files, dependencies and review decision together under one task number.
+
+| Your goal | What to use | What happens |
+| --- | --- | --- |
+| Understand the bug | **Team Chat** | Ask one available agent or compare several replies. A message does not create a coding task. |
+| Assign work | **Board** | Choose a task type, files, assignee and prerequisites. A single worker runs eligible live tasks in order. |
+| See what is waiting | **Detective Graph** | Trace dependencies, plans and subtasks. A dependent task waits until its prerequisites are done. |
+| Preserve a lesson | **Brain & Memory** | Keep a short project brief and save facts that apply to a file or task. |
+| Check the result | **Code & Diff** and Git | Browse the selected project in the dashboard. Inspect each live task's changes in its own Git worktree. |
+
+The executable includes the HTTP server and browser UI. It has **zero third-party Cargo dependencies**. The board and simulation work offline. For AI work, sqad starts a supported command-line tool on your computer. Each tool uses its own account, permissions and billing. Project context may leave your machine during AI calls.
 
 ## Quick start on Windows
 
-Install Rust with a working linker and Git. Build from source in PowerShell, then replace the example path with a trusted project directory.
+Install Git and a Rust toolchain with a working linker. In PowerShell, build the executable and point it at a trusted project folder.
 
 ```powershell
 git clone https://github.com/WELLdone1111/sqad.git
 Set-Location sqad
-cargo build --release --offline
+cargo build --release --locked --offline
 Copy-Item .\target\release\sqad.exe .\sqad.exe
 .\sqad.exe --project 'D:\my-project' --open
 ```
 
-By default sqad listens on `http://127.0.0.1:4747`. Only local clients can connect. The default mode uses manual scheduler steps and does not run provider CLIs. Use `--port` to change the port, `--local` to request loopback explicitly or `--help` for options.
+1. Open [the local dashboard](http://127.0.0.1:4747) if your browser does not open automatically. Use the language switch for English or Ukrainian.
+2. Complete setup. Choose the demo board to explore an example or a clean board for your own tasks.
+3. Select **Step** to advance the simulation. To keep it entirely offline, leave AI chat disabled.
 
-State lives in `.sqad/` under the project root. Add that directory to your Git ignore rules. Stop the server with Ctrl+C before switching modes. A project lock prevents simultaneous instances. If loading fails, back up the directory and inspect `state.json` before restoring a known good copy.
+Use `--port` to change the port. Stop the server with Ctrl+C before switching modes. One server can open a given project at a time.
 
-## Phone access
+| Mode | Task execution | Chat |
+| --- | --- | --- |
+| Default local | Manual simulation | First send offers to enable AI replies for this session |
+| Local with `--live` | Starts paused, then runs one queued task at a time | Active after setup, even when the queue is paused |
+| Phone with `--lan` | Simulation only | Messages are saved without AI replies |
 
-On a trusted network, stop the local server and run this command from the sqad folder.
+### Team chat
 
-```powershell
-.\start-phone.bat 'D:\my-project'
+The list above the composer shows which configured tools sqad found. Detection only confirms an executable exists. The provider may still require authentication. On Windows, detection checks PATH and selected application and IDE folders.
+
+- A plain question goes to one available agent. sqad prefers the task's assignee, then Codex if available.
+- Use a displayed mention such as `@codex` to select one agent. Prefix a message with a task number to keep it in that thread.
+- `@all` asks every available agent. The server allows up to four concurrent replies, with one outstanding reply per agent. Each provider call can incur charges.
+
+```text
+#0001 @codex Where does the search box build the query string?
+#0001 @all Which inputs would catch an encoding regression?
 ```
 
-The launcher prompts for a project directory if you omit it, then asks for a 6–12 digit PIN and opens port 4748. The console shows your input. For direct launch use `--lan` with `SQAD_PIN` in the environment or `--pin` on the command line. A command-line PIN can appear in shell history or process listings.
+Chat uses the project brief, the selected task title and status, and up to six recent messages for that thread and recipient, including broadcasts. The composer shows who is replying. If a request fails before dispatch, the draft remains editable.
 
-- LAN binds all IPv4 interfaces. Restrict the firewall to trusted devices. HTTP is unencrypted. Use a private network or an encrypted VPN and avoid public port forwarding.
-- Select the PC address reachable from the phone and scan the QR code. It contains the URL only. Enter the PIN separately on the phone. Network discovery cannot verify reachability.
-- Anyone with access can see project data and modify tasks. Remote sessions last up to eight hours. Rotating the PIN revokes existing sessions and event streams. Local loopback access requires no PIN.
+## From a bug report to a reviewed patch
 
-## Running agents
+Live execution needs a trusted Git repository with an existing commit and an authenticated CLI. Stop the previous server and start live mode from the sqad directory.
 
 ```powershell
 .\sqad.exe --project 'D:\my-project' --local --live --open
 ```
 
-Live mode requires a trusted Git repository root with a committed HEAD and an authenticated native provider executable on PATH. Select a supported preset such as `codex exec`, `claude -p` or `gemini -p`. On Windows the runner looks for .exe files. Arbitrary shell commands are disabled.
+1. **Create a task.** Select **Task**, choose `fix`, and enter “Preserve literal plus signs in search queries.” If your project has a tracked `search.js`, add that path. Ask for tests covering `C++`, `a b` and `R&D`. Choose a write-capable agent or **Auto**.
+2. **Check the queue.** Review existing tasks from earlier sessions before pressing **Resume**. sqad checks dependencies, file paths, agent availability and the estimated prompt budget. A missing file or oversized prompt sends the task to **Needs Owner**.
+3. **Run the work.** The first run creates a separate checkout from the current commit. Task `#0001` uses branch `sqad/t0001` in `.sqad/worktrees/t0001`. Uncommitted edits in the main checkout are absent. A retry uses the same worktree.
+4. **Inspect the patch.** Successful runs move to **Review**. Use the actual task number in the commands below. Check untracked files too, then run the project's tests in that directory.
+5. **Record the decision.** Select a reviewer distinct from the author and worker. The operator records approval or returns the task with feedback. The default limit of two returns escalates it to **Needs Owner**. Approval marks the task done. You still control commits and merges.
 
-1. Complete setup and inspect queued tasks, including any created during a previous session. Live mode starts paused and cannot be combined with LAN.
-2. Choose **Resume** or send `/resume` locally. A single worker dispatches eligible tasks. Providers may receive project data and charge for usage. Pause stops new dispatches. A running CLI can continue until completion or the 15-minute timeout.
-3. Each task uses a Git worktree at `.sqad/worktrees/tNNNN` on branch `sqad/tNNNN`, initially based on HEAD. Commit needed files before starting. A worktree separates edits but does not sandbox a process. Provider permissions still apply.
-4. Inspect changes in the task worktree. Review uses a different agent name from the worker and relies on the operator's decision. Two returns escalate to the owner. Approval does not automatically commit or merge changes.
+```powershell
+$task = 'D:\my-project\.sqad\worktrees\t0001'
+git -C $task status --short
+git -C $task diff HEAD
+git -C $task log -1 --oneline
+```
 
-## Dashboard and memory
+**Pause** prevents new dispatches. A running task may continue until completion or the 15-minute timeout. A worktree separates edits but provides no process sandbox. Review the permissions of each installed tool. Task kinds `fix` and `design` expect changes. The other kinds expect a clean worktree.
 
-- Board and Graph show tasks, plans, sub-plans and dependencies. The server sends a full SSE snapshot on connection and changes, with small telemetry updates between snapshots.
-- Tier 0 uses `.sqad/brief.md` with a default limit of 450 estimated tokens. Tier 1 includes a repository index and up to five recent completed tasks. Tier 2 adds relevant facts, validated paths and up to three relevant chat messages. Token and savings figures are estimates.
-- Code & Diff shows the selected project. The tree and aggregate diff cover up to 400 visible files through four directory levels. Review live worktrees separately.
+## How project memory works
 
-## Build and test
+sqad builds a fresh task prompt from three layers. For the search bug, a useful fact might be “The query parser reads an unescaped plus as a space.” Link it to `search.js` so it can be selected again when another task touches that file.
+
+| Layer | Contents |
+| --- | --- |
+| Tier 0 · Project brief | Stable instructions from `.sqad/brief.md`, capped at an estimated 450 tokens by default |
+| Tier 1 · Project state | Branch, commit, a short repository index and up to five recently completed task summaries |
+| Tier 2 · Current task | The plan, validated paths, matching or pinned facts and up to three relevant messages |
+
+Token counts and savings are estimates. The dashboard receives snapshots and small telemetry updates over Server-Sent Events. The file tree and aggregate diff cover up to 400 visible files through four directory levels.
+
+## Phone access
+
+On a trusted network, stop the local server and run the launcher from the sqad folder.
+
+```powershell
+.\start-phone.bat 'D:\my-project'
+```
+
+Choose a 6–12 digit PIN. The console displays your input. Select the PC address your phone can reach, scan the QR code and enter the PIN on the phone. The QR contains only the URL.
+
+The launcher listens on all IPv4 interfaces on port 4748. **HTTP is unencrypted.** Use a trusted private network or encrypted VPN, restrict firewall access and avoid public port forwarding. Anyone with access can view project data and modify tasks. Remote sessions last up to eight hours. Rotating the PIN revokes existing sessions and event streams. Local loopback access requires no PIN.
+
+## Troubleshooting
+
+| Symptom | Check |
+| --- | --- |
+| No reply | Check the chat status and mode, rescan tools in Setup, and check whether the selected agent is busy or resting. A chat call times out after two minutes. |
+| Task stays queued | Check **Resume**, dependencies, assignment and write permissions. Agents handling a chat reply are busy. |
+| A change is missing from the main checkout | Inspect the task worktree and branch. Approval alone never merges files. |
+| Project fails to open | Check for another server using the same project. Back up `.sqad/` before inspecting or restoring `state.json`. |
+
+Keep `.sqad/` out of version control in each target project. It can include chat history, task details, project notes and worktrees.
+
+## Development
 
 ```powershell
 cargo fmt -- --check
-cargo clippy --offline --all-targets -- -D warnings
-cargo test --offline
-cargo build --release --offline
+cargo clippy --offline --locked --all-targets -- -D warnings
+cargo test --offline --locked
+cargo build --release --offline --locked
 ```
 
-Use a Rust toolchain with a working linker. This Windows build was tested with `cargo +stable-x86_64-pc-windows-gnu`. Cargo writes the executable to `target/release/`. The phone launcher uses the copy alongside the batch file.
+This Windows build was tested with `cargo +stable-x86_64-pc-windows-gnu`. Cargo writes the binary to `target/release/`. The phone launcher uses the copy next to the batch file.
 
 ## License
 

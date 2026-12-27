@@ -258,3 +258,42 @@ fn strict_json_never_silently_changes_values() {
         assert!(json::parse(raw).is_err(), "{raw}");
     }
 }
+
+#[test]
+fn chat_addresses_and_provider_output() {
+    use crate::chat::address;
+    assert_eq!(
+        address("#0012 @claude: review", "all"),
+        ("claude".into(), false)
+    );
+    assert_eq!(address("@allison hi", "all"), ("allison".into(), false));
+    assert_eq!(address("@all hi", "all"), ("all".into(), true));
+    assert_eq!(address("@agy hi", "all"), ("antigravity".into(), false));
+    let result = r#"{"event":"assistant","text":"partial"}
+{"event":"result","result":{"response":"готово"}}"#;
+    assert_eq!(runner::agy_result(result).unwrap(), "готово");
+    assert!(runner::agy_result(
+        r#"{"event":"result","result":{"is_error":true,"response":"error"}}"#
+    )
+    .is_err());
+}
+
+#[test]
+fn chat_is_local_bounded_and_independent_of_task_pause() {
+    let p = Project::new();
+    let shared = p.open();
+    let mut st = shared.lock().unwrap();
+    st.config.setup_completed = true;
+    st.config.paused_all = true;
+    st.env_tools =
+        json::parse(r#"{"codex":true,"claude":false,"agy":false,"gemini":false}"#).unwrap();
+    let jobs = crate::chat::prepare(&st, "all", false, None, "hi").unwrap();
+    assert_eq!(jobs.len(), 1);
+    assert_eq!(jobs[0].id(), "codex");
+    assert!(crate::chat::prepare(&st, "claude", false, None, "hi").is_err());
+    st.chat_pending.push("codex".into());
+    assert!(crate::chat::prepare(&st, "codex", false, None, "hi").is_err());
+    st.chat_pending.clear();
+    st.lan_enabled = true;
+    assert!(crate::chat::prepare(&st, "all", true, None, "hi").is_err());
+}

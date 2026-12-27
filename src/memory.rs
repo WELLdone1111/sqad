@@ -469,7 +469,7 @@ pub fn build_task_capsule(
     }
 }
 
-fn cap_by_tokens(text: &str, max_tokens: u32) -> String {
+pub fn cap_by_tokens(text: &str, max_tokens: u32) -> String {
     if estimate_tokens(text) <= max_tokens {
         return text.to_string();
     }

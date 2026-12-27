@@ -668,7 +668,7 @@ fn handle_connection(mut stream: TcpStream, state: SharedState) -> std::io::Resu
             return send_err(&mut stream, 400, "empty message");
         }
         let is_owner = parsed.get_bool("is_owner").unwrap_or(true);
-        let mut to = parsed.get_str("to").unwrap_or_else(|| "all".into());
+        let requested = parsed.get_str("to").unwrap_or_else(|| "all".into());
         let task_id = parsed.get_u32("task_id");
         if task_id.is_none() && !matches!(parsed.get("task_id"), Some(Json::Null) | None) {
             return send_err(&mut stream, 400, "Invalid task ID");
@@ -678,13 +678,7 @@ fn handle_connection(mut stream: TcpStream, state: SharedState) -> std::io::Resu
         }
 
         let low = text.to_lowercase();
-        if low.starts_with("@claude") {
-            to = "claude".into();
-        } else if low.starts_with("@astra") || low.starts_with("@codex") {
-            to = "codex".into();
-        } else if low.starts_with("@neon") || low.starts_with("@gemini") {
-            to = "gemini".into();
-        }
+        let (mut to, all) = crate::chat::address(&text, &requested);
 
         let mut st = state.lock().unwrap();
         let from = if is_owner {
@@ -693,6 +687,35 @@ fn handle_connection(mut stream: TcpStream, state: SharedState) -> std::io::Resu
             parsed.get_str("from").unwrap_or_else(|| "agent".into())
         };
 
+        let is_control_cmd = is_owner
+            && (low == "/pause"
+                || low == "@all pause"
+                || low == "@усім пауза"
+                || low == "/resume"
+                || low == "@all resume"
+                || low == "@усім старт");
+        let enable = parsed.get_bool("enable_chat") == Some(true) && !st.lan_enabled && is_local;
+        let replies = if is_owner
+            && !is_control_cmd
+            && is_local
+            && !st.lan_enabled
+            && (st.chat_live || enable)
+        {
+            match crate::chat::prepare(&st, &to, all, task_id, &text) {
+                Ok(replies) => {
+                    if !all {
+                        to = replies[0].id().to_owned();
+                    }
+                    replies
+                }
+                Err(error) => {
+                    drop(st);
+                    return send_err(&mut stream, 409, &error);
+                }
+            }
+        } else {
+            Vec::new()
+        };
         if is_owner && (low == "/pause" || low == "@all pause" || low == "@усім пауза") {
             st.config.paused_all = true;
             st.push_chat(&from, "all", task_id, text, true, "decision");
@@ -730,8 +753,16 @@ fn handle_connection(mut stream: TcpStream, state: SharedState) -> std::io::Resu
         if let Err(e) = st.save() {
             return send_err(&mut stream, 500, &e);
         }
+        if !replies.is_empty() {
+            st.chat_live = true;
+        }
+        st.chat_pending
+            .extend(replies.iter().map(|r| r.id().to_owned()));
         st.broadcast();
         drop(st);
+        for reply in replies {
+            reply.start(state.clone());
+        }
         return send_json(&mut stream, 200, &Json::obj(vec![("ok", Json::Bool(true))]));
     }
 
