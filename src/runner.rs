@@ -371,14 +371,15 @@ fn tail_chars(text: &str, max_chars: usize) -> String {
 
 pub(crate) fn run_agy(mut cmd: Command, prompt: &str, timeout: Duration) -> Result<String, String> {
     cmd.args([
-        "-p",
         "--mode",
         "plan",
         "--disable-slash-commands",
         "--output-format",
         "text",
+        "-p",
+        prompt,
     ]);
-    invoke(cmd, prompt.to_string(), timeout)
+    invoke(cmd, String::new(), timeout)
 }
 
 /// Launches the official interactive CLI login flow in a separate terminal window (localhost only).

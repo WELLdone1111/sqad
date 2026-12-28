@@ -13,6 +13,62 @@ pub struct Reply {
     owner: String,
     task: Option<u32>,
     effort: String,
+    msg: String,
+    tried: Vec<String>,
+}
+
+pub(crate) fn is_rate_limit(err: &str) -> bool {
+    let low = err.to_lowercase();
+    [
+        "usage limit",
+        "rate limit",
+        "too many requests",
+        "quota",
+        "credit balance",
+        "limit reached",
+        "try again at",
+        "resets at",
+        "429",
+    ]
+    .iter()
+    .any(|pat| low.contains(pat))
+}
+
+pub(crate) fn extract_reset_hint(err: &str) -> Option<String> {
+    let low = err.to_lowercase();
+    for marker in ["try again at ", "resets at ", "until "] {
+        if let Some(pos) = low.find(marker) {
+            let tail = &err[pos + marker.len()..];
+            let hint: String = tail
+                .chars()
+                .take_while(|c| !matches!(c, '.' | '\n' | '\r' | ',' | ';'))
+                .collect();
+            let clean = hint.trim();
+            if !clean.is_empty() && clean.len() <= 24 {
+                return Some(clean.to_string());
+            }
+        }
+    }
+    None
+}
+
+fn rest_message(agent: &Agent, reset_hint: Option<&str>, has_backup: bool) -> String {
+    let fem = agent.gender == "female";
+    let base = match reset_hint {
+        Some(t) => format!("Я відпочиваю — ліміт до {t}."),
+        None => {
+            if fem {
+                "Я відпочиваю — вперлася в ліміт.".into()
+            } else {
+                "Я відпочиваю — вперся в ліміт.".into()
+            }
+        }
+    };
+    if has_backup {
+        format!("{base} Передаю слово колегам.")
+    } else {
+        base
+    }
 }
 
 pub fn address(text: &str, to: &str) -> (String, bool) {
@@ -183,6 +239,8 @@ pub fn prepare(
                 prompt,
                 owner: st.config.owner_label().into(),
                 effort: effort.into(),
+                msg: msg.to_string(),
+                tried: vec![a.id.clone()],
             })
         })
         .collect()
@@ -241,21 +299,112 @@ impl Reply {
         let shared = state.clone();
         let spawn = thread::Builder::new().spawn(move || {
             let result = self.run();
-            let mut st = shared.lock().unwrap();
-            st.chat_pending.retain(|p| p != &self.agent.id);
-            let (from, text, kind) = match result {
-                Ok(text) => (self.agent.name, memory::truncate_chars(&text, 1800), "chat"),
-                Err(error) => (
-                    "sqad".into(),
-                    format!("{}: {}", self.agent.name, error),
-                    "alert",
-                ),
-            };
-            st.push_chat(from, self.owner, self.task, text, false, kind);
-            if let Err(error) = st.save() {
-                eprintln!("{error}");
+            let mut backup: Option<Reply> = None;
+            {
+                let mut st = shared.lock().unwrap();
+                st.chat_pending.retain(|p| p != &self.agent.id);
+                match result {
+                    Ok(text) => {
+                        st.push_chat(
+                            self.agent.name,
+                            self.owner,
+                            self.task,
+                            memory::truncate_chars(&text, 1800),
+                            false,
+                            "chat",
+                        );
+                    }
+                    Err(error) if is_rate_limit(&error) => {
+                        let reset_hint = extract_reset_hint(&error);
+                        if let Some(a) = st.agents.iter_mut().find(|a| a.id == self.agent.id) {
+                            a.status = "sleeping".into();
+                            a.cooldown_until = Some(crate::store::now_unix() + 30 * 60);
+                            a.cooldown_reason = reset_hint
+                                .clone()
+                                .unwrap_or_else(|| "rate limit".into());
+                            a.activity = "Ліміт · відпочиває".into();
+                            a.started_at = None;
+                        }
+                        // Pick a live colleague to automatically cover the reply!
+                        let configured = |a: &&Agent| {
+                            runner::provider(a)
+                                .is_some_and(|p| st.env_tools.get_bool(p) == Some(true))
+                        };
+                        let next_agent = st
+                            .agents
+                            .iter()
+                            .filter(configured)
+                            .filter(|a| eligible(&st, a) && !self.tried.contains(&a.id))
+                            .cloned()
+                            .next();
+
+                        let note = rest_message(
+                            &self.agent,
+                            reset_hint.as_deref(),
+                            next_agent.is_some(),
+                        );
+                        st.push_chat(
+                            self.agent.name.clone(),
+                            self.owner.clone(),
+                            self.task,
+                            note,
+                            false,
+                            "chat",
+                        );
+
+                        if let Some(colleague) = next_agent {
+                            let cover_msg = format!(
+                                "{} (Контекст: {} щойно пішов/пішла відпочивати через ліміт — коротко підхопи й відповідай замість колеги.)",
+                                self.msg, self.agent.name
+                            );
+                            let prompt = context(&st, &colleague, self.task, &cover_msg);
+                            if memory::estimate_tokens(&prompt) <= st.config.max_prompt_tokens {
+                                let effort = match colleague.thinking_level.as_str() {
+                                    "low" | "medium" | "high" | "xhigh" => {
+                                        colleague.thinking_level.clone()
+                                    }
+                                    _ => match st.config.default_thinking.as_str() {
+                                        "low" | "medium" | "high" | "xhigh" => {
+                                            st.config.default_thinking.clone()
+                                        }
+                                        _ => "low".into(),
+                                    },
+                                };
+                                let mut tried = self.tried.clone();
+                                tried.push(colleague.id.clone());
+                                st.chat_pending.push(colleague.id.clone());
+                                backup = Some(Reply {
+                                    agent: colleague,
+                                    project: st.project_dir.clone(),
+                                    task: self.task,
+                                    prompt,
+                                    owner: self.owner.clone(),
+                                    effort,
+                                    msg: self.msg.clone(),
+                                    tried,
+                                });
+                            }
+                        }
+                    }
+                    Err(error) => {
+                        st.push_chat(
+                            "sqad",
+                            self.owner,
+                            self.task,
+                            format!("{}: {}", self.agent.name, error),
+                            false,
+                            "alert",
+                        );
+                    }
+                }
+                if let Err(error) = st.save() {
+                    eprintln!("{error}");
+                }
+                st.broadcast();
             }
-            st.broadcast();
+            if let Some(next_reply) = backup {
+                next_reply.start(shared);
+            }
         });
         if let Err(e) = spawn {
             let mut st = state.lock().unwrap();
@@ -297,5 +446,13 @@ mod tests {
         }
         drop(shared);
         std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn rate_limit_detection_and_reset_time_parsing() {
+        let msg = "CLI exit code: 1: ERROR: You've hit your usage limit. Upgrade to Pro or try again at 5:38 AM.";
+        assert!(is_rate_limit(msg));
+        assert_eq!(extract_reset_hint(msg).as_deref(), Some("5:38 AM"));
+        assert!(!is_rate_limit("CLI exit code: 2: invalid argument"));
     }
 }
