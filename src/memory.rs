@@ -315,23 +315,33 @@ pub fn build_task_capsule(
 
     // Tier 2B: Task capsule with 3-level Plans -> Sub-plans, agent-browser & thread slice
     let (valid_files, missing_files) = validate_files(project_dir, &task.files);
-    let mut task_buf = prompts::CORE_PROMPT.replace("{owner}", owner);
-    let role = match task.kind {
-        TaskKind::Review => prompts::CRITIC_PROMPT,
-        TaskKind::Audit => prompts::AUDITOR_PROMPT,
-        _ => prompts::BUILDER_PROMPT,
-    }
-    .replace("{owner}", owner)
-    .replace("2-round", &format!("{}-round", task.max_review_rounds))
-    .replace(
-        "After 2 rounds",
-        &format!("After {} rounds", task.max_review_rounds),
-    );
-    task_buf.push_str(&format!("\n{}\n", role));
-    if let Some(a) = assigned_agent {
-        task_buf.push_str(&format!("Assigned role: {}\n", a.role));
-    }
-    task_buf.push_str(&format!(
+    let task_buf = if !task.crew.is_empty() {
+        // A team stage receives a separate role and a single instruction at run time.
+        format!(
+            "Task #{}: {}\nOwner instructions: {}\nFiles: {}\n",
+            task.id,
+            task.description,
+            task.owner_note,
+            valid_files.join(", ")
+        )
+    } else {
+        let mut task_buf = prompts::CORE_PROMPT.replace("{owner}", owner);
+        let role = match task.kind {
+            TaskKind::Review => prompts::CRITIC_PROMPT,
+            TaskKind::Audit => prompts::AUDITOR_PROMPT,
+            _ => prompts::BUILDER_PROMPT,
+        }
+        .replace("{owner}", owner)
+        .replace("2-round", &format!("{}-round", task.max_review_rounds))
+        .replace(
+            "After 2 rounds",
+            &format!("After {} rounds", task.max_review_rounds),
+        );
+        task_buf.push_str(&format!("\n{}\n", role));
+        if let Some(a) = assigned_agent {
+            task_buf.push_str(&format!("Assigned role: {}\n", a.role));
+        }
+        task_buf.push_str(&format!(
         "# Task #{:04} [{} | mode: {} | think: {} | round {}/{} | owner: {}]\nTitle: {}\nThinking Effort: {} ({})\n",
         task.id,
         task.kind.as_str(),
@@ -344,88 +354,90 @@ pub fn build_task_capsule(
         effective_thinking.to_uppercase(),
         thinking_note
     ));
-    if !task.description.is_empty() {
-        task_buf.push_str(&format!("Goal: {}\n", task.description));
-    }
-    if !task.depends_on.is_empty() {
-        let deps: Vec<String> = task
-            .depends_on
-            .iter()
-            .map(|d| format!("#{:04}", d))
-            .collect();
-        task_buf.push_str(&format!("Depends on: {}\n", deps.join(", ")));
-    }
-    if !task.owner_note.is_empty() {
-        task_buf.push_str(&format!(
-            "DIRECTIVE FROM {} (highest priority): {}\n",
-            owner, task.owner_note
-        ));
-    }
+        if !task.description.is_empty() {
+            task_buf.push_str(&format!("Goal: {}\n", task.description));
+        }
+        if !task.depends_on.is_empty() {
+            let deps: Vec<String> = task
+                .depends_on
+                .iter()
+                .map(|d| format!("#{:04}", d))
+                .collect();
+            task_buf.push_str(&format!("Depends on: {}\n", deps.join(", ")));
+        }
+        if !task.owner_note.is_empty() {
+            task_buf.push_str(&format!(
+                "DIRECTIVE FROM {} (highest priority): {}\n",
+                owner, task.owner_note
+            ));
+        }
 
-    // 3-Level Plan -> Sub-plan hierarchy
-    if !task.plans.is_empty() {
-        task_buf.push_str("Plan -> Sub-plan:\n");
-        for p in &task.plans {
-            task_buf.push_str(&format!("  {}. [{}] {}\n", p.id, p.status, p.title));
-            for sp in &p.subplans {
-                let mark = if sp.done { "x" } else { " " };
-                task_buf.push_str(&format!(
-                    "     - [{}] {}.{}: {}\n",
-                    mark, p.id, sp.id, sp.title
-                ));
+        // 3-Level Plan -> Sub-plan hierarchy
+        if !task.plans.is_empty() {
+            task_buf.push_str("Plan -> Sub-plan:\n");
+            for p in &task.plans {
+                task_buf.push_str(&format!("  {}. [{}] {}\n", p.id, p.status, p.title));
+                for sp in &p.subplans {
+                    let mark = if sp.done { "x" } else { " " };
+                    task_buf.push_str(&format!(
+                        "     - [{}] {}.{}: {}\n",
+                        mark, p.id, sp.id, sp.title
+                    ));
+                }
             }
         }
-    }
 
-    if !valid_files.is_empty() {
-        task_buf.push_str("Validated files:\n");
-        for f in &valid_files {
-            let size_hint = fs::metadata(project_dir.join(f))
-                .map(|m| format!(" ({} B)", m.len()))
-                .unwrap_or_default();
-            task_buf.push_str(&format!("- {}{}\n", f, size_hint));
+        if !valid_files.is_empty() {
+            task_buf.push_str("Validated files:\n");
+            for f in &valid_files {
+                let size_hint = fs::metadata(project_dir.join(f))
+                    .map(|m| format!(" ({} B)", m.len()))
+                    .unwrap_or_default();
+                task_buf.push_str(&format!("- {}{}\n", f, size_hint));
+            }
         }
-    }
-    if !missing_files.is_empty() {
-        task_buf.push_str("BLOCKED - missing paths (do not guess):\n");
-        for m in &missing_files {
-            task_buf.push_str(&format!("- {}\n", m));
+        if !missing_files.is_empty() {
+            task_buf.push_str("BLOCKED - missing paths (do not guess):\n");
+            for m in &missing_files {
+                task_buf.push_str(&format!("- {}\n", m));
+            }
         }
-    }
 
-    if task.use_browser && config.agent_browser_default {
-        let ab = prompts::AGENT_BROWSER_PROMPT.replace("{task_id}", &format!("{:04}", task.id));
-        task_buf.push_str(&ab);
-        task_buf.push('\n');
-    }
+        if task.use_browser && config.agent_browser_default {
+            let ab = prompts::AGENT_BROWSER_PROMPT.replace("{task_id}", &format!("{:04}", task.id));
+            task_buf.push_str(&ab);
+            task_buf.push('\n');
+        }
 
-    // Compact protocol + learned Humor Arena taste directive (0 AI-slop)
-    task_buf.push_str(&format!(
+        // Compact protocol + learned Humor Arena taste directive (0 AI-slop)
+        task_buf.push_str(&format!(
         "Protocol: separate [VERIFIED]/[CODE]/[HYPOTHESIS]; address user as '{}'; output 1-line `memory_fact`.\n{}\n",
         owner,
         humor.capsule_hint(&config.banter_level)
     ));
 
-    let thread_msgs: Vec<&ChatMessage> = chat
-        .iter()
-        .rev()
-        .filter(|m| {
-            m.task_id == Some(task.id) || (m.task_id.is_none() && m.is_owner && m.to == "all")
-        })
-        .take(3)
-        .collect();
-    if !thread_msgs.is_empty() {
-        task_buf.push_str("Thread context (last 3):\n");
-        for m in thread_msgs.into_iter().rev() {
-            task_buf.push_str(&format!(
-                "- [{}] {}: {}\n",
-                m.ts,
-                m.from,
-                truncate_chars(&m.text, 220)
-            ));
+        let thread_msgs: Vec<&ChatMessage> = chat
+            .iter()
+            .rev()
+            .filter(|m| {
+                m.task_id == Some(task.id) || (m.task_id.is_none() && m.is_owner && m.to == "all")
+            })
+            .take(3)
+            .collect();
+        if !thread_msgs.is_empty() {
+            task_buf.push_str("Thread context (last 3):\n");
+            for m in thread_msgs.into_iter().rev() {
+                task_buf.push_str(&format!(
+                    "- [{}] {}: {}\n",
+                    m.ts,
+                    m.from,
+                    truncate_chars(&m.text, 220)
+                ));
+            }
         }
-    }
 
+        task_buf
+    };
     let tier2_task_tokens = estimate_tokens(&task_buf);
 
     let mut prompt_text = String::new();

@@ -1,5 +1,7 @@
+mod changes;
 mod chat;
 mod codeview;
+mod coordination;
 mod http;
 mod humor;
 mod json;
@@ -7,11 +9,14 @@ mod media;
 mod memory;
 mod model;
 mod netinfo;
+mod operations;
+mod phone;
 mod prompts;
 #[cfg(test)]
 mod regression;
 mod runner;
 mod store;
+mod team;
 mod workspace;
 
 use std::env;
@@ -25,6 +30,7 @@ fn main() {
     let mut live_cli = false;
     let mut open_browser = true;
     let mut lan = false;
+    let mut phone_setup = false;
     let mut custom_pin: Option<String> = None;
 
     let args: Vec<String> = env::args().collect();
@@ -75,19 +81,21 @@ fn main() {
             }
             "--local" => lan = false,
             "--lan" => lan = true,
+            "--phone" => phone_setup = true,
             "--live" => live_cli = true,
             "--open" => open_browser = true,
             "--no-open" => open_browser = false,
             "--help" | "-h" => {
                 println!(
-                    "sqad v0.9.1 — Hyprland-styled autonomous AI team orchestrator (Desktop + Mobile)\n\
-                     Usage: sqad [--project <PATH>] [--port <PORT>] [--local | --lan --pin <CODE>] [--live] [--open | --no-open]\n\
+                    "sqad v1.0.0-beta.1 — Manage coding agents for a local project\n\
+                     Usage: sqad [--project <PATH>] [--port <PORT>] [--local | --phone | --lan --pin <CODE>] [--live] [--open | --no-open]\n\
                      \n\
                      Options:\n\
                        -p, --project <PATH>  Target project directory (double-click uses the exe folder)\n\
                            --port <PORT>     HTTP port (default: 4747, auto-fallback if busy)\n\
                            --local           Bind 127.0.0.1 only (default)\n\
-                           --lan             Enable phone access on trusted networks (requires PIN)\n\
+                           --phone           Open Tailscale pairing on the local dashboard\n\
+                           --lan             Trusted LAN dashboard with PIN (no agent execution)\n\
                            --pin <CODE>      6 to 12 digits, or use SQAD_PIN\n\
                            --live            Enable automatic dispatch after Resume\n\
                            --open            Open browser automatically (default)\n\
@@ -111,6 +119,10 @@ fn main() {
         std::process::exit(1);
     }
 
+    if phone_setup && lan {
+        eprintln!("Choose either --phone or --lan");
+        std::process::exit(2);
+    }
     if live_cli && lan {
         eprintln!("Live CLI requires --local");
         std::process::exit(2);
@@ -177,12 +189,14 @@ fn main() {
                     let root = hb_state.lock().unwrap().project_dir.clone();
                     let git = memory::git_branch_and_head(&root);
                     let index = memory::build_repo_index(&root, &git);
+                    let overview = team::overview(&root);
                     let mut st = hb_state.lock().unwrap();
                     if root != st.project_dir {
                         continue;
                     }
                     st.refresh_notes();
-                    if index != st.repo_index {
+                    if index != st.repo_index || overview != st.overview {
+                        st.overview = overview;
                         st.git = git;
                         st.repo_index = index;
                         st.recompute_all_tasks();
@@ -197,7 +211,7 @@ fn main() {
     }
     let url = format!("http://127.0.0.1:{}", port);
 
-    println!("sqad v0.9.1 | zero-dep Rust orchestrator (Desktop + Mobile)");
+    println!("sqad v1.0.0-beta.1 | zero-dep Rust orchestrator (Desktop + Mobile)");
     println!("  project : {}", project_dir.display());
     println!("  local   : {}", url);
     if lan {
@@ -225,7 +239,11 @@ fn main() {
     );
 
     if open_browser {
-        let open_url = url.clone();
+        let open_url = if phone_setup {
+            format!("{url}/#phone")
+        } else {
+            url.clone()
+        };
         std::thread::spawn(move || {
             std::thread::sleep(std::time::Duration::from_millis(180));
             #[cfg(target_os = "windows")]

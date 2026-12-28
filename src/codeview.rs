@@ -18,7 +18,7 @@ pub fn is_link(path: &Path) -> bool {
     }
 }
 
-fn allowed(name: &str) -> bool {
+pub(crate) fn allowed(name: &str) -> bool {
     let name = name.to_ascii_lowercase();
     !matches!(
         name.as_str(),

@@ -20,9 +20,9 @@ Imagine a search box that turns `C++` into `C` followed by two spaces. You want 
 | --- | --- | --- |
 | Understand the bug | **Team Chat** | Ask one available agent or compare several replies. A message does not create a coding task. |
 | Assign work | **Board** | Choose a task type, files, assignee and prerequisites. Approve one card or explicitly start an automatic queue. |
-| See what is waiting | **Detective Graph** | Trace dependencies, plans and subtasks. A dependent task waits until its prerequisites are done. |
-| Preserve a lesson | **Brain & Memory** | Keep a short project brief and save facts that apply to a file or task. |
-| Check the result | **Code & Diff** and Git | Browse the selected project in the dashboard. Inspect each live task's changes in its own Git worktree. |
+| See what is waiting | **Dependencies** | Trace dependencies, plans and subtasks. A dependent task waits until its prerequisites are done. |
+| Preserve a lesson | **Context** | Keep a short project brief and save facts that apply to a file or task. |
+| Check the result | **Files & changes** and Git | Browse the selected project in the dashboard. Inspect each live task's changes in its own Git worktree. |
 
 The executable includes the HTTP server and browser UI. It has **zero third-party Cargo dependencies**. You can plan work offline. For AI work, sqad starts a supported command-line tool on your computer. Each tool uses its own account, permissions and billing. Project context may leave your machine during AI calls.
 
@@ -53,7 +53,8 @@ Use `--port` to change the port. Stop the server with Ctrl+C before switching mo
 | --- | --- | --- |
 | Default local | Approve one card at a time | First send offers to enable AI replies for this session |
 | Local with `--live` | Starts paused, then runs one queued task at a time | Active after setup, even when the queue is paused |
-| Phone with `--lan` | Board management only | Messages are saved without AI replies |
+| Paired Tailscale phone | View by default, optional task control | Optional AI chat |
+| LAN with `--lan` | Board management only | Messages are saved without AI replies |
 
 ### Choose a project and read existing team documents
 
@@ -67,7 +68,7 @@ Opening a fresh project, viewing documents or applying this selection leaves the
 
 The list above the composer shows which configured tools sqad found. Detection only confirms an executable exists. The provider may still require authentication. On Windows, detection checks PATH and selected application and IDE folders.
 
-- **All** is the initial setting. A plain question goes to each available agent. Toggle to **1 agent** for automatic selection. Automatic routing can hand a rate-limited request to another provider.
+- **1 agent** is the default in a new browser. Choose **All** for group chat. Recent group replies are shared in subsequent messages in the same thread. Automatic routing can hand a rate-limited request to another provider.
 - Use a displayed mention such as `@codex` to select one agent. Prefix a message with a task number to keep it in that thread.
 - `@all` asks every available agent. The server allows up to four concurrent replies, with one outstanding reply per agent. Each provider call can incur charges.
 
@@ -116,17 +117,35 @@ sqad builds a fresh task prompt from three layers. For the search bug, a useful 
 
 Token counts and savings are estimates. The dashboard receives snapshots and small telemetry updates over Server-Sent Events. The file tree and aggregate diff cover up to 400 visible files through four directory levels.
 
+## Roles, coordination and usage
+
+On the board, open **Roles**. Check the agents allowed to plan, implement and review in this project. An empty column allows any capable agent. Only a supported writer can implement. The roles also guide ordinary task dispatch. Configure them locally and review them from a paired phone. The optional specialty in Setup describes an agent in chat.
+
+Choose **Assign work** on the board or **Assign** beside a chat draft. Regular chat never starts a coding task.
+
+- **I assign the work** lets you pick the agents, edit their instructions and choose one to three calls. A quick plan or implementation can take a single call.
+- **Agent coordinator** uses the first call to write one specific instruction per selected teammate. Choose a coordinator, set each teammate's role or skip them, and check the order. Assign up to seven teammates. SQAD validates the returned list against your selection and stops on unexpected assignments. A coordinator cannot add agents or grant write access through its response.
+- **Ask me before each subsequent step** pauses the task after each report. Approve the next step, discuss it in the task chat, or stop remaining work. Approval requests expire after 16 hours. When unchecked, the selected steps run in order after you start the task. SQAD remembers the last team task's coordinator and approval preference. Always check them before starting. A failed stage pauses the workflow for the owner.
+
+Stages use one Git worktree. Only the first stage gets the full background assembled by SQAD. Later stages receive the goal, owner instructions, file list and a short report from the previous stage. Set the estimated handoff limit to 150, 300 or 600 tokens. Providers can read more project data during a call. On the board, click the project summary to see call counts, elapsed seconds and text estimates. Optional prices per million tokens are stored in this browser. Internal tool calls, reasoning, file reads and provider-specific accounting can change actual usage.
+
+For a completed write task, open **Changes** on the PC and inspect the patch before applying it. **Undo patch** requires the same commit and compatible file contents. Neither operation commits. Handle conflicts manually. Accepting a card changes its status only.
+
+Use the pen on a screenshot draft to mark an area. Preview a static HTML or SVG snippet to compare up to three visible designs. **Plan from this** puts a bounded excerpt into a draft. A worktree preview can also show the current project's version of the same file.
+
 ## Phone access
 
-On a trusted network, stop the local server and run the launcher from the sqad folder.
+1. Run SQAD locally, select the project and click the phone icon. Windows users can also run `.\start-phone.bat 'D:\my-project'` or `sqad.exe --phone`.
+2. Connect the PC and Android or iPhone to the same personal Tailscale account. Choose the online phone. Start in view mode or enable **Allow AI chat, task runs and board decisions**. Optionally keep Windows awake for the session. Manual sleep, lid closure and power loss can still interrupt access.
+3. Scan the QR code and enter the separate eight-digit PIN within five minutes. Bookmark the address in the same regular browser. Open the bookmark from mobile data with Tailscale connected before leaving. The session lasts up to 16 hours. Keep SQAD and the PC online.
+4. Disconnect from the PC to end access, switch projects or pair another browser. Disconnecting stops new phone requests. Already authorized work may continue. Closing SQAD ends pairing. Task updates require an open browser and are resynchronized when it reconnects.
 
-```powershell
-.\start-phone.bat 'D:\my-project'
-```
+The listener binds to the PC's Tailscale IPv4 address on an available port from 4749 to 4759. It checks the selected source address and rechecks the Tailscale device identity for login and actions. The QR contains the URL alone. SQAD uses HTTP inside Tailscale, with no public tunnel, router configuration or automatic firewall changes. Check Tailscale access policies and the PC firewall if the phone cannot connect. Even view mode can read project files, screenshots and chat. A controller can incur provider charges. Only the PC can manage pairing, edit project roles, switch projects or apply and undo patches.
 
-Choose a 6–12 digit PIN. The console displays your input. Select the PC address your phone can reach, scan the QR code and enter the PIN on the phone. The QR contains only the URL.
+### Legacy LAN mode
 
-The launcher listens on all IPv4 interfaces on port 4748. **HTTP is unencrypted.** Use a trusted private network or encrypted VPN, restrict firewall access and avoid public port forwarding. Anyone with access can view project data and modify tasks. Remote sessions last up to eight hours. Rotating the PIN revokes existing sessions and event streams. Local loopback access requires no PIN.
+`.\start-lan.bat 'D:\my-project'` starts the older dashboard on all IPv4 interfaces on port 4748. It requires a separate 6–12 digit PIN and disables AI replies and agent execution. HTTP is unencrypted. Use only on a trusted network and avoid public port forwarding. Signed-in users can read project data and change tasks. Sessions last up to eight hours. Rotating the PIN revokes sessions and event streams.
+
 
 ## Troubleshooting
 
@@ -151,6 +170,8 @@ cargo build --release --offline --locked
 This Windows build was tested with `cargo +stable-x86_64-pc-windows-gnu`. Cargo writes the binary to `target/release/`. The phone launcher uses the copy next to the batch file.
 
 ## License
+
+The optional phone integration calls an existing Tailscale installation. SQAD does not bundle Tailscale source or executables. The [Tailscale repository license](https://github.com/tailscale/tailscale/blob/main/LICENSE) is BSD 3-Clause. Redistribution requires retaining its notices, terms and disclaimer, and the license restricts implied endorsements. [Platform clients](https://github.com/tailscale/tailscale#other-clients) and [service terms](https://tailscale.com/terms) have separate considerations.
 
 sqad is source-available under the [PolyForm Noncommercial License 1.0.0](LICENSE). The license permits noncommercial purposes and lists specific permitted organizations. For commercial use outside those permissions, obtain a separate written license first. [Contact the maintainer](https://github.com/WELLdone1111/sqad/issues/new?title=Commercial%20license%20request) without posting confidential details.
 

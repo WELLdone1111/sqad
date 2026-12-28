@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <meta name="apple-mobile-web-app-title" content="sqad" />
 <link rel="icon" href="data:,">
-<title>sqad · Autonomous AI Coding Team Orchestrator</title>
+<title>SQAD · Project workspace</title>
 <style>
   /* Exact Stitch PewDiePie Hyprland / Neovim "Dionysus" tactile retro-CRT design tokens (100% offline) */
   :root {
@@ -623,7 +623,7 @@
     display: flex; flex-direction: column; gap: 7px;
     padding: 9px 11px; border-radius: 8px; background: var(--card); border: 1px solid var(--outline);
   }
-  .wiz-ag-r1 { display: grid; grid-template-columns: 30px 1.2fr 88px 1fr auto; gap: 7px; align-items: center; }
+  .wiz-ag-r1 { display: grid; grid-template-columns: 30px 1.2fr 1fr auto; gap: 7px; align-items: center; }
   .wiz-ag-r2 { display: grid; grid-template-columns: 132px 1fr auto; gap: 7px; align-items: center; padding-left: 37px; }
   .wiz-ag-av {
     width: 30px; height: 30px; border-radius: 7px; display: flex; align-items: center; justify-content: center;
@@ -974,6 +974,181 @@
     #notesView footer{gap:4px}
     #btnImport{width:100%;justify-content:center}
   }
+
+  #tsBox,.ts-copy,.sq-stack,#stages {display:grid;gap:12px;min-width:0;line-height:1.45}
+  #tsBox {padding:16px;border-radius:12px;background:var(--card);border:1px solid var(--outline);font-size:14px}
+  #tsBox small,.sq-stack small {color:var(--muted);font-size:12px}
+  #tsBox .btn {width:fit-content;min-height:38px}
+  #tsDevice {min-width:0;flex:1}
+  .ts-grid {display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+  .ts-copy {flex:1;min-width:min(230px,100%);overflow-wrap:anywhere}
+  #tsPin {font:700 26px var(--mono);letter-spacing:.15em}
+  .paired :is([onclick="runStep()"],[onclick="togglePause()"],#tmBody .grid2>div:first-child,#tmBody select[onchange^="setTaskThinking"],#tmBody div:has(>#editAssignee)),
+  .view-only :is(.composer,[onclick="openNewTask()"],#tmBody .grid2) {display:none!important}
+  .sq-dialog {margin:auto;padding:18px;width:min(94vw,650px);max-height:91dvh;overflow:auto;border-radius:16px;border:1px solid var(--outline);color:var(--text);background:var(--surface);font-size:14px}
+  .sq-dialog::backdrop {background:#08090bbf}
+  .sq-dialog header,#workBar,.stage-head {display:flex;align-items:center;gap:8px}
+  .sq-dialog header {justify-content:space-between;margin-bottom:14px}
+  .sq-dialog .inp {width:100%;min-width:0;font-size:14px}
+  #stages section{padding:10px;border:1px solid var(--outline);border-radius:10px}
+  .stage-head {margin-bottom:7px;justify-content:space-between}
+  .stage-head select.inp {max-width:57%}
+  .sq-dialog textarea {min-height:66px;resize:vertical}
+  #patchView {width:min(1050px,95vw)}
+  #patchDiff {font:12px/1.55 var(--mono);max-height:54dvh;overflow:auto;background:var(--card);padding:12px}
+  #workBar {padding:6px 10px;flex-shrink:0;min-width:0}
+  #workBrief {flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;justify-content:start;display:block;text-align:left}
+  #workBar .btn {min-height:34px}
+  .sq-error {color:var(--red-fg);overflow-wrap:anywhere}
+  @media(max-width:1080px){
+    #workBar{padding:4px 10px;gap:6px}
+    #workBar .btn,.sq-dialog .btn {min-height:40px}
+    .sq-dialog{padding:12px}
+    .sq-dialog .inp {font-size:16px}
+  }
+  #assetBody .compare-grid {display:flex;gap:10px;height:100%;min-width:100%;padding:8px}
+  .compare-grid section {flex:1;min-width:315px;display:flex;flex-direction:column;gap:6px;overflow:auto}
+  .compare-grid iframe {flex:1;min-height:240px}
+  #markCanvas {display:block;max-width:100%;max-height:60dvh;margin:0 auto 12px;touch-action:none;cursor:crosshair}
+  #markView {width:min(94vw,1100px)}
+  #assetSizes {white-space:nowrap}
+  .brief-note {white-space:pre-line}
+  #teamView #chooseRoles{flex:none;width:auto;min-width:60px}
+  #teamView .stage-head select{padding-block:6px}
+  #teamView .stage-head{margin-bottom:4px}
+  #teamView #stages{gap:7px}
+  #teamView #stages section{padding:6px 9px}
+  #teamView #stages textarea{font-size:14px;min-height:52px;display:block}
+  #teamView #teamError:empty{display:none}
+  .approvalBox{background:var(--ochre-bg);border:1px solid var(--outline-ochre);color:var(--ochre-fg);padding:10px;margin:4px 10px;border-radius:10px;flex:none;font-size:13px;line-height:1.45;overflow-wrap:anywhere}
+  .approvalBox p{max-height:13vh;overflow:auto;white-space:pre-wrap;margin:6px 0}
+  .approvalBox .btn {min-height:36px}
+  .leadRow {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+  #teamView .leadRow select{width:auto;flex:1;min-width:170px}
+  #chatAssign {flex:none;min-height:30px}
+  #roleGrid{display:grid;grid-template-columns:1.2fr 1fr 1fr .8fr;align-items:center;overflow-wrap:anywhere;font-size:13px}
+  #roleGrid>*{padding:10px 2px;text-align:center;border-bottom:1px solid var(--outline)}
+  #roleGrid>:nth-child(4n+1){text-align:left;font-weight:600}
+  #roleGrid input {width:18px;height:18px;accent-color:var(--sage)}
+  #roleGrid label {cursor:pointer}
+  .paired .a-quick,.paired [onclick="saveBrief()"],.paired #ws-brain .grid2:has(#mfText),.paired #ws-brain div:has(>[onclick="addFact()"]){display:none}
+  .paired .m-ag-chip{pointer-events:none}
+  @media(max-width:520px){#roleGrid{font-size:11px}#teamView .sq-stack{gap:8px}}
+
+  /* Execution view */
+  #workBar, .run-tools {display:flex;align-items:center;gap:6px}
+  #workBar {padding:8px 12px;flex-wrap:wrap}
+  #workBrief {min-width:60px}
+  .run-tools{flex-wrap:wrap}
+  .run-tools .btn{white-space:nowrap}
+  #runStrip{display:flex;overflow:auto;flex:none;gap:7px;padding:0 12px 6px;scrollbar-width:thin}
+  #runStrip:empty{display:none}
+  .actor,.run-chip,.pipeline,.stage-mark{display:flex;align-items:center;gap:8px}
+  .actor{font-weight:600;min-width:0}
+  .run-chip{background:var(--card);border:1px solid var(--outline);color:var(--text);border-radius:10px;padding:6px 10px;cursor:pointer;white-space:nowrap;font:12px var(--font)}
+  .run-chip:hover,.branch-node:hover{background:var(--elevated);border-color:var(--slate)}
+  .initials {position:relative;display:inline-grid;flex:none;place-items:center;width:29px;height:29px;border-radius:50%;font:700 11px var(--mono);color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--surface));border:1px solid color-mix(in srgb,var(--accent) 55%,var(--outline))}
+  .running .initials:after{content:"";position:absolute;inset:-4px;border:2px solid transparent;border-top-color:var(--accent);border-right-color:var(--accent);border-radius:50%;animation:ring 1.6s linear infinite}
+  @keyframes ring {to{transform:rotate(360deg)}}
+  .running .run-time{color:var(--sage-fg)}
+  .run-time {font:11px var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .pipeline {margin:6px 0;flex-wrap:wrap;font-size:11px}
+  .pipeline span {display:inline-flex;gap:4px;align-items:center;color:var(--muted)}
+  .pipeline .completed {color:var(--sage-fg)}
+  .pipeline .working,.pipeline .waiting{color:var(--ochre-fg);font-weight:700}
+  .live-assignment {padding:9px;border-radius:9px;background:var(--surface);display:grid;gap:8px;border:1px solid var(--outline-sage);margin:3px 0}
+  .live-assignment .actor{font-size:12px;overflow-wrap:anywhere}
+  .live-assignment .run-time{margin-left:auto}
+  .live-assignment .signal{display:block;height:3px;border-radius:4px;overflow:hidden;background:var(--outline)}
+  .signal:after{content:"";display:block;height:100%;width:40%;border-radius:4px;background:linear-gradient(90deg,transparent,var(--sage),var(--sage-fg));animation:signal 1.8s ease-in-out infinite}
+  @keyframes signal{from{transform:translateX(-101%)}to{transform:translateX(255%)}}
+  .live-assignment small{font-size:12px;line-height:1.4;color:var(--sage-fg)}
+  .stage-mark{background:none;border:0;padding:3px 0;cursor:pointer;color:var(--muted);font:11.5px var(--font);text-align:left}
+  .stage-mark:hover{color:var(--text)}
+  .board-grid .col-head{font-size:12px;gap:5px;justify-content:flex-start;flex-wrap:wrap;padding:10px}
+  .board-grid .col-head:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--mark,var(--muted))}
+  .board-grid .col-head span:last-child{margin-left:auto}
+  .board-grid .col[data-drop=in_progress]{--mark:var(--slate)}
+  .board-grid .col[data-drop=review]{--mark:var(--ochre)}
+  .board-grid .col[data-drop=needs_owner]{--mark:var(--red)}
+  .board-grid .col[data-drop=done]{--mark:var(--sage)}
+  .board-grid .k-card{border-radius:12px;padding:10px}
+  .board-grid .k-card .k-title{font-size:13px;line-height:1.42;overflow-wrap:anywhere}
+  .k-card .actor{flex-wrap:wrap}
+  .k-card .actor b{max-width:100%;overflow-wrap:anywhere}
+  .k-card .k-top,.k-card .k-foot{flex-wrap:wrap;gap:4px;overflow-wrap:anywhere}
+  .k-card .k-note,.k-card .brief-note{max-height:80px;overflow:auto;overflow-wrap:anywhere}
+  #treeHeader {display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:10px 12px}
+  #treeHeader .selected{background:var(--sage-bg);color:var(--sage-fg);border-color:var(--outline-sage)}
+  #treeFilter{margin-left:auto;max-width:100%;font-size:12px}
+  #ws-graph:not(.links) :is(.graph-hud,.corkboard,.m-tree-legend),#ws-graph.links #treeScroll{display:none!important}
+  #treeScroll{position:relative;flex:1;overflow:auto;overscroll-behavior:contain;border:1px solid var(--outline);border-radius:14px;margin:0 12px 12px;background:radial-gradient(ellipse at 15% 50%,color-mix(in srgb,var(--slate) 8%,transparent),transparent 60%),radial-gradient(var(--outline) .85px,transparent 1px) 0 0/18px 18px,var(--canvas)}
+  #treeMap{position:relative;display:grid;grid-template-columns:minmax(130px,0.72fr) 2.6fr;column-gap:clamp(30px,4vw,76px);min-height:100%;align-items:center;padding:26px;isolation:isolate}
+  #treeLines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1;overflow:visible}
+  .twigs,.tree-children{display:grid;gap:12px;min-width:0}
+  .twigs{gap:32px}
+  .twig{display:grid;align-items:center;grid-template-columns:1fr 1.1fr;column-gap:clamp(30px,4vw,76px);min-width:0}
+  .branch-node {min-width:0;display:grid;gap:6px;background:var(--surface);border:1px solid var(--outline);border-radius:14px;box-shadow:0 4px 14px #0001;padding:13px;position:relative;text-align:left;color:var(--text);font:13px/1.4 var(--font);cursor:pointer;overflow-wrap:anywhere;transition:border-color .25s,background .25s}
+  .branch-node>strong{font-weight:650;font-size:14px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  .branch-node small{color:var(--muted);font:11px/1.5 var(--mono)}
+  .branch-node .actor{gap:12px}
+  .branch-node .actor>span:last-child{display:grid;min-width:0}
+  .tree-root {padding:15px;background:linear-gradient(135deg,var(--card),var(--surface));border:1px solid var(--outline-ochre)}
+  .tree-root b{font-size:17px;line-height:1.15;letter-spacing:-.025em}
+  .tree-task{border-left:3px solid var(--slate);padding:14px}
+  .tree-task small{display:flex;justify-content:space-between;gap:5px;flex-wrap:wrap}
+  .branch-node.running{background:linear-gradient(115deg,var(--sage-bg),var(--surface));border-color:var(--sage);box-shadow:0 0 0 3px color-mix(in srgb,var(--sage) 11%,transparent)}
+  .branch-node.waiting{border-color:var(--ochre);background:var(--ochre-bg)}
+  .branch-node.failed{border-color:var(--red)}
+  .branch-node.complete{border-color:var(--outline-sage)}
+  .branch-node.complete small{color:var(--sage-fg)}
+  .tree-line{fill:none;stroke:var(--outline-slate);stroke-width:1.65;stroke-linecap:round}
+  .tree-line.running{stroke:var(--sage);stroke-width:2.2}
+  .tree-line.waiting{stroke:var(--ochre);stroke-dasharray:5 5}
+  .tree-line.complete{stroke:var(--outline-sage)}
+  .tree-line.failed{stroke:var(--red)}
+  .tree-packet{fill:var(--sage-fg);filter:drop-shadow(0 0 4px var(--sage))}
+  .small-tree #treeMap{display:block;padding:16px}
+  .small-tree .tree-root{margin-bottom:20px}
+  .small-tree .twigs,.small-tree .tree-children{padding-left:22px;gap:16px}
+  .small-tree .twig{grid-template-columns:1fr;row-gap:12px}
+  .small-tree .tree-children{gap:8px}
+  .small-tree .branch-node{padding:10px;gap:4px}
+  .worklog{display:grid;gap:0}
+  .worklog .entry{font-size:13px;padding:10px 0;display:grid;gap:5px;border-top:1px solid var(--outline);overflow-wrap:anywhere}
+  .worklog .entry small{font:11px var(--mono);color:var(--muted)}
+  .worklog .entry pre{max-height:150px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.5 var(--mono)}
+  .worklog .entry b{color:var(--sage-fg)}
+  .worklog .entry[data-phase="blocked"] b,.worklog .entry[data-phase="failed"] b{color:var(--red-fg)}
+  .dailyTotals,.pref-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .dailyTotals section{padding:12px;border:1px solid var(--outline);background:var(--card);border-radius:12px;min-width:0}
+  .dailyTotals b{font:600 21px var(--mono);display:block}
+  .pref-grid label{display:grid;gap:5px;align-content:end;font-size:13px}
+  .pref-grid input,.pref-grid select{padding:8px}
+  .wide-set{grid-column:1/-1}
+  #settingsBody details {border-top:1px solid var(--outline);padding-top:10px}
+  #settingsBody summary{font-weight:600;cursor:pointer;margin-bottom:9px}
+  #workspaceTools .btn{min-height:35px}
+  #taskAdjustment{width:100%;margin:4px 0}
+  .approvalBox input{width:100%;margin-bottom:5px;padding:6px}
+  #meetingButton{flex:none}
+  #treeScroll .tree-empty{grid-column:1/-1}
+  @media(max-width:1080px){
+    #workBar {display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:5px;padding:6px 10px}
+    #workBar .btn{font-size:12px;padding:6px 10px}
+    #runStrip{padding:2px 10px 6px}
+    #runStrip .run-chip{padding:5px 9px}
+    #treeScroll{margin:0 7px 8px}
+    #treeHeader{padding:6px 9px}
+    #treeHeader .btn{min-height:36px}
+    #treeFilter{max-width:37%;height:36px}
+    .pref-grid{gap:8px}
+    .pref-grid label{font-size:12px}
+    .approvalBox .decide{flex-wrap:nowrap}
+    .approvalBox .btn{padding:4px 7px;font-size:11.5px}
+  }
+  @media(prefers-reduced-motion:reduce){.signal:after,.running .initials:after{animation:none}.tree-packet{display:none}}
+
 </style>
 </head>
 <body>
@@ -988,9 +1163,9 @@
 
     <nav class="wb-pill compact tactile-pane">
       <button class="ws-tab active" data-ws="board" onclick="switchWs('board')">1: <span data-i="wsBoard">Дошка</span></button>
-      <button class="ws-tab" data-ws="graph" onclick="switchWs('graph')">2: <span data-i="wsGraph">Детектив</span></button>
-      <button class="ws-tab" data-ws="brain" onclick="switchWs('brain')">3: <span data-i="wsBrain">Мозок & Пам’ять</span></button>
-      <button class="ws-tab" data-ws="code" onclick="switchWs('code')">4: <span data-i="wsCode">Код & Diff</span></button>
+      <button class="ws-tab" data-ws="graph" onclick="switchWs('graph')">2: <span data-i="wsGraph">Залежності</span></button>
+      <button class="ws-tab" data-ws="brain" onclick="switchWs('brain')">3: <span data-i="wsBrain">Контекст</span></button>
+      <button class="ws-tab" data-ws="code" onclick="switchWs('code')">4: <span data-i="wsCode">Файли й зміни</span></button>
     </nav>
 
     <div class="wb-pill tele tabular tactile-pane">
@@ -1009,7 +1184,7 @@
       <button class="btn sm primary tactile-btn" onclick="openNewTask()">+ <span data-i="newTask">Задача</span></button>
       <button id="ownerBadge" class="btn sm" onclick="openOnboarding(true)" title="Setup Wizard">👤 Owner</button>
       <button class="btn sm" onclick="openOnboarding(true)" title="Стартове налаштування">⚙</button>
-      <button id="btnPhoneConnect" class="btn sm" onclick="openPhoneModal()" title="Підключити телефон (Wi-Fi / Hamachi / VPN)">📱</button>
+      <button id="btnPhoneConnect" class="btn sm" onclick="openPhoneModal()" title="Tailscale · Phone">📱</button>
       <button class="btn sm mono" onclick="toggleLang()" id="btnLang">UK</button>
       <button class="btn sm" onclick="toggleTheme()" title="Theme">◐</button>
     </div>
@@ -1048,6 +1223,9 @@
     <section class="pane retro-pane pane-main">
       <!-- WS 1: KANBAN BOARD (LEFT PANE — FULL HEIGHT) -->
       <div id="ws-board" class="ws-view active">
+        <div id="workBar"><button class="btn sm" id="workBrief" onclick="showReport()"></button><button class="btn sm" onclick="editRoles()" id="rolesButton" hidden></button><button class="btn sm sage" id="planButton" onclick="planTeam()" hidden></button></div>
+        <div id="runStrip"></div>
+        <div class="approvalBox" id="boardApproval" hidden></div>
         <!-- Mobile Board Layout (code 3) -->
         <div class="m-board-only">
           <div id="mAgentStrip" class="m-agent-strip"></div>
@@ -1070,13 +1248,15 @@
           <div class="col" data-drop="queue" ondragover="allowDrop(event)" ondragleave="leaveDrop(event)" ondrop="dropTask(event,'queue')"><div class="col-head"><span data-i="colQueue">Черга</span><span class="tabular" id="cnt-queue">0</span></div><div class="col-body" id="col-queue"></div></div>
           <div class="col" data-drop="in_progress" ondragover="allowDrop(event)" ondragleave="leaveDrop(event)" ondrop="dropTask(event,'in_progress')"><div class="col-head"><span data-i="colProgress">У роботі</span><span class="tabular" id="cnt-in_progress">0</span></div><div class="col-body" id="col-in_progress"></div></div>
           <div class="col" data-drop="review" ondragover="allowDrop(event)" ondragleave="leaveDrop(event)" ondrop="dropTask(event,'review')"><div class="col-head"><span data-i="colReview">Рев’ю</span><span class="tabular" id="cnt-review">0</span></div><div class="col-body" id="col-review"></div></div>
-          <div class="col col-owner" data-drop="needs_owner" ondragover="allowDrop(event)" ondragleave="leaveDrop(event)" ondrop="dropTask(event,'needs_owner')"><div class="col-head"><span data-i="colOwner">Чекає власника</span><span class="tabular" id="cnt-needs_owner">0</span></div><div class="col-body" id="col-needs_owner"></div></div>
+          <div class="col col-owner" data-drop="needs_owner" ondragover="allowDrop(event)" ondragleave="leaveDrop(event)" ondrop="dropTask(event,'needs_owner')"><div class="col-head"><span data-i="colOwner">Потрібне рішення</span><span class="tabular" id="cnt-needs_owner">0</span></div><div class="col-body" id="col-needs_owner"></div></div>
           <div class="col" data-drop="done" ondragover="allowDrop(event)" ondragleave="leaveDrop(event)" ondrop="dropTask(event,'done')"><div class="col-head"><span data-i="colDone">Готово</span><span class="tabular" id="cnt-done">0</span></div><div class="col-body" id="col-done"></div></div>
         </div>
       </div>
 
       <!-- WS 2: STITCH DETECTIVE EVIDENCE CORKBOARD -->
       <div id="ws-graph" class="ws-view">
+        <div id="treeHeader"><button id="treeBtn" class="btn sm selected" onclick="toggleTree(false)"></button><button id="linkBtn" class="btn sm" onclick="toggleTree(true)"></button><select class="inp" id="treeFilter" aria-label="Task" onchange="renderTree()"></select></div>
+        <div id="treeScroll"><div id="treeMap"></div></div>
         <div class="graph-hud">
           <div class="legend">
             <span class="legend-item"><i class="sw" style="background:var(--red)"></i><span data-i="legDep">Dependency / Blocker</span></span>
@@ -1116,13 +1296,13 @@
         <div class="brain-grid">
           <div class="panel-box">
             <div style="display:flex;justify-content:space-between;align-items:center">
-              <h3 data-i="tier0Head">Tier 0 · Project Brief (.sqad/brief.md)</h3>
+              <h3 data-i="tier0Head">Project brief (.sqad/brief.md)</h3>
               <span id="briefBudgetLabel" style="font-family:var(--mono);font-size:11px;color:var(--sage)">0 / 450 tok</span>
             </div>
             <div class="bar-wrap"><div id="briefBar" class="bar-fill" style="width:20%"></div></div>
             <textarea id="briefInput" class="inp" rows="6"></textarea>
             <div style="display:flex;justify-content:flex-end">
-              <button class="btn sm primary" onclick="saveBrief()" data-i="saveBrief">Зберегти паспорт</button>
+              <button class="btn sm primary" onclick="saveBrief()" data-i="saveBrief">Зберегти опис</button>
             </div>
           </div>
 
@@ -1135,27 +1315,27 @@ agent-browser snapshot --session sqad_t0001</pre>
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
               <label style="font-size:11.5px;color:var(--muted);cursor:pointer">
                 <input type="checkbox" id="cfgBrowserDef" onchange="saveBrowserToggle()" />
-                <span data-i="injectBrowser">Вшивати в Prompt Capsule кожної задачі</span>
+                <span data-i="injectBrowser">Додавати інструкції браузера до завдань</span>
               </label>
               <button class="btn sm sq mono" onclick="copyText('npm install -g agent-browser && agent-browser install')">Copy</button>
             </div>
           </div>
 
           <div class="panel-box">
-            <h3>📜 Prompts (Humor Mechanics + Persona Duel)</h3>
+            <h3>📜 Prompts</h3>
             <div style="display:flex;gap:4px;flex-wrap:wrap" id="promptTabs">
               <button class="f-btn active" onclick="showPromptTab('core',this)">Core</button>
               <button class="f-btn" onclick="showPromptTab('builder',this)">Builder</button>
               <button class="f-btn" onclick="showPromptTab('critic',this)">Critic</button>
               <button class="f-btn" onclick="showPromptTab('auditor',this)">Auditor</button>
-              <button class="f-btn" onclick="showPromptTab('humor_mechanics',this)">Humor Mechanics</button>
-              <button class="f-btn" onclick="showPromptTab('persona_duel',this)">Persona Duel</button>
+              <button class="f-btn" onclick="showPromptTab('humor_mechanics',this)" data-i="toneGuide">Tone</button>
+              <button class="f-btn" onclick="showPromptTab('persona_duel',this)" data-i="toneCompare">Style comparison</button>
             </div>
             <pre class="prompt-pre" id="promptViewer"></pre>
           </div>
 
           <div class="panel-box">
-            <h3>⚖️ Humor Arena (SaveTheRbtz/humor · Elo)</h3>
+            <h3 data-i="toneScore">Style preferences</h3>
             <div id="arenaEloList" style="display:flex;flex-direction:column;gap:5px"></div>
             <div style="border-top:1px solid var(--outline);padding-top:8px">
               <div id="arenaMatchup" style="font-family:var(--mono);font-size:11px;color:var(--ochre);margin-bottom:6px">A vs B</div>
@@ -1169,7 +1349,7 @@ agent-browser snapshot --session sqad_t0001</pre>
           </div>
 
           <div class="panel-box" style="grid-column:1/-1">
-            <h3>🧠 Tier 2 · Distilled Memory Facts (<span id="factsCount">0</span>)</h3>
+            <h3><span data-i="factsHead">Нотатки проєкту</span> (<span id="factsCount">0</span>)</h3>
             <div class="grid2">
               <input id="mfText" class="inp" placeholder="1-line memory fact for future tasks…" />
               <input id="mfTags" class="inp" placeholder="Tags or files: auth, server.rs" />
@@ -1216,7 +1396,7 @@ agent-browser snapshot --session sqad_t0001</pre>
     <aside class="pane retro-pane pane-chat">
       <div class="roster-dock">
         <div class="roster-dock-head">
-          <span data-i="modelsHead">Команда моделей</span>
+          <span data-i="modelsHead">Агенти</span>
           <button class="btn sm" onclick="byId('agentsBar').classList.toggle('show-all');syncRoster()" id="toggleRoster"></button>
           <span id="modelsLiveBadge" style="font-family:var(--mono);font-size:10.5px;color:var(--ochre)">live</span>
         </div>
@@ -1237,12 +1417,13 @@ agent-browser snapshot --session sqad_t0001</pre>
         <button class="f-btn" data-f="alert" onclick="setFilter('alert')" data-i="fAlert">Alerts</button>
       </div>
       <div id="chatFeed" class="chat-feed"></div>
+      <div class="approvalBox" id="chatApproval" hidden></div>
       <div class="composer">
         <button class="m-chip" style="align-self:flex-start" id="chatNotes" hidden onclick="openNotes()"></button>
         <div id="chatStatus" role="status" aria-live="polite" style="font:12px/1.4 var(--mono);color:var(--sage-fg);overflow-wrap:anywhere"></div>
-        <div class="m-chips" id="chatTargets"></div>
+        <div style="display:flex;align-items:center;gap:5px"><button class="btn sm sage" hidden id="meetingButton" onclick="openMeeting()"></button><button class="btn sm" hidden id="chatAssign" onclick="assignFromChat()"></button><div class="m-chips" style="min-width:0;flex:1" id="chatTargets"></div></div>
         <input type="file" hidden id="photoFile" accept="image/png,image/jpeg,image/webp">
-        <div id="photoDraft" hidden><img id="photoSample" alt="Preview" onclick="showAsset(this.src)"><span id="photoRoute"></span><button class="btn sm" onclick="clearImage()" aria-label="Remove">✕</button></div>
+        <div id="photoDraft" hidden><img id="photoSample" alt="Preview" onclick="showAsset(this.src)"><span id="photoRoute"></span><button class="btn sm" onclick="clearImage()" aria-label="Remove">✕</button><button class="btn sm" onclick="markShot()" aria-label="Mark up">✎</button></div>
         <div class="c-row">
           <button id="btnChatAllMode" type="button" class="m-icon-btn" style="width:auto;padding:0 8px;font-family:var(--mono);font-size:10.5px" onclick="toggleChatAllMode()" title="Хто відповідає на звичайні повідомлення без @">👥 Всі</button>
           <button type="button" id="addPhoto" class="m-icon-btn" aria-label="Screenshot" onclick="byId('photoFile').click()">＋</button>
@@ -1277,7 +1458,7 @@ agent-browser snapshot --session sqad_t0001</pre>
   <!-- 3. STITCH BOTTOM NEOVIM LUALINE -->
   <footer class="lualine tabular tactile-pane">
     <span id="llMode" class="ll-badge">NORMAL</span>
-    <span style="color:var(--text)">sqad v0.9.1</span>
+    <span style="color:var(--text)">sqad v1.0.0-beta.1</span>
     <span class="ll-desktop-only" style="color:var(--outline)">|</span>
     <span id="llBranch" class="ll-desktop-only">git: -</span>
     <span style="color:var(--outline)">|</span>
@@ -1287,7 +1468,7 @@ agent-browser snapshot --session sqad_t0001</pre>
     <span style="color:var(--outline)">|</span>
     <span id="llThink" style="color:var(--slate);cursor:pointer" onclick="cycleGlobalThinking()" title="Click to cycle default thinking level">🧠 Think: AUTO</span>
     <div style="flex:1"></div>
-    <span class="ll-desktop-only phosphor-ochre" style="color:var(--ochre)">3-Tier Token Cache: ON</span>
+    <span class="ll-desktop-only phosphor-ochre" style="color:var(--ochre)"></span>
     <span class="ll-desktop-only" style="color:var(--outline)">|</span>
     <span class="ll-desktop-only">UTF-8</span>
     <span class="ll-desktop-only" style="color:var(--outline)">|</span>
@@ -1362,7 +1543,7 @@ agent-browser snapshot --session sqad_t0001</pre>
       <!-- STEP 2: Squad Roster & Personalities -->
       <div id="wizPane2" class="wiz-pane">
         <div style="display:flex;justify-content:space-between;align-items:center">
-          <div style="font-size:12px;color:var(--muted)" data-i="wizSquadDesc">Налаштуй імена, стать (для живих статусів), ролі та CLI-команди агентів.</div>
+          <div style="font-size:12px;color:var(--muted)" data-i="wizSquadDesc">Вкажи імена, спеціалізації та команди запуску. Розподіл роботи доступний на дошці в розділі «Ролі».</div>
           <button type="button" class="btn sm sq ochre" onclick="addWizAgent()">+ <span data-i="wizAddAgent">Додати агента</span></button>
         </div>
         <div id="wizAgentsList" style="display:flex;flex-direction:column;gap:8px"></div>
@@ -1381,7 +1562,7 @@ agent-browser snapshot --session sqad_t0001</pre>
 
         <div class="grid2">
           <div>
-            <div style="font-size:11.5px;color:var(--muted);margin-bottom:6px" data-i="wizTokBudget">Ліміт токенів на капсулу (3-Tier Cache)</div>
+            <div style="font-size:11.5px;color:var(--muted);margin-bottom:6px" data-i="wizTokBudget">Ліміт токенів на запит</div>
             <div class="chip-row" id="wizBudgetChips">
               <button type="button" class="sel-chip" data-val="3000" onclick="pickBudget(3000)">3 000 tok · Ultra-lean</button>
               <button type="button" class="sel-chip active" data-val="4500" onclick="pickBudget(4500)">4 500 tok · Optimal</button>
@@ -1389,7 +1570,7 @@ agent-browser snapshot --session sqad_t0001</pre>
             </div>
           </div>
           <div>
-            <div style="font-size:11.5px;color:var(--muted);margin-bottom:6px" data-i="wizRoundsLbl">Запобіжник рев’ю (раундів до ескалації)</div>
+            <div style="font-size:11.5px;color:var(--muted);margin-bottom:6px" data-i="wizRoundsLbl">Кількість рев’ю до рішення власника</div>
             <div class="chip-row" id="wizRoundChips">
               <button type="button" class="sel-chip" data-val="1" onclick="pickRounds(1)">1 раунд</button>
               <button type="button" class="sel-chip active" data-val="2" onclick="pickRounds(2)">2 раунди (рек.)</button>
@@ -1410,7 +1591,7 @@ agent-browser snapshot --session sqad_t0001</pre>
         </div>
 
         <label class="fld">
-          <span data-i="obBanter">Тон спілкування в чаті (Humor Mechanics + Persona Duel)</span>
+          <span data-i="obBanter">Тон спілкування в чаті</span>
           <select id="obBanter" class="inp">
             <option value="spicy">Spicy irony &amp; sharp banter (chat only, zero AI-slop)</option>
             <option value="dry">Dry engineering irony (no profanity)</option>
@@ -1427,16 +1608,16 @@ agent-browser snapshot --session sqad_t0001</pre>
       <!-- STEP 4: Project Brief & Starter Board -->
       <div id="wizPane4" class="wiz-pane">
         <label class="fld">
-          <span data-i="wizBriefLbl">Паспорт проєкту (Tier 0 · .sqad/brief.md · ≤ 450 токенів)</span>
+          <span data-i="wizBriefLbl">Опис проєкту · до 450 токенів</span>
           <textarea id="obBrief" class="inp" rows="5"></textarea>
         </label>
 
         <div>
-          <div style="font-size:11.5px;color:var(--muted);margin-bottom:6px" data-i="wizStartMode">З чого почати дошку?</div>
+          <div style="font-size:11.5px;color:var(--muted);margin-bottom:6px" data-i="wizStartMode">Що показати на дошці?</div>
           <div class="wiz-choice-grid" id="wizStarterGrid">
             <button type="button" class="wiz-choice active" data-mode="demo" onclick="pickStarter('demo')">
-              <b data-i="stDemoTitle">✨ Живий демо-сценарій</b>
-              <small data-i="stDemoSub">2 зв’язані задачі + Lead/Subagent + граф із нитками</small>
+              <b data-i="stDemoTitle">Приклад проєкту</b>
+              <small data-i="stDemoSub">2 зв’язані задачі + план і залежності</small>
             </button>
             <button type="button" class="wiz-choice" id="wizStarterHandoff" data-mode="handoff" onclick="pickStarter('handoff')">
               <b data-i="stHandoffTitle">📥 Імпорт із handoff/</b>
@@ -1535,7 +1716,7 @@ agent-browser snapshot --session sqad_t0001</pre>
       <div style="display:flex;align-items:center;gap:9px">
         <span class="brand-sq tactile-btn">📱</span>
         <div>
-          <h2>Підключити телефон (Wi-Fi · Hamachi · VPN)</h2>
+          <h2>Tailscale · SQAD</h2>
           <div id="pmStatusSub" style="font-family:var(--mono);font-size:10.5px;color:var(--muted)"></div>
         </div>
       </div>
@@ -1545,15 +1726,8 @@ agent-browser snapshot --session sqad_t0001</pre>
       </div>
     </div>
     <div class="m-body">
-      <div id="pmLanWarn" class="k-note" style="display:none;padding:9px 11px;border-radius:8px;background:var(--ochre-bg);border:1px solid var(--outline-ochre);color:var(--ochre-fg)">
-        <div><b>Зараз сервер слухає тільки цей ПК (127.0.0.1).</b></div>
-          <div>Щоб підключити телефон, зупиніть цей локальний сервер, виконайте команду нижче в PowerShell з папки sqad у довіреній мережі і задайте PIN із 6–12 цифр.</div>
-        <div style="display:flex;gap:6px;margin-top:7px">
-          <input id="pmLanCmd" class="inp" style="flex:1;font-family:var(--mono);font-size:11px" readonly />
-          <button class="btn sm sq ochre" onclick="copyText(document.getElementById('pmLanCmd').value)">Copy</button>
-        </div>
-      </div>
-
+      <div id="tsProject" style="font:12px/1.5 var(--mono);overflow-wrap:anywhere"></div>
+      <section id="tsBox"></section>
       <div id="pmLanPanel" style="display:grid;grid-template-columns:200px 1fr;gap:14px;align-items:start">
         <div style="display:flex;flex-direction:column;align-items:center;gap:7px;padding:10px;background:var(--card);border:1px solid var(--outline);border-radius:10px">
           <div id="pmQrBox" style="width:176px;height:176px;border-radius:8px;overflow:hidden;background:#f5f0e8;display:flex;align-items:center;justify-content:center;color:#111;font-family:var(--mono);font-size:11px">QR</div>
@@ -1589,6 +1763,52 @@ agent-browser snapshot --session sqad_t0001</pre>
 
 <div id="toast" class="toast"></div>
 
+<dialog id="workspaceTools" class="sq-dialog" aria-labelledby="reportTitle">
+  <header><h3 id="reportTitle"></h3><button aria-label="Close" class="btn sm" onclick="this.closest('dialog').close()">✕</button></header>
+  <div id="activityBody" class="sq-stack"></div>
+  <form id="settingsBody" hidden class="sq-stack" onsubmit="saveRunSettings(event)"></form>
+</dialog>
+<dialog id="meetingView" class="sq-dialog" aria-labelledby="meetingTitle">
+  <header><h3 id="meetingTitle"></h3><button aria-label="Close" class="btn sm" onclick="this.closest('dialog').close()">✕</button></header>
+  <form class="sq-stack" onsubmit="startMeeting(event)">
+    <textarea id="meetingTopic" class="inp" required maxlength="3000"></textarea>
+    <label id="chairLabel" for="meetingChair"></label><select class="inp" id="meetingChair"></select>
+    <small id="meetingHint"></small><div class="sq-error" id="meetingError"></div>
+    <button id="meetingStart" class="btn primary"></button>
+  </form>
+</dialog>
+<dialog class="sq-dialog" id="rolesView" aria-labelledby="rolesTitle">
+  <header><h3 id="rolesTitle"></h3><button class="btn" aria-label="Close" onclick="this.closest('dialog').close()">✕</button></header>
+  <form class="sq-stack" onsubmit="saveRoles(event)">
+    <small id="roleHelp"></small>
+    <div id="roleGrid"></div>
+    <label for="handoff" id="handoffLabel"></label>
+    <select id="handoff" class="inp"><option>150</option><option>300</option><option>600</option></select>
+    <div id="roleError" class="sq-error" role="alert"></div><button class="btn primary" id="roleSave"></button>
+  </form>
+</dialog>
+<dialog class="sq-dialog" id="teamView" aria-labelledby="teamTitle">
+  <header><h3 id="teamTitle"></h3><button class="btn" aria-label="Close" onclick="this.closest('dialog').close()">✕</button></header>
+  <form class="sq-stack" onsubmit="startTeam(event)">
+    <div class="leadRow"><label for="coordinator" id="leadLabel"></label><select class="inp" id="coordinator" onchange="byId('askEach').checked=!!this.value;byId('stages').replaceChildren();teamSteps(true)"></select></div>
+    <textarea id="goal" class="inp" rows="3" required maxlength="4000"></textarea>
+    <label><input id="teamWrite" type="checkbox" onchange="teamSteps(true)"> <span id="scopeLabel"></span></label>
+    <div class="decide"><select class="inp" style="flex:1" aria-label="Workflow" id="stageCount" onchange="teamSteps()"></select><button class="btn sm" type="button" id="chooseRoles" onclick="editRoles()"></button></div>
+    <div id="stages"></div>
+    <label id="askRow"><input type="checkbox" id="askEach" onchange="if(byId('coordinator').value)delegationSummary()"> <span id="askLabel"></span></label>
+    <small id="teamCost"></small><div role="alert" class="sq-error" id="teamError"></div>
+    <button id="approveTeam" class="btn primary" type="submit"></button>
+  </form>
+</dialog>
+<dialog class="sq-dialog" id="patchView" aria-labelledby="patchTitle">
+  <header><h3 id="patchTitle"></h3><button class="btn" aria-label="Close" onclick="this.closest('dialog').close()">✕</button></header>
+  <div class="sq-stack"><small id="patchScope"></small><pre id="patchDiff" tabindex="0"></pre>
+    <div role="alert" id="patchError" class="sq-error"></div><button class="btn primary" id="applyPatch"></button></div>
+</dialog>
+<dialog class="sq-dialog" id="usageView" aria-labelledby="usageTitle">
+  <header><h3 id="usageTitle"></h3><button class="btn" aria-label="Close" onclick="this.closest('dialog').close()">✕</button></header>
+  <div id="usageBody" class="sq-stack"></div>
+</dialog>
 <dialog id="notesView" aria-labelledby="notesTitle">
   <header><h3 id="notesTitle"></h3><button class="btn sm" id="refreshNotes" onclick="openNotes(true)"></button><button class="btn" aria-label="Close" onclick="byId('notesView').close()">✕</button></header>
   <div id="notesPath"></div>
@@ -1606,10 +1826,18 @@ agent-browser snapshot --session sqad_t0001</pre>
   <header><select class="inp" id="filePicker" aria-label="Files"></select><button class="btn sage" id="filePreview" hidden></button></header>
   <pre id="fileContent"></pre>
 </dialog>
+<dialog class="sq-dialog" id="markView" aria-labelledby="markTitle">
+  <header><h3 id="markTitle"></h3><button class="btn" aria-label="Close" onclick="this.closest('dialog').close()">✕</button></header>
+  <canvas id="markCanvas"></canvas>
+  <footer class="decide"><button class="btn" id="markReset"></button><button class="btn primary" id="markUse"></button></footer>
+</dialog>
 <dialog id="assetView" aria-labelledby="assetLabel">
   <header><strong id="assetLabel"></strong>
-    <span id="assetSizes"><button class="btn sm" onclick="byId('assetBody').firstChild.style.width='390px'">390 px</button>
-    <button class="btn sm" onclick="byId('assetBody').firstChild.style.width='100%'">100%</button></span>
+    <span id="assetSizes"><button class="btn sm" onclick="drawPreview('390px')">390 px</button>
+    <button class="btn sm" onclick="drawPreview('768px')">768 px</button>
+    <button class="btn sm" onclick="drawPreview()">100%</button></span>
+    <div class="decide" id="assetTools"><select class="inp" id="designPicker" onchange="loadDesign(+this.value)" aria-label="Design"></select>
+    <button class="btn sm" id="compare" onclick="compareDesigns()"></button><button class="btn sm sage" id="useDesign" onclick="pickDesign()"></button></div>
     <button class="btn" aria-label="Close" onclick="byId('assetView').close()">✕</button>
   </header>
   <div id="assetBody"></div>
@@ -1617,28 +1845,28 @@ agent-browser snapshot --session sqad_t0001</pre>
 <script>
 const I18N = {
   uk: {
-    tabChat:'Чат', tabTree:'Граф',tabBrain:'Пам’ять',tabCode:'Код',active:'Активні',blocked:'Очікує',openChat:'До чату',
-    wsBoard: 'Дошка', wsGraph: 'Детектив', wsBrain: 'Мозок & Пам’ять', wsCode: 'Код & Diff',
+    toneGuide:'Тон відповідей',toneCompare:'Порівняння стилів',toneScore:'Оцінки відповідей', factsHead:'Нотатки проєкту', tabChat:'Чат', tabTree:'Дерево',tabBrain:'Контекст',tabCode:'Код',active:'Активні',blocked:'Очікує',openChat:'До чату',
+    wsBoard: 'Дошка', wsGraph: 'Дерево задач', wsBrain: 'Контекст', wsCode: 'Файли й зміни',
     stepBtn: 'Крок', pauseAll: 'Пауза', resumeAll: 'Старт', newTask: 'Задача',
     ownerFocus: 'Тільки рішення власника', dndHint: 'Drag & drop · Клавіші',
-    colQueue: 'Черга', colProgress: 'У роботі', colReview: 'Рев’ю', colOwner: 'Чекає власника', colDone: 'Готово',
+    colQueue: 'Черга', colProgress: 'У роботі', colReview: 'Рев’ю', colOwner: 'Потрібне рішення', colDone: 'Готово',
     legDep: 'Залежність / Блокер', legPlan: 'Задача → План', legSub: 'План → Підплан', legFile: 'Спільні файли / Пам’ять',
     showPlans: 'Плани', showSubs: 'Підплани', showMem: 'Пам’ять', showSubsAg: 'Субагенти',
-    tier0Head: 'Рівень 0 · Паспорт проєкту (.sqad/brief.md)', saveBrief: 'Зберегти паспорт',
-    injectBrowser: 'Вшивати в Prompt Capsule кожної задачі',
-    chatTitle: 'Чат команди', modelsHead: 'Команда моделей', fAll: 'Усі', fOwner: 'Власник', fDec: 'Рішення', fAlert: 'Стоп-крани',
+    tier0Head: 'Опис проєкту (.sqad/brief.md)', saveBrief: 'Зберегти опис',
+    injectBrowser: 'Додавати інструкції браузера до завдань',
+    chatTitle: 'Чат команди', modelsHead: 'Агенти', fAll: 'Усі', fOwner: 'Власник', fDec: 'Рішення', fAlert: 'Попередження',
     obTitle: 'Як команді до тебе звертатися?', obAskName: 'Як команді до тебе звертатися?',
-    obBanter: 'Тон спілкування в чаті (Humor Mechanics + Persona Duel)', obStart: 'Запустити sqad →',
+    obBanter: 'Тон спілкування в чаті', obStart: 'Запустити sqad →',
     wizTitle: 'Стартове налаштування sqad', ws1: 'Профіль', ws2: 'Команда', ws3: 'Середовище', ws4: 'Старт',
     wizProjName: 'Назва проєкту', wizLangLbl: 'Мова інтерфейсу', wizThemeLbl: 'Оформлення',
-    wizSquadDesc: 'Налаштуй імена, стать (для живих статусів), ролі та CLI-команди агентів.',
+    wizSquadDesc: 'Вкажи імена, спеціалізації та команди запуску. Розподіл роботи доступний на дошці в розділі «Ролі».',
     wizAddAgent: 'Додати агента', wizEnvHead: 'Автоперевірка встановлених CLI в PATH', wizRescan: 'Пересканувати',
-    wizTokBudget: 'Ліміт токенів на капсулу (3-Tier Cache)', wizRoundsLbl: 'Запобіжник рев’ю (раундів до ескалації)',
+    wizTokBudget: 'Ліміт токенів на запит', wizRoundsLbl: 'Кількість рев’ю до рішення власника',
     wizThinkLbl: 'Рівень мислення за замовчуванням (Thinking Effort)', fThinking: 'Рівень мислення',
     wizBrowserChk: 'Вшивати vercel-labs/agent-browser (@e1/@e2) за замовчуванням',
-    wizBriefLbl: 'Паспорт проєкту (Tier 0 · .sqad/brief.md · ≤ 450 токенів)',
-    wizStartMode: 'З чого почати дошку?',
-    stDemoTitle: '✨ Живий демо-сценарій', stDemoSub: '2 зв’язані задачі + Lead/Subagent + граф із нитками',
+    wizBriefLbl: 'Опис проєкту · до 450 токенів',
+    wizStartMode: 'Що показати на дошці?',
+    stDemoTitle: 'Приклад проєкту', stDemoSub: '2 зв’язані задачі + план і залежності',
     stHandoffTitle: '📥 Імпорт із handoff/', stHandoffSub: 'Read-only імпорт задач із папки handoff/tasks',
     stCleanTitle: '🧹 Чиста дошка', stCleanSub: 'Порожній старт — створиш задачі вручну',
     wizBack: '← Назад', wizNext: 'Далі →',
@@ -1648,28 +1876,28 @@ const I18N = {
     cancel: 'Закрити', create: 'Створити', approve: 'Погодити', requeue: 'У чергу', empty: 'Порожньо'
   },
   en: {
-    tabChat:'Chat',tabTree:'Tree',tabBrain:'Brain',tabCode:'Code',active:'Active',blocked:'Blocked by',openChat:'Open in Chat',
-    wsBoard: 'Board', wsGraph: 'Detective Graph', wsBrain: 'Brain & Memory', wsCode: 'Code & Diff',
+    toneGuide:'Tone',toneCompare:'Style comparison',toneScore:'Reply ratings', factsHead:'Project notes',tabChat:'Chat',tabTree:'Tree',tabBrain:'Context',tabCode:'Code',active:'Active',blocked:'Blocked by',openChat:'Open in Chat',
+    wsBoard: 'Board', wsGraph: 'Task tree', wsBrain: 'Context', wsCode: 'Files & changes',
     stepBtn: 'Step', pauseAll: 'Pause', resumeAll: 'Resume', newTask: 'Task',
     ownerFocus: 'Owner decisions only', dndHint: 'Drag & drop · Keys',
     colQueue: 'Queue', colProgress: 'In Progress', colReview: 'Review', colOwner: 'Needs Owner', colDone: 'Done',
     legDep: 'Dependency / Blocker', legPlan: 'Task → Plan', legSub: 'Plan → Sub-plan', legFile: 'Shared Files / Memory',
     showPlans: 'Plans', showSubs: 'Sub-plans', showMem: 'Memory', showSubsAg: 'Subagents',
-    tier0Head: 'Tier 0 · Project Brief (.sqad/brief.md)', saveBrief: 'Save Brief',
-    injectBrowser: 'Inject into every Task Prompt Capsule',
-    chatTitle: 'Team Chat', modelsHead: 'AI Squad', fAll: 'All', fOwner: 'Owner', fDec: 'Decisions', fAlert: 'Alerts',
+    tier0Head: 'Project brief (.sqad/brief.md)', saveBrief: 'Save Brief',
+    injectBrowser: 'Add browser instructions to task prompts',
+    chatTitle: 'Team Chat', modelsHead: 'Agents', fAll: 'All', fOwner: 'Owner', fDec: 'Decisions', fAlert: 'Alerts',
     obTitle: 'How should the team address you?', obAskName: 'How should the team address you?',
-    obBanter: 'Chat tone (Humor Mechanics + Persona Duel)', obStart: 'Launch sqad →',
+    obBanter: 'Chat tone', obStart: 'Launch sqad →',
     wizTitle: 'sqad First-Run Setup', ws1: 'Profile', ws2: 'Squad', ws3: 'Environment', ws4: 'Launch',
     wizProjName: 'Project name', wizLangLbl: 'Interface language', wizThemeLbl: 'Theme',
-    wizSquadDesc: 'Customize agent names, gender (for live statuses), roles, and CLI commands.',
+    wizSquadDesc: 'Choose names, specialties and CLI commands. Set stage assignments under Roles on the board.',
     wizAddAgent: 'Add agent', wizEnvHead: 'Auto-detected CLIs in PATH', wizRescan: 'Rescan',
-    wizTokBudget: 'Token budget per capsule (3-Tier Cache)', wizRoundsLbl: 'Review circuit breaker (rounds)',
+    wizTokBudget: 'Token limit per prompt', wizRoundsLbl: 'Reviews before owner decision',
     wizThinkLbl: 'Default thinking level (Thinking Effort)', fThinking: 'Thinking level',
     wizBrowserChk: 'Inject vercel-labs/agent-browser (@e1/@e2) by default',
     wizBriefLbl: 'Project Brief (Tier 0 · .sqad/brief.md · ≤ 450 tokens)',
     wizStartMode: 'How do you want to start the board?',
-    stDemoTitle: '✨ Live Demo Scenario', stDemoSub: '2 linked tasks + Lead/Subagent + Detective Graph yarn',
+    stDemoTitle: 'Sample project', stDemoSub: '2 linked tasks + Lead/Subagent + dependencies',
     stHandoffTitle: '📥 Import from handoff/', stHandoffSub: 'Read-only import from handoff/tasks',
     stCleanTitle: '🧹 Clean Board', stCleanSub: 'Empty start — create tasks manually',
     wizBack: '← Back', wizNext: 'Next →',
@@ -1695,7 +1923,7 @@ let MOBILE_TAB = 'board';
 let MOBILE_BOARD_FILTER = 'active';
 let MOBILE_CHAT_SENDER = 'all';
 let CHAT_FILTER = 'all';
-let CHAT_ALL_MODE = localStorage.getItem('sqad_chat_all') !== '0';
+let CHAT_ALL_MODE = localStorage.getItem('sqad_chat_all') === '1';
 function syncChatAllBtn() {
   const b = document.getElementById('btnChatAllMode');
   if (!b) return;
@@ -1755,16 +1983,13 @@ function fmtRemMin(untilUnix, nowUnix) {
   if (s < 90) return s + 's';
   return Math.ceil(s / 60) + 'm';
 }
-function genderPronoun(g) {
-  if (LANG === 'uk') return g === 'female' ? 'вона' : g === 'male' ? 'він' : 'нейтр.';
-  return g === 'female' ? 'she/her' : g === 'male' ? 'he/him' : 'they';
-}
-function cuteStatusLabel(a, pausedAll, nowUnix) {
+
+function agentStatus(a, pausedAll, nowUnix) {
   if(STATE?.chat_pending?.includes(a.id))return {cls:'sp-working',icon:'✎',text:LANG==='uk'?'Пише відповідь…':'Replying…'};
-  if(LOCAL && !STATE?.network?.lan_enabled && STATE?.chat_agents && !STATE.chat_agents.includes(a.id) && a.status==='idle')
+  if(canDrive(STATE) && STATE?.chat_agents && !STATE.chat_agents.includes(a.id) && a.status==='idle')
     return {cls:'sp-paused',icon:'○',text:LANG==='uk'?'CLI недоступний':'CLI unavailable'};
   if (pausedAll) return { cls: 'sp-paused', icon: '⏸', text: LANG === 'uk' ? 'На паузі' : 'Paused' };
-  const fem = a.gender === 'female';
+
   const activeSubs = (a.subagents || []).filter(x => x.status === 'working').length;
   if (a.status === 'orchestrating' || activeSubs > 0) {
     const el = a.started_at ? ` · ${fmtElapsed(a.started_at, nowUnix)}` : '';
@@ -1780,7 +2005,7 @@ function cuteStatusLabel(a, pausedAll, nowUnix) {
     const tid = a.current_task ? `#${String(a.current_task).padStart(4,'0')}` : '';
     return {
       cls: 'sp-working', icon: '⚡',
-      text: LANG === 'uk' ? `Кодить ${tid}${el}` : `Coding ${tid}${el}`
+      text: LANG === 'uk' ? `У роботі ${tid}${el}` : `Working ${tid}${el}`
     };
   }
   if (a.status === 'reviewing') {
@@ -1803,13 +2028,13 @@ function cuteStatusLabel(a, pausedAll, nowUnix) {
     return {
       cls: 'sp-rest', icon: '🌙',
       text: LANG === 'uk'
-        ? `${fem ? 'Лягла спатки' : 'Ліг спатки'} · ${rem}`
-        : `Sleeping · ${rem}`
+        ? `Пауза · ${rem}`
+        : `Paused · ${rem}`
     };
   }
   return {
-    cls: 'sp-idle', icon: '✨',
-    text: LANG === 'uk' ? (fem ? 'Вільна' : 'Вільний') : 'Ready'
+    cls: 'sp-idle', icon: '●',
+    text: LANG === 'uk' ? 'Доступний' : 'Ready'
   };
 }
 
@@ -1856,7 +2081,96 @@ async function api(path, body) {
 
 let PM_SELECTED_URL = '';
 
+
+const paired=s=>!LOCAL&&!!s?.phone?.connected;
+const canDrive=s=>!!s&&!s.network?.lan_enabled&&(LOCAL||(paired(s)&&s.phone.control));
+let phoneChat=false, pairCode='', discovery=0, pairKey='';
+function hoursLeft(p){
+  const d=Math.max(0,p.until-Math.floor(Date.now()/1000));
+  return d>=3600?Math.floor(d/3600)+'h '+Math.floor(d/60%60)+'m':Math.floor(d/60)+':'+String(d%60).padStart(2,'0');
+}
+function pairClock(p){
+  if(!p||!byId('tsTime'))return;
+  byId('tsTime').textContent=hoursLeft(p);
+}
+function paintLink(p){
+  const box=byId('tsBox');
+  if(p.connected)pairCode='';
+  pairClock(p);
+  const key=[LANG,p.connected,p.until,p.url,pairCode].join('/');
+  if(key===pairKey)return;
+  pairKey=key;
+  box.innerHTML='<div class="ts-grid">'+(p.connected?'':'<img width="170" height="170" alt="QR" src="/api/qr?text='+encodeURIComponent(p.url)+'">')+
+   '<div class="ts-copy"><b>'+esc(p.name)+' · '+(p.control?say('Керування агентами','Agent control'):say('Перегляд','View only'))+'</b>'+
+   (p.connected?'<p>✓ '+say('Телефон підключено. Збережи адресу в закладках телефона.','Phone paired. Bookmark the link on your phone.')+'</p>':
+    '<p>'+say('Скануй у браузері телефона з увімкненим Tailscale. Введи одноразовий PIN.','With Tailscale connected, scan with your phone and enter this single-use PIN.')+'</p><strong id="tsPin">'+esc(pairCode||say('Перепідключи для нового PIN','Reconnect for a new PIN'))+'</strong>')+
+    '<button class="btn sm" id="tsURL">'+esc(p.url)+' ⧉</button>'+
+    '<p>'+say('Залишилось','Time left')+' <span id="tsTime">'+hoursLeft(p)+'</span></p></div></div>'+
+    (p.awake?'<b>'+say('Автоматичний сон ПК призупинено','Idle sleep paused for this session')+'</b>':'')+
+    '<p>'+say('Залиш SQAD і Tailscale відкритими. ПК має бути онлайн і не засинати. Закриття SQAD скасує доступ.','Keep SQAD and Tailscale running and the PC awake and online. Exiting SQAD ends access.')+'</p>'+
+    '<button class="btn ochre" id="tsStop" onclick="changePhone(false)">'+say('Відключити телефон','Disconnect phone')+'</button>';
+  byId('tsURL').onclick=()=>copyText(p.url);
+}
+async function findPhones(){
+  if(!LOCAL||!STATE||STATE.network.lan_enabled||STATE.phone)return;
+  pairKey='';pairCode='';
+  const box=byId('tsBox'),n=++discovery;
+  box.textContent=say('Шукаю телефони в Tailscale…','Looking for phones on Tailscale…');
+  const retry='<button class="btn sm" onclick="findPhones()">↻ '+say('Оновити','Refresh')+'</button>';
+  try{
+    const data=await api('/api/phone',{action:'list'});
+    if(n!==discovery||STATE.phone||!data.devices)return;
+    const online=data.devices.some(d=>d.online);
+    box.innerHTML='<p>'+say('Увімкни Tailscale на обох пристроях під одним акаунтом. Телефон може бути в іншій мережі.','Connect both devices to the same Tailscale account. Your phone can use a different network.')+'</p>'+
+      '<div class="decide"><select id="tsDevice" class="inp"></select>'+retry+'</div>'+
+      (online?'<label><input type="checkbox" id="tsControl"> '+say('Дозволити чат, запуск агентів і рішення на дошці','Allow AI chat, task runs and board decisions')+'</label>'+
+       (STATE.project_picker?'<label><input type="checkbox" id="tsAwake"> '+say('Не давати ПК заснути під час сеансу','Keep the PC awake during this session')+'</label>':'')+
+       '<small>'+say('На 16 годин після входу. Телефон бачить код і чат. Запуск може витрачати токени та змінювати робочу копію. Застосування змін доступне лише на ПК.','16 hours after sign-in. The phone can read source and chat. Runs may cost tokens and edit a worktree. Apply changes only from the PC.')+'</small>'+
+       '<button class="btn primary" id="tsStart" onclick="changePhone(true)">'+say('Показати QR і PIN','Show QR and PIN')+'</button>':
+       '<p>'+say('Немає доступних телефонів. Перевір з’єднання на Android або iPhone та онови список.','No phone available. Check Tailscale on Android or iPhone and refresh.')+'</p>');
+    byId('tsDevice').hidden=!data.devices.length;
+    for(const d of data.devices.sort((a,b)=>Number(b.online)-Number(a.online))){
+      const option=new Option(d.name+(d.online?' · Online':' · Offline'),d.id);
+      option.disabled=!d.online;
+      byId('tsDevice').add(option);
+    }
+  }catch(e){
+    if(n===discovery&&!STATE.phone)box.innerHTML='<p>'+esc(e.message)+'</p><p>'+say('Запусти Tailscale на ПК та телефоні.','Start Tailscale on the PC and phone.')+' <a href="https://tailscale.com/download" rel="noreferrer" target="_blank">Tailscale ↗</a></p>'+retry;
+  }
+}
+async function changePhone(start){
+  const b=byId(start?'tsStart':'tsStop');
+  b.disabled=true;
+  try{
+    const data=await api('/api/phone',start?{action:'start',device:byId('tsDevice').value,control:byId('tsControl').checked,awake:!!byId('tsAwake')?.checked}:{action:'stop'});
+    if(start){pairCode=data.pin||'';paintLink(data.link||data)}
+    else{pairCode='';STATE.phone=null;findPhones()}
+  }catch(e){toast(e.message)}finally{b.disabled=false}
+}
+function phoneMode(s){
+  const ro=paired(s)&&!s.phone.control;
+  document.body.classList.toggle('paired',paired(s));
+  document.body.classList.toggle('view-only',ro);
+  if(LOCAL){
+    byId('btnPhoneConnect').classList.toggle('sage',!!s.phone);
+    byId('btnPhoneConnect').textContent=s.phone?.connected?'📱 ✓':'📱';
+    byId('tsBox').hidden=s.network.lan_enabled;
+    if(s.phone)paintLink(s.phone);
+    else if(pairKey){
+      pairKey='';pairCode='';byId('tsBox').replaceChildren();
+      if(byId('phoneModal').classList.contains('open'))findPhones();
+    }
+  }
+}
+
 function openPhoneModal() {
+  if(!LOCAL)return;
+  const modal=byId('phoneModal');
+  byId('tsProject').textContent=say('Проєкт для доступу · ','Shared project · ')+(STATE?.project_dir||'');
+  modal.querySelector('h2').textContent=STATE?.network.lan_enabled?'LAN · SQAD':'Tailscale · SQAD';
+  modal.querySelector('.m-top button').textContent=say('Прев’ю на ПК','PC preview');
+  modal.querySelector('.m-foot button').textContent=say('Закрити','Close');
+  findPhones();
   document.getElementById('pmPinInput').value='';
   if (STATE) renderPhoneModal(STATE);
   document.getElementById('phoneModal').classList.add('open');
@@ -1865,11 +2179,7 @@ function renderPhoneModal(s) {
   const net = s.network || { lan_enabled:false, port:4747, endpoints:[] };
   document.getElementById('pmStatusSub').innerHTML = net.lan_enabled
     ? `<span style="color:var(--sage)">● Доступ з телефона АКТИВНИЙ (0.0.0.0:${net.port})</span>`
-    : `<span style="color:var(--ochre)">○ Тільки цей ПК (127.0.0.1:${net.port}) — запусти з --lan</span>`;
-  document.getElementById('pmLanWarn').style.display = net.lan_enabled ? 'none' : '';
-  const project = s.project_dir || '.';
-  const displayPath = project.startsWith('\\\\?\\') && project[5] === ':' ? project.slice(4) : project;
-  document.getElementById('pmLanCmd').value = ".\\start-phone.bat '" + displayPath.replaceAll("'", "''") + "'";
+    : say('Приватний доступ з телефона','Private phone access');
   document.getElementById('pmLanPanel').style.display=net.lan_enabled?'grid':'none';
   const eps=net.lan_enabled?net.endpoints||[]:[];
   if (!eps.some(e => e.url === PM_SELECTED_URL)) {
@@ -1960,8 +2270,8 @@ let PREV_TASK_STATUS = null;
 
 function animateTaskPickup(agent, taskId) {
   if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-  const cardEl = document.querySelector(`[data-task-card="${taskId}"]`);
-  const agEl = document.querySelector(`[data-agent-card="${agent.id}"]`);
+  const cardEl=document.querySelector((isMobileLayout()?'[data-mobile-card="':'[data-task-card="')+taskId+'"]');
+  const agEl=isMobileLayout()?byId('mAgentStrip').children[STATE.agents.findIndex(a=>a.id===agent.id)]:[...document.querySelectorAll('[data-agent-card]')].find(el=>el.dataset.agentCard===agent.id);
   if (agEl) {
     agEl.classList.remove('just-grabbed');
     void agEl.offsetWidth;
@@ -1972,10 +2282,11 @@ function animateTaskPickup(agent, taskId) {
   // If both agent card (right) and task card (left) are visible, fly a glowing medallion across an arc!
   const ar = agEl ? agEl.getBoundingClientRect() : null;
   const tr = cardEl.getBoundingClientRect();
-  if (ar && ar.width > 0 && tr.width > 0 && !isMobileLayout()) {
+  if (ar && ar.width > 0 && tr.width > 0 && ar.left<innerWidth&&ar.top<innerHeight) {
     const color = agent.color || '#d6a85c';
     const x1 = ar.left + 16, y1 = ar.top + ar.height / 2;
-    const x2 = tr.left + tr.width / 2, y2 = tr.top + tr.height / 2;
+    const target=cardEl.querySelector('.initials')?.getBoundingClientRect()||tr;
+    const x2=target.left+target.width/2,y2=target.top+target.height/2;
     const cx = (x1 + x2) / 2;
     const cy = Math.min(y1, y2) - Math.min(110, Math.max(40, Math.abs(x1 - x2) * 0.16));
 
@@ -2044,8 +2355,19 @@ function syncRoster(){
 function render(s) {
   if(STATE&&(s.generation!==STATE.generation||s.project_dir!==STATE.project_dir)){reloadProject();return}
   const moves=captureCards(s);
+
+  if(s.approval&&STATE?.approval?.key!==s.approval.key&&paired(s))navigator.vibrate?.([60,80,60]);
+  if(STATE&&STATE!==s&&paired(s))for(const t of s.tasks){
+    if(['review','needs_owner','done'].includes(t.status)&&STATE.tasks.find(x=>x.id===t.id)?.status!==t.status){
+      toast('#'+t.id+' · '+t.status+' · '+t.title);navigator.vibrate?.(80);
+    }
+  }
+  if(!STATE&&LOCAL&&location.hash==='#phone'){
+    history.replaceState(null,'',location.pathname);
+    setTimeout(openPhoneModal,0)
+  }
   STATE = s;
-  applyI18n();
+  applyI18n();phoneMode(s);workBar(s);decisionPanels(s);showActivity();
 syncChatAllBtn();
 
   if(document.getElementById('phoneModal').classList.contains('open'))renderPhoneModal(s);
@@ -2084,20 +2406,20 @@ syncChatAllBtn();
   // Real-time RAM & active work counters in Neovim lualine
   const ramMb = ((s.ram_mb_x10 || 55) / 10).toFixed(1);
   let activeAgents = 0, activeSubs = 0;
-  const localChat = LOCAL && !s.network?.lan_enabled;
+  const localChat = canDrive(s);
   const ready = s.chat_agents || [];
   const waiting = s.chat_pending || [];
   const status = document.getElementById('chatStatus');
   const ua = LANG==='uk';
-  const chatInfo = !localChat ? (ua?'LAN · без відповідей ШІ':'LAN · chat history only')
+  const chatInfo = paired(s)&&!localChat?say('Лише перегляд','View only'):!localChat ? (ua?'LAN · без відповідей ШІ':'LAN · chat history only')
     : !ready.length ? (ua?'CLI не знайдено · перескануй у налаштуваннях':'No CLI found · rescan in Setup')
     : waiting.length ? (ua?'Пишуть… ':'Replying… ') + waiting.map(a=>'@'+a).join(', ')
-    : (s.chat_live ? (ua?'ШІ-чат · ':'AI chat · ') : (ua?'Підключити при надсиланні · ':'Enable on send · ')) + ready.map(a=>'@'+a).join(', ');
+    : ((paired(s)?phoneChat:s.chat_live) ? (ua?'ШІ-чат · ':'AI chat · ') : (ua?'Підключити при надсиланні · ':'Enable on send · ')) + ready.map(a=>'@'+a).join(', ');
   status.textContent=chatInfo;
   if(!s.config.live_cli)llMode.textContent=s.active_job?'CLI · #'+s.active_job:say('ЗА ДОЗВОЛОМ','BY APPROVAL');
   btnPause.style.display=byId('mBtnPause').style.display=s.config.live_cli?'':'none';
   byId('addPhoto').disabled=!localChat||!s.image_agent;
-  byId('addPhoto').title=say('Скрін для команди (Claude / Astra / Neon) · Ctrl+V','Screenshot for squad · Ctrl+V');
+  byId('addPhoto').title=say('Скрін для команди (Codex / Gemini / Claude) · Ctrl+V','Screenshot for squad · Ctrl+V');
   chatBox.placeholder=localChat?say('Напиши команді…','Message team…'):say('Залиш нотатку…','Leave a note…');
   byId('ws-board').classList.toggle('fresh',!s.tasks.length);
   byId('welcome').hidden=!!s.tasks.length;
@@ -2136,12 +2458,12 @@ syncChatAllBtn();
     const cardCls = ['agent-card tactile-card',ready.length&&!ready.includes(a.id)&&!isWork?'unavailable':'', isLead ? 'is-lead' : isWork ? 'is-working' : isRest ? 'is-resting' : ''].join(' ');
     const roleTag = !ready.includes(a.id) ? '<span class="a-role-pill">No CLI</span>' : waiting.includes(a.id)?'<span class="a-role-pill lead">…</span>' : isLead ? '<span class="a-role-pill lead">Lead</span>'
       : isRest ? '<span class="a-role-pill rest">Resting</span>'
-      : '<span class="a-role-pill">Solo</span>';
+      : '';
     const badgeBg = a.id === 'claude' ? 'var(--ochre-bg);color:var(--ochre);border:1px solid var(--outline-ochre)'
       : a.id === 'codex' ? 'var(--sage-bg);color:var(--sage);border:1px solid var(--outline-sage)'
       : 'var(--slate-bg);color:var(--slate);border:1px solid var(--outline-slate)';
 
-    const st = cuteStatusLabel(a, s.config.paused_all, now);
+    const st = agentStatus(a, s.config.paused_all, now);
     const subHtml = subs.length ? `<div class="sub-tree">${subs.map(sa => {
       const done = sa.status === 'done';
       const el = fmtElapsed(sa.started_at, done && sa.finished_at ? sa.finished_at : now);
@@ -2160,10 +2482,10 @@ syncChatAllBtn();
         <div class="a-badge tactile-btn" style="background:${badgeBg}">${esc(a.name.slice(0,1).toUpperCase())}</div>
         <div class="a-head">
           <div class="a-top">
-            <span class="a-name">${esc(a.name)} · <span style="color:var(--muted);font-weight:400">${esc(genderPronoun(a.gender))}</span></span>
+            <span class="a-name">${esc(a.name)}</span>
             ${roleTag}
           </div>
-          <div class="a-sub">${esc(a.role)} · ${a.tasks_done} done${a.activity ? ' · ' + esc(a.activity) : ''}</div>
+          <div class="a-sub">${esc(assigned(a))} · ${say('завершено','done')} ${a.tasks_done}${a.activity ? ' · ' + esc(a.activity) : ''}</div>
         </div>
       </div>
       <div>
@@ -2277,7 +2599,7 @@ syncChatAllBtn();
         <div style="max-width:86%;display:flex;flex-direction:column;gap:4px">
           <div class="tg-bubble ${isLead?'lead':''} tactile-card">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
-              <b style="font-size:12px;color:${isLead?'var(--ochre-fg)':'var(--sage-fg)'}">${esc(m.from)}${isLead?' · Lead':' · Solo'}</b>
+              <b style="font-size:12px;color:${isLead?'var(--ochre-fg)':'var(--sage-fg)'}">${esc(m.from)}${isLead?' · Lead':''}</b>
               ${m.task_id ? `<span class="m-task" onclick="openTask(${m.task_id})">#${String(m.task_id).padStart(4,'0')}</span>` : ''}
             </div>
             <div class="m-text" style="font-size:12.5px;line-height:1.45">${richMessage(m)}</div>
@@ -2401,7 +2723,7 @@ function renderMobileWidgets(s, pct, now) {
       const subs = (a.subagents || []).length;
       const isRest = ['break','sleeping'].includes(a.status);
       const cls = subs ? 'lead' : ['working','reviewing'].includes(a.status) ? 'work' : '';
-      const right = !s.chat_agents.includes(a.id)?'No CLI':s.chat_pending.includes(a.id)?'…':subs ? `${subs} sub` : a.current_task ? `#${String(a.current_task).padStart(4,'0')}` : isRest ? 'Rest' : 'Idle';
+      const right = !s.chat_agents.includes(a.id)?say('Немає CLI','No CLI'):s.chat_pending.includes(a.id)?'…':subs ? `${subs} sub` : a.current_task ? `#${String(a.current_task).padStart(4,'0')}` : isRest ? say('Пауза','Paused') : say('Готовий','Ready');
       const col = subs ? 'var(--ochre-fg)' : ['working','reviewing'].includes(a.status) ? 'var(--sage-fg)' : 'var(--muted)';
       return `<div class="m-ag-chip ${cls}" onclick="cycleAgentThinking('${esc(a.id)}')">
         <b style="color:${col}">${esc(a.name.split(' ')[0])}</b>
@@ -2449,11 +2771,11 @@ function renderMobileWidgets(s, pct, now) {
           <span style="font-family:var(--mono);font-size:11px;color:var(--muted)">${tk.est_tokens}t</span>
         </div>
         <div style="font-size:13.5px;font-weight:600;line-height:1.35">${esc(tk.title)}</div>
-        ${tk.description ? `<div style="font-size:12px;color:var(--muted);line-height:1.4">${esc(tk.description)}</div>` : ''}
+        ${tk.description&&tk.description!==tk.title ? `<div style="font-size:12px;color:var(--muted);line-height:1.4">${esc(tk.description)}</div>` : ''}
         ${subBox}
         ${owBtns}
         ${!isOw ? `<div style="display:flex;justify-content:space-between;padding-top:6px;border-top:1px solid var(--outline);font-family:var(--mono);font-size:11px;color:var(--muted)">
-          <span style="color:${isWk?'var(--sage-fg)':'var(--muted)'}">${esc(ag ? ag.name.split(' ')[0] + (subs.length?' · Lead':' · Solo') : 'Queued')}</span>
+          <span style="color:${isWk?'var(--sage-fg)':'var(--muted)'}">${esc(ag ? ag.name.split(' ')[0] + (subs.length?' · Lead':'') : 'Queued')}</span>
           <span>${depTxt}</span>
         </div>` : ''}
       </article>`;
@@ -2522,6 +2844,7 @@ function yarnPath(x1, y1, x2, y2, sag) {
 
 function renderGraph() {
   if (!STATE) return;
+  if(!byId('ws-graph').classList.contains('links'))return renderTree();
   const s = STATE;
   const now = s.now_unix || Math.floor(Date.now() / 1000);
   ensureGraphPositions(s);
@@ -2616,7 +2939,7 @@ function renderGraph() {
       const isCol = a.id === 'claude' ? { bg: '#302617', bd: '#6e562e', fg: '#d6a85c', pin: 'ochre' }
         : a.id === 'codex' ? { bg: '#212b1d', bd: '#47593e', fg: '#8fae7f', pin: 'sage' }
         : { bg: '#1d252c', bd: '#3e4e5c', fg: '#7d9bb5', pin: 'slate' };
-      const st = cuteStatusLabel(a, s.config.paused_all, now);
+      const st = agentStatus(a, s.config.paused_all, now);
       html += `<div class="g-node gn-agent" data-gkey="a_${esc(a.id)}" style="left:${ap.x}px;top:${ap.y}px">
         <div class="medallion" style="background:${isCol.bg};border:1.5px solid ${isCol.bd};color:${isCol.fg}">
           <div class="pin sm ${isCol.pin}"></div>
@@ -2927,9 +3250,6 @@ function renderWizAgents() {
   const host = document.getElementById('wizAgentsList');
   if (!host) return;
   host.innerHTML = WIZ_AGENTS.map((a, idx) => {
-    const fem = a.gender === 'female';
-    const sleepPreview = LANG === 'uk' ? (fem ? '🌙 Лягла спатки · 15m' : '🌙 Ліг спатки · 15m') : '🌙 Sleeping · 15m';
-    const readyPreview = LANG === 'uk' ? (fem ? '✨ Вільна' : '✨ Вільний') : '✨ Ready';
     const presets = ['claude -p', 'codex exec', 'agy -p', 'gemini -p'];
     const curCmd = (a.cli_cmd || '').trim();
     const opts = presets.includes(curCmd) ? presets : (curCmd ? [curCmd, ...presets] : presets);
@@ -2937,12 +3257,7 @@ function renderWizAgents() {
       <div class="wiz-ag-r1">
         <div class="wiz-ag-av" style="color:${esc(a.color)}">${esc((a.name||'A').slice(0,1).toUpperCase())}</div>
         <input class="inp" style="padding:5px 7px;font-size:12px;min-width:0" value="${esc(a.name)}" oninput="WIZ_AGENTS[${idx}].name=this.value" placeholder="Name" />
-        <select class="inp" style="padding:5px 6px;font-size:11.5px;min-width:0" onchange="WIZ_AGENTS[${idx}].gender=this.value;renderWizAgents()">
-          <option value="male" ${a.gender==='male'?'selected':''}>${LANG==='uk'?'він':'he/him'}</option>
-          <option value="female" ${a.gender==='female'?'selected':''}>${LANG==='uk'?'вона':'she/her'}</option>
-          <option value="neutral" ${a.gender==='neutral'?'selected':''}>${LANG==='uk'?'нейтр.':'they'}</option>
-        </select>
-        <input class="inp" style="padding:5px 7px;font-size:11.5px;min-width:0" value="${esc(a.role)}" oninput="WIZ_AGENTS[${idx}].role=this.value" placeholder="Role" />
+        <input class="inp" style="padding:5px 7px;font-size:11.5px;min-width:0" value="${esc(a.role)}" oninput="WIZ_AGENTS[${idx}].role=this.value" placeholder="${say('Спеціалізація','Specialty')}" />
         ${WIZ_AGENTS.length > 1 ? `<button type="button" class="mini-icon-btn" onclick="WIZ_AGENTS.splice(${idx},1);renderWizAgents()" title="Remove agent">✕</button>` : '<span></span>'}
       </div>
       <div class="wiz-ag-r2">
@@ -2960,9 +3275,7 @@ function renderWizAgents() {
           <input type="checkbox" ${a.can_write?'checked':''} onchange="WIZ_AGENTS[${idx}].can_write=this.checked" /> write
         </label>
       </div>
-      <div class="wiz-ag-preview">
-        <span>Preview: <b style="color:var(--sage)">${readyPreview}</b> · <b style="color:var(--slate)">${sleepPreview}</b></span>
-      </div>
+
     </div>`;
   }).join('');
 }
@@ -3052,7 +3365,7 @@ function clearImage(){
 }
 async function attachShot(file){
   if(!file||preparing||chatBox.readOnly)return;
-  if(!LOCAL||STATE?.network?.lan_enabled||!STATE?.image_agent)
+  if(!canDrive(STATE)||!STATE?.image_agent)
     return toast(say('Потрібен локальний CLI для зображень','Images require a local AI CLI'));
   if(!/^image\/(png|jpeg|webp)$/.test(file.type)||file.size>20000000)
     return toast(say('Вибери PNG, JPG або WebP до 20 МБ','Choose a PNG, JPG or WebP up to 20 MB'));
@@ -3097,7 +3410,7 @@ function taskFromChat(id){
   if(m.image)toast(say('До задачі перенесено лише текст','Only the text was copied to the task'));
 }
 function richMessage(m){
-  const local=LOCAL&&!STATE.network?.lan_enabled;
+  const local=canDrive(STATE)||paired(STATE);
   let out=m.image?(local?' <button class="shot" data-view="/api/image?id='+m.id+'"><img loading="lazy" alt="Screenshot" src="/api/image?id='+m.id+'"></button>':say('📎 На ПК · ','📎 On PC · ')):'';
   const text=m.text.replace(/\r\n/g,'\n');
   const plain=s=>esc(s).replace(/!\[([^\]\n]{0,140})\]\(([^()\n:]{1,500}\.(?:png|webp|jpe?g))\)/gi,(raw,alt,path)=>
@@ -3131,25 +3444,109 @@ function previewDocument(code){
   }
   return `<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"><style>body{margin:0}body>svg:only-child{max-width:100%;height:auto}</style>`+tpl.innerHTML;
 }
-function showAsset(url,code){
-  const body=byId('assetBody');
-  const el=document.createElement(url?'img':'iframe');
-  byId('assetLabel').textContent=url?say('Зображення','Image'):say('Статичний макет','Static preview');
+
+let designs=[],selectedDesign=0;
+function drawPreview(width='100%'){
+  for(const el of byId('assetBody').querySelectorAll('iframe'))el.style.width=width;
+}
+function loadDesign(index){
+  selectedDesign=index;
+  const el=document.createElement('iframe');
+  el.setAttribute('sandbox','');
+  el.referrerPolicy='no-referrer';
+  el.title=designs[index].label;
+  el.srcdoc=previewDocument(designs[index].code);
+  byId('assetBody').replaceChildren(el);
+  byId('assetLabel').textContent=el.title;
+  byId('designPicker').value=String(index)
+}
+function compareDesigns(){
+  const wrap=document.createElement('div');
+  wrap.className='compare-grid';
+  designs.forEach(({label,code},i)=>{
+    const pane=document.createElement('section'),btn=document.createElement('button');
+    btn.className='btn sm';btn.textContent=label+' ↗';btn.onclick=()=>loadDesign(i);
+    const frame=document.createElement('iframe');
+    frame.setAttribute('sandbox','');frame.referrerPolicy='no-referrer';frame.title=label;
+    frame.srcdoc=previewDocument(code);
+    pane.append(btn,frame);wrap.append(pane);
+  });
+  byId('assetBody').replaceChildren(wrap);
+  byId('assetLabel').textContent=say('Порівняння','Compare')
+}
+function pickDesign(){
+  const design=designs[selectedDesign];
+  byId('assetView').close();
+  if(byId('filesView').open)byId('filesView').close();
+  closeModals();
+  planTeam(say('Використай цей макет як приклад для реалізації.','Use this design as the implementation reference.')+'\n'+design.label+'\n'+design.code.slice(0,3200)+(design.code.length>3200?'\n[…]':''));
+}
+function showAsset(url,code,options){
+  const body=byId('assetBody'),picker=byId('designPicker');
   byId('assetSizes').hidden=!!url;
+  byId('assetTools').hidden=!!url;
   if(url){
+    const el=document.createElement('img');
+    byId('assetLabel').textContent=say('Зображення','Image');
     el.alt=say('Не вдалося відкрити зображення','Image unavailable');
-    el.src=url;
-    el.onclick=()=>el.classList.toggle('zoom');
+    el.src=url;el.onclick=()=>el.classList.toggle('zoom');
+    body.replaceChildren(el);
   }else{
-    el.setAttribute('sandbox','');
-    el.referrerPolicy='no-referrer';
-    el.title='Preview';
-    el.srcdoc=previewDocument(code);
+    designs=options||[{label:say('Вибраний макет','Selected preview'),code}];
+    if(!options){
+      for(const block of [...byId('chatFeed').querySelectorAll('.snippet:is([data-lang=html],[data-lang=htm],[data-lang=svg]) code')].reverse()){
+        if(designs.length===3)break;
+        if(!designs.some(d=>d.code===block.textContent))designs.push({code:block.textContent,label:say('Макет ','Design ')+(designs.length+1)});
+      }
+    }
+    picker.replaceChildren(...designs.map((d,i)=>new Option(d.label,String(i))));
+    picker.hidden=byId('compare').hidden=designs.length<2;
+    byId('compare').textContent=say('Порівняти','Compare');
+    byId('useDesign').hidden=!canDrive(STATE)||!STATE.chat_agents.length;
+    byId('useDesign').textContent=say('У план','Plan from this');
+    loadDesign(0);
   }
-  body.replaceChildren(el);
   byId('assetView').showModal();
 }
-byId('assetView').onclose=()=>byId('assetBody').replaceChildren();
+byId('assetView').onclose=()=>{byId('assetBody').replaceChildren();designs=[]};
+async function showResultDesign(rel,code){
+  const list=[{label:say('Результат','Result'),code}];
+  try{
+    const original=await api('/api/file?path='+encodeURIComponent(rel));
+    if(!original.binary&&!original.truncated&&original.content!==code)list.push({label:say('Поточний проєкт','Current project'),code:original.content});
+  }catch{/* A new file has no original. */}
+  if(byId('filesView').open&&byId('filePicker').value===rel)showAsset(null,code,list)
+}
+async function markShot(){
+  const img=byId('photoSample'), canvas=byId('markCanvas'),ctx=canvas.getContext('2d');
+  if(!pendingImage)return;
+  await img.decode();
+  canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;
+  const reset=()=>ctx.drawImage(img,0,0);
+  reset();
+  byId('markTitle').textContent=say('Обведи потрібне місце','Highlight an area');
+  byId('markReset').textContent=say('Очистити','Reset');
+  byId('markReset').onclick=reset;
+  byId('markUse').textContent=say('Прикріпити','Attach');
+  byId('markUse').onclick=()=>canvas.toBlob(blob=>{
+    if(blob){byId('markView').close();attachShot(blob)}
+  },'image/png');
+  const point=e=>{
+    const r=canvas.getBoundingClientRect();
+    return [(e.clientX-r.left)*canvas.width/r.width,(e.clientY-r.top)*canvas.height/r.height]
+  };
+  canvas.onpointerdown=e=>{
+    if(!e.isPrimary)return;
+    canvas.setPointerCapture(e.pointerId);
+    ctx.beginPath();ctx.moveTo(...point(e));
+    ctx.strokeStyle='#ff334a';ctx.lineCap='round';ctx.lineJoin='round';
+    ctx.lineWidth=4*canvas.width/canvas.clientWidth;
+  };
+  canvas.onpointermove=e=>{
+    if(e.isPrimary&&canvas.hasPointerCapture(e.pointerId)){ctx.lineTo(...point(e));ctx.stroke()}
+  };
+  byId('markView').showModal();
+}
 byId('chatFeed').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.copyMsg)return copyText(STATE.chat.find(x=>String(x.id)===b.dataset.copyMsg).text);
@@ -3198,7 +3595,7 @@ async function openResult(id){
         if(!file.binary&&!file.truncated&&/\.(html?|svg)$/i.test(rel)){
           preview.hidden=false;
           preview.textContent=say('Макет','Preview');
-          preview.onclick=()=>showAsset(null,file.content);
+          preview.onclick=()=>showResultDesign(rel,file.content);
         }
       }catch(e){body.textContent=e.message}
     };
@@ -3327,13 +3724,538 @@ async function importExistingHandoff(){
   }catch(e){noteHelp(e.message)}
 }
 
+
+
+
+const reduceMotion=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
+function phaseLabel(k){
+  const map={
+    picked:['Взято в роботу','Assigned'],build:['Реалізація','Implementation'],lead:['Розподіл роботи','Coordination'],analysis:['Аналіз','Analysis'],plan:['Планування','Planning'],review:['Перевірка коду','Code review'],step_done:['Звіт етапу','Stage report'],meeting:['Нарада','Discussion'],chat:['Чат','Chat'],testing:['Запуск перевірки','Running checks'],passed:['Перевірку пройдено','Check passed'],failed:['Перевірка не пройшла','Check failed'],repair:['Виправлення','Repair'],review_ready:['На перевірці','Ready for review'],blocked:['Потрібне рішення','Needs input'],accepted:['Прийнято','Accepted'],returned:['Повернуто','Returned'],waiting:['Потрібен дозвіл','Waiting for approval'],queue:['У черзі','Queued'],in_progress:['У роботі','In progress'],needs_owner:['Потрібне рішення','Needs input'],done:['Завершено','Completed'],todo:['Заплановано','Planned'],working:['У роботі','Working'],idle:['Доступний','Available'],unavailable:['Недоступний','Unavailable']
+  };
+  return map[k]?say(...map[k]):k;
+}
+const opEvents=()=>STATE?.operations?.events||[];
+const recentEvent=id=>opEvents().findLast(e=>e.task===id&&!['chat','meeting'].includes(e.kind));
+const agentFor=id=>STATE.agents.find(a=>a.id===id);
+const agentName=id=>agentFor(id)?.name||id||'SQAD';
+const runningTask=id=>STATE.running.includes(id);
+function avatar(id){
+  const a=agentFor(id);
+  const color=/^#[\da-f]{6}$/i.test(a?.color)?a.color:'var(--ochre)';
+  return '<span class="initials" style="--accent:'+color+'">'+esc(agentName(id).slice(0,2).toUpperCase())+'</span>'
+}
+function liveTime(ts){
+  const d=Math.max(0,Math.floor((STATE.now_unix||Date.now()/1000)-ts));
+  return Math.floor(d/60)+':'+String(d%60).padStart(2,'0')
+}
+const phaseTimer=ts=>'<span class="run-time" data-live-since="'+ts+'">'+liveTime(ts)+'</span>';
+function activeAgent(t){
+  const e=recentEvent(t.id);
+  return (runningTask(t.id)&&e?.agent)||STATE.agents.find(a=>a.current_task===t.id)?.id||t.worker_id||t.assignee;
+}
+function activityBadge(t){
+  const event=recentEvent(t.id),live=runningTask(t.id);
+  if(!event)return '';
+  const name=activeAgent(t);
+  if(live)return '<div class="live-assignment '+(event.kind==='waiting'?'':'running')+'"><div class="actor">'+avatar(name)+'<b>'+esc(agentName(name))+'</b>'+phaseTimer(event.time)+'</div><small>'+phaseLabel(event.kind)+'</small>'+(event.kind==='waiting'?'':'<span class="signal"></span>')+'</div>';
+  return '';
+}
+function stagesLine(t){
+  if(!t.crew?.length)return '';
+  const keys=t.flow?.length?t.flow:flowKeys(['fix','design'].includes(t.kind),t.crew.length);
+  return '<div class="pipeline">'+t.crew.map((name,i)=>{
+    const step=t.plans[i]?.status;
+    return '<span class="'+(step==='done'?'completed':step==='working'||step==='waiting'?step:'')+'" title="'+esc(agentName(name))+'">'+(step==='done'?'✓ ':step==='working'?'● ':'')+esc(roleTitle(keys[i]))+'</span>'
+  }).join(' › ')+'</div>';
+}
+function showActivity(){
+  const strip=byId('runStrip');
+  const ids=STATE.running;
+  strip.innerHTML=ids.map(id=>{
+    const tk=STATE.tasks.find(x=>x.id===id),e=recentEvent(id);
+    if(!tk||!e)return '';
+    const a=activeAgent(tk);
+    return '<button class="run-chip '+(e.kind==='waiting'?'':'running')+'" onclick="showReport('+id+')">'+avatar(a)+'<b>'+esc(agentName(a))+'</b> #'+id+' · '+phaseLabel(e.kind)+' '+phaseTimer(e.time)+'</button>'
+  }).join('');
+  byId('workBrief').title=say('Звіт, рішення й налаштування','Activity, decisions and settings');
+  byId('workBrief').textContent=say('Звіт','Activity')+' · '+(paired(STATE)?'VPN '+hoursLeft(STATE.phone):STATE.operations.calls+say(' викл.',' calls'));
+  byId('treeBtn').textContent=say('Команда','Team');
+  byId('linkBtn').textContent=say('Залежності','Dependencies');
+  byId('meetingButton').hidden=!canDrive(STATE)||STATE.chat_agents.length<2;
+  byId('meetingButton').textContent=say('Нарада','Discuss');
+  if(byId('workspaceTools').open&&!byId('settingsBody').hidden)return;
+  if(byId('workspaceTools').open)renderReport();
+}
+function toggleTree(links){
+  byId('ws-graph').classList.toggle('links',links);
+  byId('linkBtn').classList.toggle('selected',links);byId('treeBtn').classList.toggle('selected',!links);
+  renderGraph()
+}
+function drawTreeLines(){
+  const map=byId('treeMap'),svg=byId('treeLines'),r=map.getBoundingClientRect();
+  if(!r.width||!svg)return;
+  const compact=byId('treeScroll').classList.contains('small-tree');
+  const curves=[];
+  for(const to of map.querySelectorAll('[data-parent]')){
+    const from=byId(to.dataset.parent);
+    if(!from)continue;
+    const a=from.getBoundingClientRect(),b=to.getBoundingClientRect();
+    const x1=compact?a.left-r.left+10:a.right-r.left,y1=compact?a.bottom-r.top:a.top+a.height/2-r.top;
+    const x2=b.left-r.left,y2=b.top+b.height/2-r.top;
+    const dx=(x2-x1)*.5;
+    const d=compact?'M'+x1+','+y1+' V'+(y2-10)+' Q'+x1+' '+y2+' '+x2+' '+y2:
+      'M'+x1+' '+y1+' C'+(x1+dx)+' '+y1+' '+(x2-dx)+' '+y2+' '+x2+' '+y2;
+    const live=to.classList.contains('running');
+    curves.push('<path class="tree-line '+to.className+'" d="'+d+'"/><circle cx="'+x2+'" cy="'+y2+'" r="3" fill="var(--'+(live?'sage':'slate')+')"/>');
+    if(live&&!reduceMotion())curves.push('<circle class="tree-packet" r="3.4"><animateMotion path="'+d+'" dur="1.65s" repeatCount="indefinite"/></circle>');
+  }
+  const markup=curves.join('');
+  if(svg.dataset.sig!==markup){svg.dataset.sig=markup;svg.innerHTML=markup}
+}
+let treeSignature='';
+function renderTree(){
+  const map=byId('treeMap'),s=STATE,filter=byId('treeFilter'),host=byId('treeScroll');
+  if(!s||!host.clientWidth)return;
+  host.classList.toggle('small-tree',host.clientWidth<645);
+  const selected=filter.value||'all';
+  const order={in_progress:0,needs_owner:1,review:2,queue:3,done:4};
+  const tasks=[...s.tasks].sort((a,b)=>order[a.status]-order[b.status]||b.id-a.id);
+  const listKey=JSON.stringify([LANG,tasks.map(t=>[t.id,t.title])]);
+  if(filter.dataset.items!==listKey){
+    filter.replaceChildren(new Option(say('Усі задачі','All tasks'),'all'),new Option(say('Активні','Active'),'live'),...tasks.map(t=>new Option('#'+t.id+' · '+t.title,t.id)));
+    if([...filter.options].some(o=>o.value===selected))filter.value=selected;
+    filter.dataset.items=listKey;
+  }
+  const shown=tasks.filter(t=>filter.value==='all'||(filter.value==='live'?t.status!=='done':+filter.value===t.id));
+  const children=shown.map(t=>{
+    const live=runningTask(t.id),last=recentEvent(t.id),waiting=s.approval?.task===t.id;
+    const status=waiting?'waiting':live?'running':t.status==='done'?'complete':t.status==='needs_owner'?'failed':'';
+    const agent=activeAgent(t);
+    const people=t.crew.length?t.crew:[agent||''];
+    const roles=t.flow?.length?t.flow:flowKeys(['fix','design'].includes(t.kind),people.length);
+    const working=t.plans.findIndex(p=>['working','waiting'].includes(p.status));
+    const steps=people.map((id,i)=>{
+      const item=t.crew.length?t.plans[i]:null;
+      const active=live&&id===agent&&(people.length===1||working===i||working===-1&&i===people.lastIndexOf(id)||last?.kind==='repair');
+      const cls=active?status:(item?.status==='done'||['done','review'].includes(t.status))?'complete':item?.status==='blocked'?'failed':'';
+      const label=active&&last?phaseLabel(last.kind):item?roleTitle(roles[i]):phaseLabel(t.status);
+      return '<button data-parent="branch'+t.id+'" id="leaf'+t.id+'-'+i+'" class="branch-node '+cls+'" onclick="showReport('+t.id+')"><span class="actor">'+avatar(id)+'<span><b>'+esc(id?agentName(id):say('Автовибір','Automatic'))+'</b><small>'+(cls==='complete'?'✓ ':'')+esc(label)+'</small></span>'+(active&&last?phaseTimer(last.time):'')+'</span>'+(item?'<span class="leaf-title">'+esc(item.title.slice(0,116))+'</span>':'')+'</button>'
+    }).join('');
+    return '<section class="twig"><button id="branch'+t.id+'" data-parent="treeRoot" class="branch-node tree-task '+status+'" onclick="openTask('+t.id+')"><small>#'+t.id+' · '+esc(phaseLabel(waiting?'waiting':t.status))+'</small><strong>'+esc(t.title)+'</strong>'+(t.depends_on.length?'<small>↳ #'+t.depends_on.join(', #')+'</small>':'')+'</button><div class="tree-children">'+steps+'</div></section>';
+  }).join('');
+  const idle=s.agents.map((a,i)=>'<button data-parent="treeRoot" id="available'+i+'" class="branch-node '+(s.chat_pending.includes(a.id)?'running':'')+'" onclick="editRoles()"><span class="actor">'+avatar(a.id)+'<span><b>'+esc(a.name)+'</b><small>'+esc(assigned(a))+' · '+phaseLabel(s.chat_pending.includes(a.id)?'chat':s.chat_agents.includes(a.id)?'idle':'unavailable')+'</small></span></span></button>').join('');
+  const html='<svg id="treeLines" aria-hidden="true"></svg><button class="branch-node tree-root" id="treeRoot" onclick="showReport()"><small>SQAD · '+s.running.length+' '+say('у роботі','running')+'</small><b>'+esc(s.config.project_name)+'</b><small>'+esc(s.git_branch)+' · '+shown.length+' '+say('задач','tasks')+'</small></button><div class="twigs">'+(children||idle)+'</div>';
+  const signature=html.replace(/data-live-since="(\d+)">[\d:]+/g,'data-live-since="$1">');
+  if(treeSignature===signature){drawTreeLines();return}
+  treeSignature=signature;
+  const positions=new Map([...map.querySelectorAll('.branch-node')].map(n=>[n.id,n.getBoundingClientRect()]));
+  map.innerHTML=html;drawTreeLines();
+  if(reduceMotion())return;
+  for(const n of map.querySelectorAll('.branch-node')){
+    const before=positions.get(n.id),after=n.getBoundingClientRect();
+    if(!before)n.animate([{opacity:0,transform:'translateY(10px) scale(.97)'},{opacity:1,transform:'none'}],{duration:330,delay:Math.min(320,after.top*.22),fill:'backwards',easing:'ease-out'});
+    else if(before.y!==after.y)n.animate([{transform:'translateY('+(before.y-after.y)+'px)'},{transform:'none'}],{duration:420,easing:'cubic-bezier(.2,.7,.25,1)'});
+  }
+}
+new ResizeObserver(()=>{if(WS==='graph'&&STATE&&byId('treeScroll').clientWidth)renderTree()}).observe(byId('treeScroll'));
+
+
+let reportTask=0;
+function showReport(id=0){
+  const dlg=byId('workspaceTools');
+  byId('settingsBody').hidden=true;byId('activityBody').hidden=false;
+  reportTask=id;
+  renderReport();
+  if(!dlg.open)dlg.showModal();
+  dlg.scrollTop=0
+}
+function renderReport(){
+  const s=STATE,ops=s.operations,events=ops.events,root=byId('activityBody');
+  const task=s.tasks.find(t=>t.id===reportTask);
+  const today=events.filter(e=>e.time>=Date.now()/1000-86400);
+  const subset=(task?events.filter(e=>e.task===task.id):today).slice().reverse();
+  byId('reportTitle').textContent=task?'#'+task.id+' · '+task.title:say('Звіт за 24 години','Last 24 hours');
+  const eventCount=k=>today.filter(e=>e.kind===k).length;
+  const row=([n,title])=>'<section><b>'+n+'</b>'+title+'</section>';
+  const queue=s.tasks.filter(t=>t.status==='needs_owner'||t.status==='review'||t.id===s.approval?.task);
+  const total=ops.totals.find(x=>x.id===reportTask);
+  let html='<div class="run-tools"><button class="btn sm" onclick="showReport()">'+say('За добу','Summary')+'</button><button class="btn sm" onclick="usageView()">'+say('Виклики','Usage')+'</button>'+
+    (LOCAL&&!s.network.lan_enabled?'<button class="btn sm" onclick="settingsPanel()">'+say('Налаштування роботи','Run settings')+'</button>':'')+'</div>';
+  if(!task){
+    html+='<div class="dailyTotals">'+[[eventCount('accepted'),say('Прийнято','Accepted')],[eventCount('passed'),say('Успішні перевірки','Checks passed')],[eventCount('repair'),say('Спроби виправлення','Repair attempts')],[queue.length,say('Чекають рішення','Need input')]].map(row).join('')+'</div>';
+    html+='<small>'+say('Сьогодні за UTC · ','Today UTC · ')+ops.calls+(ops.config.day_cap?' / '+ops.config.day_cap:'')+say(' викл.',' calls')+(ops.cost?' · ≈ $'+(ops.cost/1e8).toFixed(4):'')+'</small>';
+    for(const t of queue)html+='<button class="btn sm ochre" onclick="byId(&quot;workspaceTools&quot;).close();openTask('+t.id+')">#'+t.id+' · '+esc(t.title)+'</button>';
+  }else{
+    html+='<small>'+phaseLabel(task.status)+' · '+(total?.calls||0)+say(' викл.',' calls')+(total?.cost?' · ≈ $'+(total.cost/1e8).toFixed(4):'')+'</small>';
+    const cp=ops.checkpoints.find(p=>p.id===task.id);
+    if(cp&&!runningTask(task.id))html+='<div>'+say('Збережено етап ','Saved step ')+cp.stage+' / '+task.crew.length+'. '+say('Поверни в чергу та запусти для продовження.','Requeue and run to continue.')+(LOCAL?'<button class="btn sm" onclick="discardCheckpoint('+task.id+')">'+say('Скинути прогрес','Reset checkpoint')+'</button>':'')+'</div>';
+  }
+  html+='<div class="worklog">'+subset.map(e=>'<div class="entry" data-phase="'+esc(e.kind)+'"><small>'+new Date(e.time*1000).toLocaleTimeString()+(e.task?' · #'+e.task:'')+' · '+esc(agentName(e.agent))+'</small><b>'+esc(phaseLabel(e.kind))+'</b>'+(e.detail?'<pre>'+esc(e.detail)+'</pre>':'')+'</div>').join('')+'</div>';
+  html+='<small>'+say('Журнал містить до 250 останніх подій.','Up to 250 recent events.')+'</small>';
+  root.innerHTML=html;
+}
+async function discardCheckpoint(id){
+  if(!confirm(say('Почати етапи заново? Файли робочої копії залишаться.','Repeat stages from the start? Worktree files will remain.')))return;
+  try{await api('/api/controls',{action:'reset',id});showReport(id)}catch(e){alert(e.message)}
+}
+function settingsPanel(){
+  if(!LOCAL||STATE.network.lan_enabled)return;
+  const ops=STATE.operations,c=ops.config,box=byId('settingsBody');
+  byId('activityBody').hidden=true;box.hidden=false;
+  byId('reportTitle').textContent=say('Налаштування роботи','Run settings');
+  const field=(id,label,val,max,step=1)=>'<label>'+esc(label)+'<input class="inp" id="'+id+'" type="number" min="0" required max="'+max+'" step="'+step+'" value="'+val+'"></label>';
+  const select=(id,label,val,items)=>'<label>'+label+'<select class="inp" id="'+id+'">'+items.map(([v,text])=>'<option value="'+v+'" '+(String(v)===String(val)?'selected':'')+'>'+text+'</option>').join('')+'</select></label>';
+  const settings=[
+    select('opMode',say('Режим','Workflow'),c.mode,[['',say('Вручну','Manual')],['ask',say('З підтвердженням','Approve each step')],['auto',say('За планом','Follow plan')],['repair',say('З виправленнями','Verify and repair')]]),
+    select('opParallel',say('Одночасні задачі','Concurrent tasks'),c.parallel,[[1,1],[2,2],[3,3]]),
+    select('opCheck',say('Після запису коду','After code edits'),c.check,[['',say('Без перевірки','No check')],['git','git diff --check HEAD'],['cargo','cargo test --locked --offline'],['node','node --test'],['python','python -m unittest discover']]),
+    select('opTries',say('Повтори на перевірку','Retries per check'),c.retries||1,[[1,1],[2,2]])].join('');
+  const limits=field('opDay',say('Викликів на добу','Calls per day'),c.day_cap,10000)+field('opTask',say('Викликів на задачу','Calls per task'),c.task_cap,1000)+field('opDailyCost',say('USD на добу','USD per day'),c.daily_cents/100,10000,.01)+field('opTaskCost',say('USD на задачу','USD per task'),c.task_cents/100,10000,.01);
+  const prices=STATE.agents.map((a,i)=>field('rate'+i,a.name,(c.prices.find(p=>p.id===a.id)?.rate||0)/100,10000,.01)).join('');
+  box.innerHTML='<div class="pref-grid">'+settings+'</div><small>'+say('На цей сеанс. Перевірки запускають код проєкту на ПК. Вмикай лише для довірених проєктів. Паралельно виконуються незалежні картки різними агентами. Командні етапи послідовні.','Session only. Tests run project code on the PC. Enable only for trusted projects. Independent cards use different agents. Team steps run sequentially.')+'</small>'+
+    '<details open><summary>'+say('Ліміти проєкту','Project limits')+'</summary><div class="pref-grid">'+limits+'</div><small>'+say('0 вимикає ліміт. Доба за UTC. Перевірка кошторису відбувається перед кожним запуском. Відповідь може перевищити оцінку.','0 disables a limit. Days use UTC. Estimates checked before each call. Output may exceed the target.')+'</small></details>'+
+    '<details><summary>'+say('Ціна за мільйон токенів, USD','Blended rate per million tokens, USD')+'</summary><div class="pref-grid">'+prices+'</div><small>'+say('Середня ціна для тексту запиту й відповіді. Автовибір надає перевагу дешевшому серед рівноцінних агентів. Для грошового ліміту вкажи ціни.','Average input/output rate. Auto prefers lower prices among equivalent agents. Set rates to use cost limits.')+'</small></details>'+
+    '<div class="sq-error" id="settingError" role="alert"></div><button class="btn primary" type="submit">'+say('Зберегти','Save settings')+'</button>'+
+    '<details><summary>'+say('Фонові сповіщення','Background notifications')+'</summary><p>'+say('За бажанням SQAD надсилатиме загальне повідомлення через зовнішній сервіс ntfy.sh, коли потрібне рішення. Сервіс бачить IP, час та випадкову тему. Будь-хто з темою може читати й надсилати сповіщення. Не передавай посилання. Діє до виходу.','Optional external delivery through ntfy.sh when a decision is needed. The service sees IP, time and a random topic. Anyone with the topic can read or send notifications. Keep it private. Session only.')+'</p><div class="decide"><button type="button" class="btn sm" onclick="pushOption(true)">'+(ops.push?say('Показати тему','Show topic'):say('Увімкнути ntfy','Enable ntfy'))+'</button><button type="button" class="btn sm" onclick="pushOption(false)">'+say('Вимкнути','Disable')+'</button></div><div id="pushOption">'+(ops.push_error?say('Помилка доставки','Delivery failed'):'')+'</div></details>';
+}
+async function pushOption(on){
+  const box=byId('pushOption');
+  try{
+    const result=await api('/api/controls',{action:on?'subscribe':'unsubscribe'});
+    if(!on){box.textContent=say('Вимкнено','Disabled');return}
+    const path='ntfy.sh/sqad-'+result.topic;
+    box.innerHTML='<p>'+say('Підпишись через додаток ntfy або вебсторінку й дозволь сповіщення.','Subscribe via ntfy mobile or web and allow notifications.')+'</p><a class="btn" rel="noreferrer" target="_blank" href="https://'+path+'">ntfy.sh ↗</a><br><img width="180" alt="ntfy QR" src="/api/qr?text='+encodeURIComponent('ntfy://'+path)+'">';
+  }catch(e){box.textContent=e.message}
+}
+async function saveRunSettings(ev){
+  ev.preventDefault();
+  const n=id=>+byId(id).value;
+  const mode=byId('opMode').value,check=byId('opCheck').value;
+  if((mode==='repair'||['node','python','cargo'].includes(check))&&!confirm(say('Дозволити локальні тести та вибрані автоматичні повтори? Можливі витрати токенів.','Allow local tests and selected retries? Charges may apply.')))return;
+  try{
+    const config=await api('/api/controls',{action:'save',mode,check,parallel:n('opParallel'),retries:n('opTries'),day_cap:n('opDay'),task_cap:n('opTask'),daily_cents:Math.round(n('opDailyCost')*100),task_cents:Math.round(n('opTaskCost')*100),prices:STATE.agents.map((a,i)=>({id:a.id,rate:Math.round(n('rate'+i)*100)}))});
+    STATE.operations.config=config;showReport();
+  }catch(e){byId('settingError').textContent=e.message}
+}
+function openMeeting(){
+  const ready=STATE.agents.filter(a=>STATE.chat_agents.includes(a.id)&&!['sleeping','break','cooldown','paused'].includes(a.status)&&!STATE.chat_pending.includes(a.id)&&!(a.current_task&&runningTask(a.current_task))&&!STATE.tasks.some(t=>runningTask(t.id)&&t.crew.includes(a.id)&&!STATE.approval)).slice(0,4);
+  if(ready.length<2)return toast(say('Для наради потрібно щонайменше 2 вільних агенти','Discussion requires at least 2 available agents'));
+  if(pendingImage)return toast(say('Спершу надішли скріншот окремо','Send the screenshot separately first'));
+  byId('meetingTitle').textContent=say('Нарада команди','Team discussion');
+  byId('meetingTopic').value=chatBox.value;
+  byId('meetingTopic').placeholder=say('Що треба вирішити?','What needs a decision?');
+  byId('meetingChair').replaceChildren(...ready.map(a=>new Option(a.name,a.id)));
+  byId('chairLabel').textContent=say('Хто підсумує?','Who summarizes?');
+  byId('meetingHint').textContent=ready.map(a=>a.name).join(', ')+say('. Кожен бачить попередні відповіді. Останній формує пропозицію. Можливі витрати.', '. Each sees previous answers. The last proposes a plan. Charges may apply.');
+  byId('meetingStart').textContent=say('Почати · ','Start · ')+ready.length+say(' викл.',' calls');
+  byId('meetingError').textContent='';
+  byId('meetingView').showModal();
+}
+async function startMeeting(ev){
+  ev.preventDefault();
+  const text=byId('meetingTopic').value.trim(),chair=byId('meetingChair');
+  byId('meetingStart').disabled=true;
+  try{
+    await api('/api/chat',{text,chair:chair.value,approve_calls:chair.options.length,enable_chat:true,task_id:Number(text.match(/^#(\d+)\s/)?.[1])||null});
+    if(chatBox.value.trim()===text)chatBox.value='';
+    CHAT_FILTER='all';MOBILE_CHAT_SENDER='all';byId('meetingView').close();sizeComposer()
+  }catch(e){byId('meetingError').textContent=e.message}finally{byId('meetingStart').disabled=false}
+}
+
+const roleKeys=['plan','build','review'];
+const roleTitle=key=>({lead:say('Координатор','Coordinator'),plan:say('Планування','Planning'),build:say('Реалізація','Implementation'),review:say('Рев’ю','Code review')})[key];
+function flowKeys(write,count){
+  return write?(count===3?roleKeys:count===2?['build','review']:['build']):count===2?['plan','review']:['plan'];
+}
+function assigned(a){
+  return roleKeys.filter(k=>STATE.roles[k].includes(a.id)).map(roleTitle).join(' · ')||a.role;
+}
+function eligible(a,k){
+  return (k!=='build'||a.can_write&&!a.cli_cmd.startsWith('agy '))&&(!STATE.roles[k].length||STATE.roles[k].includes(a.id))
+}
+function editRoles(){
+  const edit=LOCAL&&!STATE.network.lan_enabled;
+  byId('rolesTitle').textContent=say('Ролі в проєкті','Project roles');
+  byId('roleHelp').textContent=say('Вибери одного або кількох агентів для кожного етапу. Без позначок підходить будь-який доступний агент з потрібними правами. На кожен етап запускається один агент.','Select eligible agents per stage. An empty column allows any available agent with the required permissions. Only one agent runs per stage.');
+  const grid=byId('roleGrid');
+  grid.replaceChildren();
+  for(const h of [say('Агент','Agent'),...roleKeys.map(roleTitle)]){
+    const cell=document.createElement('strong');cell.textContent=h;grid.append(cell)
+  }
+  for(const a of STATE.agents){
+    const name=document.createElement('div');
+    name.textContent=a.name;
+    if(!STATE.chat_agents.includes(a.id))name.append(document.createElement('br'),document.createTextNode(say('Недоступний','Unavailable')));
+    grid.append(name);
+    for(const key of roleKeys){
+      const label=document.createElement('label'),c=document.createElement('input');
+      c.type='checkbox';c.checked=STATE.roles[key].includes(a.id);
+      c.disabled=!edit||key==='build'&&(!a.can_write||a.cli_cmd.startsWith('agy '));
+      c.name=key;c.value=a.id;c.setAttribute('aria-label',a.name+' · '+roleTitle(key));
+      label.append(c);grid.append(label)
+    }
+  }
+  byId('handoffLabel').textContent=say('Максимум токенів у звіті для наступного агента','Estimated token limit for the next agent’s handoff');
+  byId('handoff').value=STATE.roles.handoff;
+  byId('handoff').disabled=!edit;
+  byId('roleSave').hidden=!edit;byId('roleError').textContent='';
+  byId('roleSave').textContent=say('Зберегти ролі','Save roles');
+  byId('rolesView').showModal()
+}
+async function saveRoles(ev){
+  ev.preventDefault();
+  const data=new FormData(ev.target);
+  const roles=Object.fromEntries(roleKeys.map(k=>[k,data.getAll(k)]));
+  roles.handoff=+byId('handoff').value;
+  try{
+    STATE.roles=await api('/api/roles',roles);
+    byId('rolesView').close();
+    if(byId('teamView').open)teamSteps();
+    toast(say('Ролі збережено','Roles saved'));
+  }catch(e){byId('roleError').textContent=e.message}
+}
+
+function workBar(s){
+  const o=s.overview||{stack:[],commit:''};
+  const calls=s.usage.reduce((n,row)=>n+row.calls,0);
+  const info=[(o.stack||[]).join(' + ')||s.config.project_name,s.git_branch,(o.changes??'–')+' Δ',calls+' CLI'];
+  byId('workBrief').textContent=(paired(s)?'Tailscale · '+(s.phone.control?say('Керування','Control'):say('Перегляд','View only'))+' · '+hoursLeft(s.phone):info.join(' · '));
+  byId('workBrief').title=o.commit||'';
+  byId('rolesButton').hidden=s.network.lan_enabled;
+  byId('rolesButton').textContent=byId('chooseRoles').textContent=say('Ролі','Roles');
+  byId('planButton').hidden=!canDrive(s)||!s.config.setup_completed||!s.chat_agents.length;
+  byId('planButton').textContent=say('Завдання команді','Assign work');
+  byId('planButton').disabled=!!s.active_job;
+  byId('chatAssign').hidden=byId('planButton').hidden;
+  byId('chatAssign').disabled=!!s.active_job;
+  byId('chatAssign').textContent=say('Доручити','Assign');
+}
+function usageView(){
+  const s=STATE, o=s.overview||{stack:[],commit:''}, box=byId('usageBody');
+  const last=s.tasks.find(x=>x.id===s.active_job)||[...s.tasks].reverse().find(t=>t.status!=='done');
+  byId('usageTitle').textContent=s.config.project_name;
+  box.innerHTML='<b>'+esc((o.stack||[]).join(' + '))+' · '+esc(s.git_branch)+' · '+(o.changes??'–')+' Δ</b><p>'+esc(o.commit||'')+'</p>';
+  if(last){
+    const b=document.createElement('button');
+    b.className='btn sage';b.textContent=say('Відкрити #','Continue #')+last.id+' · '+last.title;
+    b.onclick=()=>{byId('usageView').close();openTask(last.id)};box.append(b)
+  }
+  const price=say('USD за 1 млн токенів','USD per 1M tokens');
+  box.insertAdjacentHTML('beforeend','<small>'+say('Оцінка лише тексту запитів та відповідей. Внутрішні кроки CLI не враховано. Тарифи зберігаються в браузері.','Estimates cover prompt and reply text only. Internal CLI steps are excluded. Rates are saved in this browser.')+'</small>');
+  for(const row of s.usage){
+    const part=document.createElement('section');
+    part.innerHTML='<b>'+esc(row.agent)+' · '+row.calls+' CLI · '+row.seconds+'s · '+row.errors+' '+say('помилок','errors')+'</b><p>↑ '+row.input+' · ↓ '+row.output+' tokens</p><small>'+price+'</small><div class="decide"><input type="number" min="0" class="inp" style="width:30%" placeholder="↑ Input"><input type="number" min="0" class="inp" style="width:30%" placeholder="↓ Output"><output></output></div>';
+    const [a,b]=part.querySelectorAll('input');
+    const key='sqad.rates.'+row.agent;
+    [a.value,b.value]=(localStorage.getItem(key)||',').split(',');
+    const recalc=()=>{part.querySelector('output').textContent=a.value&&b.value?'≈ $'+((row.input*a.value+row.output*b.value)/1e6).toFixed(4):''};
+    part.oninput=()=>{localStorage.setItem(key,[a.value,b.value].join(','));recalc()};
+    recalc();box.append(part);
+  }
+  byId('usageView').showModal();
+}
+
+function initCoordinator(){
+  const picker=byId('coordinator');
+  picker.replaceChildren(new Option(say('Я розподіляю роботу','I assign the work'),''));
+  const prev=[...STATE.tasks].reverse().find(t=>t.crew?.length);
+  for(const a of STATE.agents.filter(a=>STATE.chat_agents.includes(a.id))){
+    const option=new Option(a.name,a.id);
+    option.disabled=a.status!=='idle'||STATE.chat_pending.includes(a.id);
+    picker.add(option);
+    if(!option.disabled&&prev?.flow?.length&&prev.crew[0]===a.id)picker.value=a.id;
+  }
+  byId('leadLabel').textContent=say('Хто координує роботу?','Who coordinates the work?');
+  byId('askLabel').textContent=say('Питати мене перед кожним наступним етапом','Ask me before each subsequent step');
+  const mode=STATE.operations.config.mode;
+  byId('askEach').checked=mode?mode==='ask':prev?.ask_each??!!picker.value;
+}
+function delegateSteps(){
+  const lead=byId('coordinator').value,write=byId('teamWrite').checked;
+  const root=byId('stages');
+  root.replaceChildren();
+  const candidates=STATE.agents.filter(a=>a.id!==lead&&STATE.chat_agents.includes(a.id)&&a.status==='idle'&&!STATE.chat_pending.includes(a.id));
+  const firstWriter=write&&candidates.find(a=>eligible(a,'build'));
+  let hasPlan=false;
+  for(const a of candidates){
+    const row=document.createElement('div');row.className='stage-head';row.dataset.agent=a.id;
+    const label=document.createElement('b');label.textContent=a.name;
+    const sel=document.createElement('select');sel.className='inp';sel.setAttribute('aria-label',a.name);
+    sel.add(new Option(say('Пропустити','Skip'),''));
+    const roles=roleKeys.filter(k=>(write||k!=='build')&&eligible(a,k));
+    for(const key of roles)sel.add(new Option(roleTitle(key),key));
+    const key=a===firstWriter?'build':roles.find(k=>STATE.roles[k].includes(a.id))||(!hasPlan&&roles.includes('plan')?'plan':roles.includes('review')?'review':roles[0]);
+    if(key==='plan')hasPlan=true;
+    if(key)sel.value=key;
+    sel.onchange=delegationSummary;
+    row.append(label,sel);root.append(row);
+  }
+  delegationSummary();
+}
+function teamRequest(){
+  const lead=byId('coordinator').value;
+  const request={goal:byId('goal').value.trim(),write:byId('teamWrite').checked,ask_each:byId('askEach').checked,crew:[],steps:[],flow:[]};
+  if(lead){
+    request.crew.push(lead);request.flow.push('lead');
+    request.steps.push(say('Розподіли роботу між учасниками.','Assign work to the selected team.'));
+    for(const key of roleKeys)for(const row of byId('stages').children){
+      if(row.querySelector('select').value!==key)continue;
+      request.crew.push(row.dataset.agent);request.flow.push(key);request.steps.push(roleTitle(key));
+    }
+  }else{
+    for(const row of byId('stages').children){
+      request.crew.push(row.querySelector('select').value);
+      request.steps.push(row.querySelector('textarea').value.trim())
+    }
+  }
+  request.approve_calls=request.crew.length;
+  return request;
+}
+function delegationSummary(){
+  const data=teamRequest(),n=data.crew.length;
+  const error=n<2||n>8?say('Вибери від 1 до 7 інших агентів.','Select 1 to 7 other agents.'):data.write&&!data.flow.includes('build')?say('Для змін потрібен виконавець.','Select an implementer to allow edits.'):'';
+  byId('teamError').textContent=error;
+  byId('approveTeam').disabled=!!error;
+  byId('approveTeam').textContent=say('Доручити · ','Delegate · ')+n+say(' викл.',' calls');
+  byId('teamCost').textContent=data.crew.join(' → ')+' · '+(data.ask_each?say('Після розподілу робіт я підтверджую кожен етап.','I approve each step after planning.'):say('Усі вибрані етапи виконаються без пауз.','All selected steps will run without pauses.'))+' '+say('Можливі витрати токенів.','Charges may apply.');
+}
+function decisionPanels(s){
+  const req=s.approval,tk=req&&s.tasks.find(t=>t.id===req.task);
+  for(const box of document.querySelectorAll('.approvalBox')){
+    box.hidden=!tk||!canDrive(s);
+    if(box.hidden){box.replaceChildren();continue}
+    const i=req.stage;
+    const role=tk.flow?.length?tk.flow[i]:flowKeys(['fix','design'].includes(tk.kind),tk.crew.length)[i];
+    const who=tk.flow?.length?'@'+tk.crew[0]+' → ':'';
+    box.innerHTML='<b>#'+tk.id+' · '+esc(who+'@'+tk.crew[i])+' · '+roleTitle(role)+'</b><p></p><div class="decide"><button class="btn sm sage">'+say('Дозволити етап','Approve step')+'</button><button class="btn sm">'+say('Зупинити','Stop')+'</button></div>';
+    box.querySelector('p').textContent=tk.plans[i].title;
+    const extra=document.createElement('input');extra.maxLength=400;extra.className='inp';extra.placeholder=say('Уточнення для виконавця (необов’язково)','Optional instruction for this step');
+    extra.value=box.dataset.key===req.key?box.dataset.note||'':'';
+    box.dataset.key=req.key;box.dataset.note=extra.value;
+    extra.oninput=()=>box.dataset.note=extra.value;box.querySelector('.decide').before(extra);
+    const buttons=box.querySelectorAll('button');
+    const discuss=document.createElement('button');
+    discuss.className='btn sm';discuss.textContent=say('Обговорити','Discuss');
+    discuss.onclick=()=>{
+      if(!chatBox.value.trim())chatBox.value='#'+tk.id+' @all ';
+      startChat();chatBox.setSelectionRange(chatBox.value.length,chatBox.value.length)
+    };
+    buttons[1].before(discuss);
+    buttons[0].disabled=tk.crew.slice(i).some(id=>s.chat_pending.includes(id));
+    buttons.forEach((b,j)=>b.onclick=async()=>{
+      buttons.forEach(btn=>btn.disabled=true);
+      try{await api('/api/decision',{key:req.key,approve:j===0,note:extra.value})}
+      catch(e){buttons.forEach(btn=>btn.disabled=false);toast(e.message)}
+    });
+  }
+}
+function assignFromChat(){
+  if(pendingImage)return toast(say('Спочатку надішли зображення в чат.','Send the image in chat first.'));
+  planTeam(chatBox.value.trim());
+}
+
+function planTeam(prefill=''){
+  if(!canDrive(STATE))return;
+  initCoordinator();
+  byId('teamTitle').textContent=say('План команди','Team plan');
+  byId('scopeLabel').textContent=say('Дозволити зміни в окремій копії Git','Allow edits in a separate Git worktree');
+  byId('goal').placeholder=say('Що має зробити команда?','What should the team accomplish?');
+  byId('goal').value=prefill||chatBox.value.trim();
+  byId('teamWrite').checked=false;
+  byId('stages').replaceChildren();
+  teamSteps(true);
+  byId('teamView').showModal();
+  byId('goal').focus()
+}
+
+function teamSteps(reset=false){
+  const delegated=!!byId('coordinator').value;
+  byId('stageCount').hidden=delegated;
+  byId('askRow').hidden=false;
+  if(delegated)return delegateSteps();
+  const write=byId('teamWrite').checked;
+  if(reset)byId('stageCount').value=write?'2':'1';
+  const count=byId('stageCount');
+  const names=write?[say('Реалізація','Implementation'),say('Реалізація → рев’ю','Implement → review'),say('План → код → рев’ю','Plan → code → review')]:[say('Лише план','Plan only'),say('План → рев’ю','Plan → review')];
+  const num=Math.min(+count.value||1,names.length);
+  count.replaceChildren(...names.map((title,i)=>new Option((i+1)+' · '+title,String(i+1))));
+  count.value=String(num);
+  const keys=flowKeys(write,num);
+  byId('askRow').hidden=num===1;
+  const instructions={
+    plan:say('Знайди потрібні файли, склади план і визнач критерії перевірки.','Identify files, propose a plan and define acceptance checks.'),
+    build:say('Реалізуй зміни та запусти доречні тести.','Implement the change and run relevant tests.'),
+    review:write?say('Перевір зміни, результати тестів і ризики.','Check the diff, test results and risks.'):say('Перевір обґрунтованість плану та ризики.','Check the plan and identify risks.')
+  };
+  const available=STATE.agents.filter(a=>STATE.chat_agents.includes(a.id)&&a.status==='idle'&&!STATE.chat_pending.includes(a.id));
+  const root=byId('stages'),old={};
+  for(const row of root.children)old[row.dataset.role]={id:row.querySelector('select').value,step:row.querySelector('textarea').value};
+  root.replaceChildren();
+  const used=new Set(),choices={};
+  let missing='';
+  for(const key of ['build','review','plan'].filter(k=>keys.includes(k))){
+    const list=available.filter(a=>eligible(a,key));
+    const chosen=list.find(a=>a.id===old[key]?.id)||list.find(a=>!used.has(a.id))||list[0];
+    if(chosen)used.add(chosen.id);else missing=roleTitle(key);
+    choices[key]={list,chosen};
+  }
+  keys.forEach((key,i)=>{
+    const row=document.createElement('section'),{list,chosen}=choices[key];
+    row.dataset.role=key;
+    row.innerHTML='<div class="stage-head"><b>'+(i+1)+' · '+roleTitle(key)+'</b><select class="inp" required></select></div><textarea class="inp" required rows="2" maxlength="250"></textarea>';
+    const select=row.querySelector('select');
+    select.setAttribute('aria-label',roleTitle(key));
+    for(const a of list)select.add(new Option(a.name,a.id));
+    if(chosen)select.value=chosen.id;
+    row.querySelector('textarea').value=old[key]?.step??instructions[key];root.append(row);
+  });
+  byId('teamCost').textContent=say('Робота від останнього коміту. Кожен запуск може витрачати токени. ','Starts from the last commit. Each run may incur charges. ')+(num>1?say('Передача звіту до ','Handoff up to ')+STATE.roles.handoff+say(' токенів.',' tokens.'):'');
+  byId('teamError').textContent=missing?missing+say(' · немає доступного агента. Перевір ролі.',' · no available agent. Check role assignments.'):'';
+  byId('approveTeam').disabled=!!missing;
+  byId('approveTeam').textContent=say('Запустити · ','Run · ')+num+say(num===1?' виклик':' виклики',num===1?' call':' calls');
+}
+async function startTeam(ev){
+  ev.preventDefault();
+  const b=byId('approveTeam');
+  if(b.disabled)return;
+  const request=teamRequest(),goal=request.goal;
+  b.disabled=true;
+  try{
+    const result=await api('/api/team',request);
+    byId('teamView').close();
+    if(chatBox.value.trim()===goal)chatBox.value='';
+    toast('#'+result.id+' · '+(result.result.startsWith('dispatched')?say('Команда почала роботу','Team started'):result.result));
+  }catch(e){byId('teamError').textContent=e.message}finally{b.disabled=false}
+}
+async function inspectPatch(id){
+  const dlg=byId('patchView'),b=byId('applyPatch');
+  try{
+    const p=await api('/api/changes',{id,action:'preview'});
+    byId('patchTitle').textContent='#'+id+' · '+(p.undo?say('Скасування змін','Undo changes'):say('Перевір зміни','Inspect changes'));
+    byId('patchScope').textContent=p.undo?say('Буде скасовано показаний патч у поточному проєкті.','Reverse this patch in the current project.'):say('Зміни запишуться в проєкт без коміту.','Update project files without committing.');
+    byId('patchDiff').textContent=p.stats+'\n'+p.diff;
+    byId('patchError').textContent='';
+    b.textContent=p.undo?say('Скасувати цей патч','Undo this patch'):say('Застосувати до проєкту','Apply to project');
+    b.disabled=false;
+    b.onclick=async()=>{
+      b.disabled=true;
+      try{
+        await api('/api/changes',{id,base:p.base,tree:p.tree,action:p.undo?'undo':'apply'});
+        dlg.close();toast(p.undo?say('Патч скасовано','Patch reversed'):say('Зміни застосовано','Changes applied'));
+      }catch(e){byId('patchError').textContent=e.message}
+    };
+    dlg.showModal()
+  }catch(e){toast(e.message)}
+}
+
 function firstSteps(s){
-  const local=LOCAL&&!s.network?.lan_enabled, ready=s.chat_agents||[];
+  const local=canDrive(s), ready=s.chat_agents||[];
+  if(paired(s)&&!local)return '<h2>'+say('Лише перегляд','View only')+'</h2><p>'+say('На ПК можна дозволити керування під час підключення.','Enable control on your PC when pairing.')+'</p>';
   const hint=!local?say('У LAN видно дошку. Запуск ШІ доступний на ПК у локальному режимі.','LAN view. Start AI jobs on your computer in local mode.')
     :!ready.length?say('SQAD не знайшов CLI. Перевір команду в налаштуваннях. Задачі вже можна планувати.','No CLI detected. Check your team in Setup. You can already plan tasks.')
     :say('Обговори ідею в чаті або постав задачу. Запусти її на дошці й перевір результат.','Talk through an idea in chat or create a task. Run it from the board, then review the result.');
   return '<small>'+esc(s.config.project_name)+' · '+(esc(ready.map(a=>'@'+a).join(' '))||'0 CLI')+'</small><h2>'+say('З чого почнемо?','What should we work on?')+'</h2><p>'+hint+'</p>'+
-    (local&&s.documents.length?'<button class="btn sm sage" style="margin-bottom:4px" onclick="openNotes()">'+say('Прочитати документи','Read documents')+' · '+s.documents.length+' ↗</button>':'')+
+    (LOCAL&&local&&s.documents.length?'<button class="btn sm sage" style="margin-bottom:4px" onclick="openNotes()">'+say('Прочитати документи','Read documents')+' · '+s.documents.length+' ↗</button>':'')+
     '<div class="decide"><button class="btn primary" onclick="openNewTask()">＋ '+say('Створити задачу','Create task')+'</button>'+
     (!local?'':ready.length?'<button class="btn sage" onclick="startChat()">'+say('Написати команді','Message team')+' ↗</button>':'<button class="btn" onclick="openOnboarding(true)">'+say('Налаштувати команду','Team setup')+'</button>')+'</div>'+
     (local&&ready.length?'<div class="decide"><button class="m-chip" onclick="startChat(1)">'+say('Попросити макет','Ask for a mockup')+'</button>'+
@@ -3346,7 +4268,7 @@ function startChat(mode){
   sizeComposer();chatBox.focus();
 }
 function cardActions(tk,s){
-  const id=tk.id,local=LOCAL&&!s.network?.lan_enabled;
+  const id=tk.id,local=canDrive(s);
   const btn=(fn,label,style='')=>'<button class="btn sm '+style+'" onclick="'+fn+'('+id+')">'+label+'</button>';
   const info=tk.status==='review'?tk.summary:tk.status==='queue'?tk.owner_note:'';
   let actions='';
@@ -3354,7 +4276,7 @@ function cardActions(tk,s){
     const waiting=(tk.depends_on||[]).filter(x=>s.tasks.find(t=>t.id===x)?.status!=='done');
     if(waiting.length)actions=esc(say('Чекає на ','Waiting on ')+waiting.map(x=>'#'+x).join(', '));
     else if(!local)actions=say('Запуск на ПК','Run locally on PC');
-    else if(s.active_job)actions=say('Виконується #','Running #')+s.active_job;
+    else if(s.active_job&&(tk.crew.length||s.running.length>=s.operations.config.parallel||s.tasks.some(t=>runningTask(t.id)&&t.crew.length)))actions=say('Виконується #','Running #')+s.active_job;
     else if(!s.chat_agents.length)actions=btn('openOnboarding',say('Налаштувати ШІ','Set up AI'));
     else actions=btn('runOne',say('▶ Запустити','▶ Run task'),'sage');
   }else if(tk.status==='review'){
@@ -3364,9 +4286,14 @@ function cardActions(tk,s){
   }else if(tk.status==='needs_owner'){
     actions=btn('sendBack',say('↺ У чергу','↺ Requeue'),'ochre')+btn('openTask',say('Деталі','Details'));
   }else if(tk.status==='in_progress'){
-    actions=s.active_job===id?say('● ШІ працює','● AI working'):btn('toReview',say('На перевірку','To review'));
+    actions=s.approval?.task===id?say('Потрібен дозвіл','Approval required'):runningTask(id)?'':btn('toReview',say('На перевірку','To review'));
   }
-  return (info?'<div class="brief-note">'+esc(info.slice(0,280))+'</div>':'')+
+
+  if(paired(s)&&!local)actions=['review','done'].includes(tk.status)&&tk.worker_id?btn('openResult',say('Файли','Files')):'';
+  if(local&&LOCAL&&tk.worker_id&&['fix','design'].includes(tk.kind)&&['review','done'].includes(tk.status))actions+=btn('inspectPatch',tk.applied?say('↶ Скасувати патч','↶ Undo patch'):say('± Зміни','± Changes'),'ochre');
+  const log=recentEvent(id);
+  const history=log?'<button class="stage-mark" onclick="event.stopPropagation();showReport('+id+')">↗ '+say('Журнал','Activity')+' · '+esc(phaseLabel(log.kind))+'</button>':'';
+  return activityBadge(tk)+stagesLine(tk)+history+(info?'<div class="brief-note">'+esc(info.slice(0,280))+'</div>':'')+
     (actions?'<div class="decide" onclick="event.stopPropagation()">'+actions+'</div>':'');
 }
 async function runOne(id){
@@ -3374,7 +4301,7 @@ async function runOne(id){
   if(!tk||tk.status!=='queue')return;
   if(STATE.git_branch==='no-git')return toast(say('Відкрий корінь Git-проєкту з першим комітом','Open the Git project root with at least one commit'));
   const mode=['fix','design'].includes(tk.kind)?say('Може змінювати файли в окремій копії Git.','Can edit files in a separate Git worktree.'):say('Лише читання.','Read only.');
-  if(!confirm('#'+id+' · '+tk.title+'\n'+(tk.assignee||'Auto')+' · '+mode+'\n\n'+
+  if(!confirm('#'+id+' · '+tk.title+'\n'+(tk.crew?.length?tk.crew.join(' → ')+' · '+tk.crew.length+' CLI':tk.assignee||'Auto')+' · '+mode+'\n\n'+
     say('Запустити цю задачу з останнього коміту? Провайдер отримає контекст проєкту. Можливі витрати.','Run this task from the last commit? Project context goes to the provider. Charges may apply.')))return;
   try{
     const res=await api('/api/tasks/'+id+'/run',{approved_task:id});
@@ -3418,7 +4345,7 @@ function flyCards(moves){
     ghost.classList.add('flight');ghost.inert=true;ghost.setAttribute('aria-hidden','true');
     Object.assign(ghost.style,{left:rect.left+'px',top:rect.top+'px',width:rect.width+'px',height:rect.height+'px',transformOrigin:'top left'});
     document.body.appendChild(ghost);
-    const duration=430;
+    const duration=610;
     const move=ghost.animate([{transform:'translate(0,0)'},{transform:'translate('+(dx*.5+(Math.abs(dx)<5?12:0))+'px,'+(dy*.5-18)+'px) rotate(-1deg)',offset:.46},{transform:'translate('+dx+'px,'+dy+'px) scale('+Math.min(1,end.width/rect.width)+')',opacity:.1}],{duration,easing:'cubic-bezier(.22,.68,.32,1)'});
     move.onfinish=move.oncancel=()=>ghost.remove();
     dest?.animate([{opacity:0},{opacity:0,offset:.56},{opacity:1}],{duration});
@@ -3440,14 +4367,18 @@ async function sendChat() {
   const resume=['/resume','@all resume','@усім старт'].includes(text.toLowerCase());
   const control=resume||['/pause','@all pause','@усім пауза'].includes(text.toLowerCase());
   if(STATE.config.live_cli && resume&&!confirm(LANG==='uk'?'Запустити чергу через CLI з можливими витратами токенів?':'Start the CLI task queue? Provider charges may apply.'))return;
-  const enable_chat=LOCAL&&!STATE.network?.lan_enabled&&!STATE.chat_live&&!control;
-  if(enable_chat && !confirm(LANG==='uk'?'Увімкнути ШІ-чат до закриття сервера? Команда CLI отримає повідомлення й контекст проєкту. Можливі витрати токенів. Звичайне повідомлення може піти кільком агентам.':'Enable AI chat until the server stops? Messages and project context go to a CLI provider and may incur costs. A message may reach multiple agents.'))return;
+
+  if(paired(STATE)&&(control||!canDrive(STATE)))return toast(say('Доступно лише на ПК','Available on the PC only'));
+  const enable_chat=canDrive(STATE)&&(!STATE.chat_live||paired(STATE))&&!control;
+  if(paired(STATE)&&!phoneChat&&!confirm(say('Дозволити ШІ-чат на цій вкладці? Провайдер може отримати контекст проєкту та списати токени.','Enable AI chat in this tab? Providers receive context. Charges may apply.')))return;
+  if(enable_chat && LOCAL && !confirm(LANG==='uk'?'Увімкнути ШІ-чат до закриття сервера? Команда CLI отримає повідомлення й контекст проєкту. Можливі витрати токенів. У режимі «Всі» запит отримають кілька агентів.':'Enable AI chat until the server stops? Messages and project context go to a CLI provider and may incur costs. All mode sends requests to multiple agents.'))return;
   inp.readOnly=true;
   try {
     CHAT_FILTER='all';MOBILE_CHAT_SENDER='all';
     document.querySelectorAll('.chat-filters .f-btn').forEach(b=>b.classList.toggle('active',b.dataset.f==='all'));
     const feed=document.getElementById('chatFeed');feed.scrollTop=feed.scrollHeight;
     await api('/api/chat', { text, is_owner:true, task_id, enable_chat, broadcast_all: CHAT_ALL_MODE&&!pendingImage, image:pendingImage||undefined });
+    if(paired(STATE))phoneChat=true;
     inp.value='';clearImage();sizeComposer();chatBox.focus();
   } catch(e){
     const msg=LANG==='uk' && e.message.startsWith('Claude Code CLI not found')
@@ -3460,8 +4391,8 @@ function fillAssignees(select,kind,current){
   const writes=['fix','design'].includes(kind);
   select.replaceChildren(new Option(say('Автоматично','Auto'),''),...STATE.agents.map(a=>{
     const missing=!STATE.chat_agents.includes(a.id);
-    const denied=writes&&(!a.can_write||a.cli_cmd.startsWith('agy '));
-    const option=new Option(a.name+(missing?' · No CLI':denied?say(' · читання',' · read only'):''),a.id);
+    const denied=!eligible(a,writes?'build':kind==='review'?'review':'plan');
+    const option=new Option(a.name+(missing?' · No CLI':denied?say(' · немає дозволу',' · not eligible'):''),a.id);
     option.disabled=denied||missing;return option;
   }));
   select.value=[...select.options].some(o=>o.value===current&&(!o.disabled||select.id==='editAssignee'))?current:'';
@@ -3557,7 +4488,7 @@ async function refreshOpenTask() {
       </select>
     </div>
     ${['queue','review','done'].includes(tk.status)?cardActions(tk,STATE):''}
-    ${tk.description ? `<div>${esc(tk.description)}</div>` : ''}
+    ${tk.description&&tk.description!==tk.title ? `<div>${esc(tk.description)}</div>` : ''}
     ${tk.blocked_reason ? `<div class="k-note">${esc(tk.blocked_reason)}</div>` : ''}
     <div><div style="font-size:11px;color:var(--muted);margin-bottom:4px">${esc(t('fFiles'))}</div>${filesHtml}</div>
     ${tk.status==='needs_owner' || tk.status==='queue'?`<div style="display:flex;gap:6px;flex-wrap:wrap">
@@ -3567,7 +4498,7 @@ async function refreshOpenTask() {
     </div>`:''}
     <div>
       <div class="plan-title" style="align-items:center;justify-content:space-between;margin-bottom:6px">
-        <b>Task → Plan → Sub-plan</b>
+        <b>${say('Етапи роботи','Steps')}</b>
         <div style="display:flex;gap:5px"><input id="newPlanInp" class="inp" style="padding:3px 7px;font-size:11.5px" placeholder="+ Plan step…" onkeydown="if(event.key==='Enter')addPlan(${tk.id})"><button class="btn sm sq ochre" onclick="addPlan(${tk.id})">+ Plan</button></div>
       </div>
       <div style="display:flex;flex-direction:column;gap:7px">${plansHtml}</div>
@@ -3576,7 +4507,7 @@ async function refreshOpenTask() {
     ${capHtml}
     <div class="grid2" style="border-top:1px solid var(--outline);padding-top:10px">
       <div>
-        <div style="font-size:11.5px;font-weight:600;margin-bottom:5px">Review Gate (Circuit Breaker @ ${tk.max_review_rounds})</div>
+        <div style="font-size:11.5px;font-weight:600;margin-bottom:5px">${say('Рев’ю · ліміт','Review limit')} ${tk.max_review_rounds}</div>
         <select id="rvAgent" class="inp" aria-label="Reviewer" style="width:100%;margin-bottom:5px">
           ${STATE.agents.filter(a=>![tk.author,tk.assignee,tk.worker_id].some(x=>x===a.id||x===a.name)).map(a=>`<option value="${esc(a.id)}">${esc(a.name)}</option>`).join('')}
         </select>
@@ -3585,11 +4516,16 @@ async function refreshOpenTask() {
         <div style="display:flex;gap:6px"><button class="btn sm sq sage" onclick="submitReview(${tk.id},'approve')">✓ Approve</button><button class="btn sm sq ochre" onclick="submitReview(${tk.id},'return')">↺ Return (+1)</button></div>
       </div>
       <div>
-        <div style="font-size:11.5px;font-weight:600;margin-bottom:5px">Owner Decision</div>
+        <div style="font-size:11.5px;font-weight:600;margin-bottom:5px">${say('Рішення власника','Owner decision')}</div>
         <input id="owNote" class="inp" style="width:100%;margin-bottom:6px" placeholder="Directive…" value="${esc(tk.owner_note)}" />
         <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm sq" onclick="quickOwner(${tk.id},'note',document.getElementById('owNote').value)">Save note</button><button class="btn sm sq" onclick="quickOwner(${tk.id},'requeue',document.getElementById('owNote').value)">↺ Requeue</button><button class="btn sm sq" onclick="moveStatus(${tk.id},'review')">→ Review</button></div>
       </div>
     </div>`;
+
+  if(paired(STATE)||tk.crew?.length){
+    body.querySelectorAll('.plan-box input,.plan-box button,.plan-title>div').forEach(el=>el.hidden=true);
+    if(byId('editAssignee'))byId('editAssignee').parentElement.hidden=true;
+  }
   if(byId('editAssignee'))fillAssignees(byId('editAssignee'),tk.kind,tk.assignee||'');
   const saved=drafts.get(tk.id)||{};
   for(const el of body.querySelectorAll('input[id],select[id]')){
@@ -3691,32 +4627,48 @@ window.addEventListener('keydown', ev => {
 function tick(data){
   if(!STATE)return;
   Object.assign(STATE,data);
+  pairClock(STATE.phone);
+  document.querySelectorAll('[data-live-since]').forEach(el=>el.textContent=liveTime(+el.dataset.liveSince));
   document.getElementById('llRam').textContent=`RAM: ${(data.ram_mb_x10/10).toFixed(1)} MB`;
   document.querySelectorAll('[data-agent]').forEach(el=>{
     const a=STATE.agents.find(a=>a.id===el.dataset.agent);if(!a)return;
-    const st=cuteStatusLabel(a,STATE.config.paused_all,data.now_unix);
+    const st=agentStatus(a,STATE.config.paused_all,data.now_unix);
     el.textContent=st.icon+' '+st.text;
   });
   document.querySelectorAll('[data-start]').forEach(el=>{
     el.textContent=`⚡ ${fmtElapsed(Number(el.dataset.start),data.now_unix)}·${el.dataset.tokens}t`;
   });
 }
-let delay=750;
+let delay=750,events=null,retryTimer,lastEvent=0;
+function recoverStream(){
+  if(!document.hidden&&navigator.onLine&&(!events||events.readyState===2||Date.now()-lastEvent>12000))connectSSE();
+}
+document.addEventListener('visibilitychange',recoverStream);
+window.addEventListener('online',recoverStream);
+window.addEventListener('pageshow',e=>{if(e.persisted)recoverStream()});
+setInterval(()=>{if(events?.readyState===1)recoverStream()},6000);
 function connectSSE() {
   const dot = document.getElementById('liveDot'), ll = document.getElementById('llSse');
-  const es = new EventSource('/api/events');
+  clearTimeout(retryTimer);
+  events?.close();
+  const es=events=new EventSource('/api/events');
+  lastEvent=Date.now();
   es.onmessage=ev=>{
+    if(es!==events)return;
+    lastEvent=Date.now();
     try {render(JSON.parse(ev.data));delay=750;dot.classList.remove('off');document.getElementById('mLiveDot').classList.remove('off');ll.textContent='SSE LIVE';ll.style.color='var(--sage)';}
     catch(err){console.error(err);ll.textContent='STATE ERROR';toast(err.message);}
   };
-  es.addEventListener('tick',ev=>tick(JSON.parse(ev.data)));
+  es.addEventListener('tick',ev=>{if(es===events){lastEvent=Date.now();tick(JSON.parse(ev.data))}});
   es.onerror=async()=>{
+    if(es!==events)return;
     dot.classList.add('off');document.getElementById('mLiveDot').classList.add('off');ll.textContent='RECONNECT';ll.style.color='var(--red)';es.close();
     try {
       const res=await fetch('/api/state',{signal:AbortSignal.timeout(4000)});
       if(res.status===401){location.replace('/');return;}
     }catch{}
-    setTimeout(connectSSE,delay+Math.random()*300);
+    if(es!==events)return;
+    retryTimer=setTimeout(connectSSE,delay+Math.random()*300);
     delay=Math.min(15000,delay*2);
   };
 }

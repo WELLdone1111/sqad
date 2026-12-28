@@ -72,6 +72,8 @@ pub struct AppState {
     pub env_tools: Json,
     pub lan_enabled: bool,
     pub listen_port: u16,
+    pub phone: Option<crate::phone::Link>,
+    pub phone_stop: Option<Arc<std::sync::atomic::AtomicBool>>,
     pub access_pin: String,
     pub net_endpoints: Vec<NetEndpoint>,
     pub config: Config,
@@ -88,6 +90,8 @@ pub struct AppState {
     pub auth: crate::http::Auth,
     pub git: (String, String),
     pub repo_index: String,
+    pub approval: Option<crate::coordination::Approval>,
+    pub ops: crate::operations::Operations,
     pub active_job: Option<u32>,
     pub pending_job: Option<crate::runner::Job>,
     pub chat_live: bool,
@@ -97,6 +101,9 @@ pub struct AppState {
     brief_on_disk: bool,
     pub generation: u32,
     pub notes: crate::workspace::Notes,
+    pub overview: Json,
+    pub roles: crate::team::Roles,
+    pub usage: Vec<crate::team::Usage>,
 }
 
 pub type SharedState = Arc<Mutex<AppState>>;
@@ -180,14 +187,14 @@ impl AppState {
         let saved_brief = read_storage(&brief_path)?;
         let brief = saved_brief.clone().unwrap_or(default_brief);
         let interrupted = parsed.as_ref().and_then(|v| v.get_u32("running_cli"));
-        let mut st = if let Some(data) = parsed {
+        let mut st = if let Some(data) = &parsed {
             Self::from_json(
                 project_dir,
                 sqad_dir,
                 browser_installed,
                 env_tools,
                 brief,
-                &data,
+                data,
             )
         } else {
             Self::default_state(
@@ -208,17 +215,37 @@ impl AppState {
                 fact.text="Use the scoped task capsule and report verifiable results.".into();
             }
         }
-        if let Some(id) = interrupted {
+        let mut old: Vec<u32> = interrupted.into_iter().collect();
+        if let Some(v) = parsed.as_ref() {
+            if let Some(o) = v.get("operations") {
+                st.ops.restore(o)
+            }
+            if let Some(list) = v.get("running_extra").and_then(Json::as_arr) {
+                old.extend(list.iter().filter_map(Json::as_u32))
+            }
+        }
+        for id in old {
             st.release_task(id, false);
             if let Some(t) = st.tasks.iter_mut().find(|t| t.id == id) {
                 t.status = TaskStatus::NeedsOwner;
                 t.blocked_reason = "Interrupted CLI run. Check worktree before requeue.".into();
             }
         }
+        if let Some(rows) = parsed
+            .as_ref()
+            .and_then(|v| v.get("usage"))
+            .and_then(Json::as_arr)
+        {
+            st.usage = rows.iter().filter_map(crate::team::Usage::parse).collect();
+        }
+        if let Some(roles) = parsed.as_ref().and_then(|data| data.get("roles")) {
+            st.roles = crate::team::Roles::parse(roles)?
+        }
         st.project_guard = Some(guard);
         st._lock = lock;
         st.brief_on_disk = saved_brief.is_some();
         st.notes.refresh(&st.project_dir);
+        st.overview = crate::team::overview(&st.project_dir);
         st.git = memory::git_branch_and_head(&st.project_dir);
         st.repo_index = memory::build_repo_index(&st.project_dir, &st.git);
         st.config.live_cli = live_cli;
@@ -250,7 +277,20 @@ impl AppState {
         self.config.setup_completed = true;
     }
 
+    pub fn disconnect_phone(&mut self) {
+        if let Some(signal) = self.phone_stop.take() {
+            signal.store(true, std::sync::atomic::Ordering::Release);
+        }
+        self.phone = None;
+        self.auth = Default::default();
+        self.access_pin.clear();
+        self.broadcast();
+    }
+
     pub fn can_switch(&self) -> Result<(), String> {
+        if self.phone.is_some() {
+            return Err("Disconnect the phone before switching projects".into());
+        }
         if self.lan_enabled {
             return Err("Local mode required".into());
         }
@@ -314,7 +354,7 @@ impl AppState {
                 id: "claude".into(),
                 name: "Claude".into(),
                 gender: "male".into(),
-                role: "Architect".into(),
+                role: "Planner".into(),
                 cli_cmd: "claude -p".into(),
                 thinking_level: "inherit".into(),
                 color: "#d6a85c".into(),
@@ -332,9 +372,9 @@ impl AppState {
             },
             Agent {
                 id: "codex".into(),
-                name: "Astra · Codex".into(),
+                name: "Codex".into(),
                 gender: "female".into(),
-                role: "Critic QA".into(),
+                role: "Developer".into(),
                 cli_cmd: "codex exec".into(),
                 thinking_level: "inherit".into(),
                 color: "#8fae7f".into(),
@@ -352,7 +392,7 @@ impl AppState {
             },
             Agent {
                 id: "gemini".into(),
-                name: "Neon".into(),
+                name: "Gemini".into(),
                 gender: "female".into(),
                 role: "UX Auditor".into(),
                 cli_cmd: "gemini -p".into(),
@@ -412,6 +452,8 @@ impl AppState {
             env_tools,
             lan_enabled: false,
             listen_port: 4747,
+            phone: None,
+            phone_stop: None,
             access_pin: String::new(),
             net_endpoints: Vec::new(),
             config: Config {
@@ -440,6 +482,8 @@ impl AppState {
             auth: Default::default(),
             git: Default::default(),
             repo_index: String::new(),
+            approval: None,
+            ops: Default::default(),
             active_job: None,
             pending_job: None,
             chat_live: false,
@@ -449,6 +493,9 @@ impl AppState {
             brief_on_disk: false,
             generation: 1,
             notes: Default::default(),
+            overview: Json::Null,
+            roles: Default::default(),
+            usage: vec![],
         }
     }
 
@@ -510,6 +557,8 @@ impl AppState {
             env_tools,
             lan_enabled: false,
             listen_port: 4747,
+            phone: None,
+            phone_stop: None,
             access_pin: String::new(),
             net_endpoints: Vec::new(),
             config,
@@ -526,6 +575,8 @@ impl AppState {
             auth: Default::default(),
             git: Default::default(),
             repo_index: String::new(),
+            approval: None,
+            ops: Default::default(),
             active_job: None,
             pending_job: None,
             chat_live: false,
@@ -535,6 +586,9 @@ impl AppState {
             brief_on_disk: false,
             generation: 1,
             notes: Default::default(),
+            overview: Json::Null,
+            roles: Default::default(),
+            usage: vec![],
         }
     }
 
@@ -594,6 +648,7 @@ impl AppState {
             .unwrap_or(0)
             .saturating_add(1);
         self.tasks[idx].status = TaskStatus::Done;
+        self.event(self.tasks[idx].id, "", "accepted", "");
         self.tasks[idx].completed_seq = seq;
     }
 
@@ -630,6 +685,14 @@ impl AppState {
 
         Json::obj(vec![
             ("project_dir", Json::str(self.project_dir.to_string_lossy())),
+            (
+                "phone",
+                self.phone
+                    .as_ref()
+                    .map(|p| p.snapshot())
+                    .unwrap_or(Json::Null),
+            ),
+            ("overview", self.overview.clone()),
             ("git_branch", Json::str(branch)),
             ("git_head", Json::str(head)),
             ("has_handoff", Json::Bool(has_handoff)),
@@ -648,7 +711,26 @@ impl AppState {
             ),
             ("browser_installed", Json::Bool(self.browser_installed)),
             ("env", self.env_tools.clone()),
+            (
+                "approval",
+                self.approval
+                    .as_ref()
+                    .map(|a| a.json())
+                    .unwrap_or(Json::Null),
+            ),
             ("active_job", Json::opt_u32(self.active_job)),
+            (
+                "running",
+                Json::Arr(
+                    self.active_job
+                        .iter()
+                        .chain(self.ops.extra.iter())
+                        .copied()
+                        .map(Json::u32)
+                        .collect(),
+                ),
+            ),
+            ("operations", self.ops.json(false)),
             (
                 "image_agent",
                 self.agents
@@ -692,10 +774,15 @@ impl AppState {
             ),
             ("ram_mb_x10", Json::u32(process_ram_mb_x10())),
             ("now_unix", Json::u64(now_unix())),
+            ("roles", self.roles.json()),
             ("config", self.config.to_json()),
             ("brief", Json::str(&self.brief)),
             ("brief_tokens", Json::u32(brief_tokens)),
             ("humor", self.humor.to_json()),
+            (
+                "usage",
+                Json::Arr(self.usage.iter().map(|r| r.json()).collect()),
+            ),
             ("prompts", prompts::default_prompts()),
             (
                 "stats",
@@ -772,8 +859,18 @@ impl AppState {
         self.ensure_storage()?;
         let data = Json::obj(vec![
             ("running_cli", Json::opt_u32(self.active_job)),
+            (
+                "running_extra",
+                Json::Arr(self.ops.extra.iter().copied().map(Json::u32).collect()),
+            ),
+            ("operations", self.ops.json(true)),
+            ("roles", self.roles.json()),
             ("config", self.config.to_json()),
             ("humor", self.humor.to_json()),
+            (
+                "usage",
+                Json::Arr(self.usage.iter().map(|r| r.json()).collect()),
+            ),
             (
                 "agents",
                 Json::Arr(self.agents.iter().map(|a| a.to_json()).collect()),
@@ -923,6 +1020,10 @@ impl AppState {
         let plans = default_plans_for_kind(&kind);
 
         let task = Task {
+            crew: Vec::new(),
+            flow: vec![],
+            ask_each: false,
+            applied: None,
             id,
             title: title.clone(),
             description,
@@ -1015,7 +1116,10 @@ impl AppState {
             .position(|t| t.id == task_id)
             .ok_or_else(|| "task not found".to_string())?;
 
-        if self.active_job == Some(task_id) {
+        if !self.tasks[idx].crew.is_empty() {
+            return Err("Approved team steps are fixed".into());
+        }
+        if self.running(task_id) {
             return Err("CLI is running".into());
         }
         match action {
@@ -1105,7 +1209,7 @@ impl AppState {
         let owner_lbl = self.config.owner_label().to_string();
         let reviewer = self.agent_id(&reviewer)?;
         let task = &self.tasks[idx];
-        if task.status != TaskStatus::Review || self.active_job == Some(task_id) {
+        if task.status != TaskStatus::Review || self.running(task_id) {
             return Err("Task is not awaiting review".into());
         }
         if !matches!(verdict, "approve" | "return") {
@@ -1117,6 +1221,9 @@ impl AppState {
             || task.assignee.as_deref().is_some_and(same)
         {
             return Err("Independent reviewer required".into());
+        }
+        if verdict != "approve" && task.applied.is_some() {
+            return Err("Undo applied changes first".into());
         }
         if verdict == "approve" {
             self.ensure_ready(idx)?;
@@ -1224,8 +1331,11 @@ impl AppState {
         let title = self.tasks[idx].title.clone();
         let owner_lbl = self.config.owner_label().to_string();
 
-        if self.active_job == Some(task_id) {
+        if self.running(task_id) {
             return Err("CLI is running".into());
+        }
+        if action == "requeue" && self.tasks[idx].applied.is_some() {
+            return Err("Undo applied changes before requeueing".into());
         }
         match action {
             "approve" => {
@@ -1256,6 +1366,7 @@ impl AppState {
                 self.ensure_ready(idx)?;
                 self.release_task(task_id, false);
                 self.tasks[idx].status = TaskStatus::Queue;
+                self.event(task_id, "", "returned", &note);
                 self.tasks[idx].review_round = 0;
                 self.tasks[idx].completed_seq = 0;
                 self.tasks[idx].blocked_reason.clear();
@@ -1304,8 +1415,13 @@ impl AppState {
             .position(|t| t.id == task_id)
             .ok_or_else(|| "task not found".to_string())?;
 
-        if self.active_job == Some(task_id) {
+        if self.running(task_id) {
             return Err("CLI is running".into());
+        }
+        if self.tasks[idx].applied.is_some()
+            || (!self.tasks[idx].crew.is_empty() && assignee.is_some())
+        {
+            return Err("This plan has fixed assignments or applied changes".into());
         }
         let old = self.tasks[idx].status.clone();
         if let Some(next) = &status {
@@ -1397,6 +1513,9 @@ impl AppState {
 
     /// Real-time 1s heartbeat: expires finished naps/breaks and notifies SSE clients when live work is running.
     pub fn realtime_heartbeat(&mut self) {
+        if self.phone.as_ref().is_some_and(|p| p.until <= now_unix()) {
+            self.disconnect_phone();
+        }
         let now = now_unix();
         let mut changed = false;
         for a in &mut self.agents {
@@ -1444,7 +1563,10 @@ impl AppState {
         {
             return Err("Invalid status or duration".into());
         }
-        if self.active_job.is_some() && self.active_job == self.agents[idx].current_task {
+        if self.agents[idx]
+            .current_task
+            .is_some_and(|id| self.running(id))
+        {
             return Err("CLI is running".into());
         }
         let now = now_unix();
@@ -1903,7 +2025,7 @@ impl AppState {
         if self.lan_enabled || !self.config.setup_completed {
             return Err("Local project setup required.".into());
         }
-        if self.active_job.is_some() {
+        if !self.slots() {
             return Err("Another task is running.".into());
         }
         if !self
@@ -1912,6 +2034,13 @@ impl AppState {
             .any(|t| t.id == id && t.status == TaskStatus::Queue)
         {
             return Err("Only a queued task can be authorized.".into());
+        }
+        let t = self.tasks.iter().find(|t| t.id == id).unwrap();
+        if !t.crew.is_empty() {
+            if self.active_job.is_some() {
+                return Err("Wait for other tasks before running a team".into());
+            }
+            self.check_flow(&t.crew, t.kind.requires_write(), &t.flow)?;
         }
         let result = self.dispatch(Some(id))?;
         match result.as_str() {
@@ -1925,7 +2054,7 @@ impl AppState {
 
     fn dispatch(&mut self, selected: Option<u32>) -> Result<String, String> {
         let live = self.config.live_cli || selected.is_some();
-        if self.active_job.is_some() {
+        if !self.slots() {
             return Ok("busy".into());
         }
         if selected.is_none() && (self.config.paused_all || (live && !self.config.setup_completed))
@@ -1944,11 +2073,28 @@ impl AppState {
         let mut waiting = false;
         let mut pair = None;
         for (i, t) in self.tasks.iter().enumerate() {
-            if selected.is_some_and(|id| id != t.id) {
+            if t.applied.is_some()
+                || (selected.is_none() && !t.crew.is_empty())
+                || selected.is_some_and(|id| id != t.id)
+            {
                 continue;
             }
             if t.status != TaskStatus::Queue || !t.depends_on.iter().all(|id| done_ids.contains(id))
             {
+                continue;
+            }
+            if self.tasks.iter().any(|r| {
+                self.running(r.id)
+                    && r.files.iter().any(|f| {
+                        t.files.iter().any(|name| {
+                            name.replace('\\', "/")
+                                .eq_ignore_ascii_case(&f.replace('\\', "/"))
+                        })
+                    })
+            }) {
+                if selected.is_some() {
+                    return Err("Wait for the other task editing these files".into());
+                }
                 continue;
             }
             waiting = true;
@@ -1959,6 +2105,7 @@ impl AppState {
                 .filter(|(_, a)| {
                     a.status == "idle"
                         && !self.chat_pending.contains(&a.id)
+                        && (!t.flow.is_empty() || self.roles.for_kind(&t.kind, &a.id))
                         && (selected.is_none()
                             || crate::runner::provider(a)
                                 .is_some_and(|p| self.env_tools.get_bool(p) == Some(true)))
@@ -1971,7 +2118,17 @@ impl AppState {
                             .is_none_or(|id| id == &a.id || id == &a.name)
                         && (t.kind != TaskKind::Review || (t.author != a.id && t.author != a.name))
                 })
-                .min_by_key(|(_, a)| live && !crate::runner::available(a))
+                .min_by_key(|(_, a)| {
+                    (
+                        live && !crate::runner::available(a),
+                        self.ops
+                            .prices
+                            .get(&a.id)
+                            .copied()
+                            .filter(|p| *p > 0)
+                            .unwrap_or(u32::MAX),
+                    )
+                })
                 .map(|(i, _)| i)
             {
                 pair = Some((i, a));
@@ -2032,6 +2189,11 @@ impl AppState {
         self.tasks[t_idx].worker_id = Some(agent_id.clone());
         self.tasks[t_idx].est_tokens = capsule.total_tokens;
         self.tasks[t_idx].saved_tokens = capsule.saved_tokens;
+        if !self.tasks[t_idx].crew.is_empty() && self.ops.checkpoint(tid).is_none() {
+            for step in &mut self.tasks[t_idx].plans {
+                step.status = "todo".into()
+            }
+        }
         if let Some(first_plan) = self.tasks[t_idx].plans.first_mut() {
             if first_plan.status == "todo" {
                 first_plan.status = "working".into();
@@ -2063,10 +2225,15 @@ impl AppState {
         );
 
         if live {
-            self.active_job = Some(tid);
+            if self.active_job.is_none() {
+                self.active_job = Some(tid)
+            } else {
+                self.ops.extra.push(tid)
+            }
+            self.event(tid, &agent_id, "picked", &title);
         }
         if let Err(err) = self.save() {
-            self.active_job = None;
+            self.end_job(tid);
             self.release_task(tid, false);
             self.tasks[t_idx].status = TaskStatus::NeedsOwner;
             self.tasks[t_idx].blocked_reason = err.clone();
@@ -2209,6 +2376,10 @@ impl AppState {
             };
             let kind = TaskKind::Review;
             let t = Task {
+                crew: Vec::new(),
+                flow: vec![],
+                ask_each: false,
+                applied: None,
                 id,
                 title,
                 description: format!(

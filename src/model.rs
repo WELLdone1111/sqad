@@ -272,6 +272,10 @@ pub fn default_plans_for_kind(kind: &TaskKind) -> Vec<PlanStep> {
 
 #[derive(Debug, Clone)]
 pub struct Task {
+    pub crew: Vec<String>,
+    pub flow: Vec<String>,
+    pub ask_each: bool,
+    pub applied: Option<crate::changes::Receipt>,
     pub id: u32,
     pub title: String,
     pub description: String,
@@ -343,6 +347,16 @@ impl Task {
             ("updated_at", Json::str(&self.updated_at)),
             ("completed_seq", Json::u64(self.completed_seq)),
             ("worker_id", Json::opt_str(&self.worker_id)),
+            ("flow", Json::Arr(self.flow.iter().map(Json::str).collect())),
+            ("ask_each", Json::Bool(self.ask_each)),
+            ("crew", Json::Arr(self.crew.iter().map(Json::str).collect())),
+            (
+                "applied",
+                self.applied
+                    .as_ref()
+                    .map(|r| r.json())
+                    .unwrap_or(Json::Null),
+            ),
         ])
     }
 
@@ -360,6 +374,13 @@ impl Task {
             .unwrap_or_else(|| default_plans_for_kind(&kind));
 
         Some(Task {
+            crew: v.get_str_vec("crew"),
+            flow: v.get_str_vec("flow"),
+            ask_each: v.get_bool("ask_each").unwrap_or(false),
+            applied: match v.get("applied") {
+                Some(Json::Null) | None => None,
+                Some(val) => Some(crate::changes::Receipt::parse(val)?),
+            },
             id: v.get_u32("id")?,
             title: v.get_str("title").unwrap_or_default(),
             description: v.get_str("description").unwrap_or_default(),

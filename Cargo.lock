@@ -4,4 +4,4 @@ version = 4
 
 [[package]]
 name = "sqad"
-version = "0.9.1"
+version = "1.0.0-beta.1"

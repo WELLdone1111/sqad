@@ -17,7 +17,7 @@ pub struct Job {
     pub capsule: PromptCapsule,
 }
 
-fn git(dir: &Path, args: &[&str]) -> Result<String, String> {
+pub(crate) fn git(dir: &Path, args: &[&str]) -> Result<String, String> {
     let out = Command::new("git")
         .current_dir(dir)
         .args(args)
@@ -41,7 +41,7 @@ pub fn check_project(project: &Path) -> Result<(), String> {
     Ok(())
 }
 
-fn ensure_worktree(project: &Path, id: u32) -> Result<PathBuf, String> {
+pub(crate) fn ensure_worktree(project: &Path, id: u32) -> Result<PathBuf, String> {
     if !git(project, &["rev-parse", "--show-prefix"])?.is_empty() {
         return Err("Live mode requires the Git repository root".into());
     }
@@ -425,9 +425,20 @@ pub fn launch_login(provider: &str) -> Result<String, String> {
 }
 
 pub(crate) fn invoke(
+    command: Command,
+    prompt: String,
+    timeout: Duration,
+) -> Result<String, String> {
+    invoke_inner(command, prompt, timeout, false)
+}
+pub(crate) fn check_output(command: Command) -> Result<String, String> {
+    invoke_inner(command, String::new(), Duration::from_secs(180), true)
+}
+fn invoke_inner(
     mut command: Command,
     prompt: String,
     timeout: Duration,
+    testing: bool,
 ) -> Result<String, String> {
     let stream_json = command.get_args().any(|arg| arg == "stream-json");
     let mut child = command
@@ -458,15 +469,26 @@ pub(crate) fn invoke(
                 continue;
             }
             let ok = writer.join().is_ok_and(|r| r.is_ok());
-            let bytes = if status.success() && ok {
-                output.join()
+            let stdout_bytes = output.join().unwrap_or_default();
+            let stderr_bytes = errors.join().unwrap_or_default();
+            let message = if status.success() && ok {
+                String::from_utf8_lossy(&stdout_bytes).trim().to_owned()
             } else {
-                errors.join()
-            }
-            .unwrap_or_default();
-            let message = String::from_utf8_lossy(&bytes).trim().to_owned();
+                let err_txt = String::from_utf8_lossy(&stderr_bytes).trim().to_owned();
+                let out_txt = String::from_utf8_lossy(&stdout_bytes).trim().to_owned();
+                if testing && !out_txt.is_empty() && !err_txt.is_empty() {
+                    format!("{out_txt}\n{err_txt}")
+                } else if !err_txt.is_empty() && (!testing || out_txt.is_empty()) {
+                    err_txt
+                } else {
+                    out_txt
+                }
+            };
             if !status.success() || !ok {
                 return Err(format!("CLI {status}: {}", tail_chars(&message, 450)));
+            }
+            if testing {
+                return Ok(tail_chars(&message, 350));
             }
             if message.is_empty() {
                 return Err("CLI returned no output".into());
@@ -477,60 +499,79 @@ pub(crate) fn invoke(
     }
 }
 
-impl Job {
-    fn run(&self) -> Result<String, String> {
-        let (name, path) = preset(&self.agent)?;
-        let write = self.task.kind.requires_write();
-        if write && !self.agent.can_write {
-            return Err("Agent has no write permission".into());
+pub fn run_cli(
+    agent: &Agent,
+    dir: &Path,
+    write: bool,
+    prompt: &str,
+    effort: &str,
+) -> Result<String, String> {
+    let (name, path) = preset(agent)?;
+    if write && !agent.can_write {
+        return Err("Agent has no write permission".into());
+    }
+    let mut cmd = build_command(&path);
+    cmd.current_dir(dir).env("SQAD_THINKING_LEVEL", effort);
+    match name {
+        "codex" => {
+            cmd.args([
+                "exec",
+                "--config",
+                "approval_policy=\"never\"",
+                "--sandbox",
+                if write {
+                    "workspace-write"
+                } else {
+                    "read-only"
+                },
+                "--effort",
+                effort,
+                "-",
+            ]);
         }
+        "claude" => {
+            cmd.args(["--print", "--output-format", "text"]);
+            if !write {
+                cmd.args(["--tools", "Read,Grep,Glob"]);
+            }
+        }
+        "agy" if !write => {}
+        "agy" => return Err("Antigravity is configured for read-only review".into()),
+        "gemini" => {
+            cmd.args(["-p", "Follow the task on stdin."]);
+            if !write {
+                cmd.args(["--approval-mode", "plan"]);
+            }
+        }
+        _ => return Err("Unsupported CLI".into()),
+    }
+    let timeout = Duration::from_secs(900);
+    if name == "agy" {
+        run_agy(cmd, prompt, timeout)
+    } else {
+        invoke(cmd, prompt.to_owned(), timeout)
+    }
+}
+impl Job {
+    fn run(&self, shared: &SharedState) -> Result<String, String> {
         let dir = ensure_worktree(&self.root, self.task.id)?;
         if !memory::validate_files(&dir, &self.task.files).1.is_empty() {
             return Err("Files missing in isolated Git worktree. Check committed HEAD.".into());
         }
-        let head = git(&dir, &["rev-parse", "HEAD"])?;
-        let mut cmd = build_command(&path);
-        cmd.current_dir(&dir)
-            .env("SQAD_THINKING_LEVEL", &self.capsule.effective_thinking);
-        match name {
-            "codex" => {
-                cmd.args([
-                    "exec",
-                    "--config",
-                    "approval_policy=\"never\"",
-                    "--sandbox",
-                    if write {
-                        "workspace-write"
-                    } else {
-                        "read-only"
-                    },
-                    "--effort",
-                    &self.capsule.effective_thinking,
-                    "-",
-                ]);
-            }
-            "claude" => {
-                cmd.args(["--print", "--output-format", "text"]);
-                if !write {
-                    cmd.args(["--tools", "Read,Grep,Glob"]);
-                }
-            }
-            "agy" if !write => {}
-            "agy" => return Err("Antigravity is configured for read-only review".into()),
-            "gemini" => {
-                cmd.args(["-p", "Follow the task on stdin."]);
-                if !write {
-                    cmd.args(["--approval-mode", "plan"]);
-                }
-            }
-            _ => return Err("Unsupported CLI".into()),
+        if !self.task.crew.is_empty() {
+            return crate::team::run(self, shared, &dir);
         }
-        let timeout = Duration::from_secs(900);
-        let text = if name == "agy" {
-            run_agy(cmd, &self.capsule.prompt_text, timeout)?
-        } else {
-            invoke(cmd, self.capsule.prompt_text.clone(), timeout)?
-        };
+        let write = self.task.kind.requires_write();
+        let head = git(&dir, &["rev-parse", "HEAD"])?;
+        let text = crate::operations::call(
+            shared,
+            &self.task,
+            &self.agent,
+            &dir,
+            &self.capsule.prompt_text,
+            if write { "build" } else { "analysis" },
+            write,
+        )?;
         let changed = !git(&dir, &["status", "--porcelain", "--untracked-files=normal"])?
             .is_empty()
             || git(&dir, &["rev-parse", "HEAD"])? != head;
@@ -542,15 +583,32 @@ impl Job {
             }
             .into());
         }
+        if write {
+            crate::operations::verify(shared, &self.task, &self.agent, &dir)?;
+        }
         Ok(text)
     }
 }
 
 pub fn finish(st: &mut AppState, id: u32, outcome: Result<String, String>) -> Result<(), String> {
-    if st.active_job != Some(id) {
+    if !st.running(id) {
         return Err("Stale CLI result".into());
     }
-    st.active_job = None;
+    st.end_job(id);
+    st.approval = None;
+    if outcome.is_ok() {
+        st.ops.forget(id);
+    }
+    st.event(
+        id,
+        "",
+        if outcome.is_ok() {
+            "review_ready"
+        } else {
+            "blocked"
+        },
+        outcome.as_deref().unwrap_or_else(|e| e.as_str()),
+    );
     st.release_task(id, false);
     let t = st
         .tasks
@@ -587,6 +645,11 @@ pub fn finish(st: &mut AppState, id: u32, outcome: Result<String, String>) -> Re
             )
         }
         Err(e) => {
+            for p in &mut t.plans {
+                if matches!(p.status.as_str(), "working" | "waiting") {
+                    p.status = "blocked".into()
+                }
+            }
             t.status = TaskStatus::NeedsOwner;
             t.blocked_reason = e.clone();
             (e, "alert")
@@ -621,12 +684,20 @@ pub fn start(state: SharedState) {
             st.pending_job.take()
         };
         if let Some(job) = job {
-            let result = job.run();
-            let mut st = state.lock().unwrap();
-            if let Err(e) = finish(&mut st, job.task.id, result) {
-                st.config.paused_all = true;
-                st.broadcast();
-                eprintln!("{e}");
+            let id = job.task.id;
+            let worker = state.clone();
+            if let Err(e) = thread::Builder::new().spawn(move || {
+                let result = job.run(&worker);
+                let mut st = worker.lock().unwrap();
+                if let Err(e) = finish(&mut st, id, result) {
+                    st.config.paused_all = true;
+                    st.broadcast();
+                    eprintln!("{e}")
+                }
+                drop(st);
+                crate::operations::notify(&worker);
+            }) {
+                let _ = finish(&mut state.lock().unwrap(), id, Err(e.to_string()));
             }
         }
     });

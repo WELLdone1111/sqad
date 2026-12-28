@@ -29,13 +29,15 @@ const PIN_GATE_HTML: &str = r#"<!DOCTYPE html><html lang="uk"><head>
   <input id="pin" type="password" inputmode="numeric" pattern="[0-9]{6,12}" autocomplete="one-time-code" placeholder="••••••" autofocus required />
   <button type="submit">Увійти →</button><div role="alert"></div>
 </form><script>
+// External bookmark apps can omit a SameSite=Strict cookie on initial navigation.
+fetch('/api/state',{cache:'no-store'}).then(r=>{if(r.ok)location.replace('/')}).catch(()=>{});
 document.querySelector('form').onsubmit=async e=>{
  e.preventDefault();
  const msg=document.querySelector('[role=alert]');
  try {
  const res=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pin:document.getElementById('pin').value})});
  if(res.ok) location.replace('/');
- else msg.textContent=res.status===429?'Забагато спроб. Зачекайте хвилину.':'Неправильний PIN';
+ else msg.textContent=res.status===403?'PIN недоступний. Створи нове підключення на ПК.':res.status===429?'Забагато спроб. Зачекайте хвилину.':'Неправильний PIN';
  } catch {msg.textContent='Перевірте з’єднання';}
 };
 </script></body></html>"#;
@@ -55,7 +57,7 @@ pub fn valid_pin(pin: &str) -> bool {
     (6..=12).contains(&pin.len()) && pin.bytes().all(|b| b.is_ascii_digit())
 }
 
-fn random_session() -> Result<String, u16> {
+pub(crate) fn random_session() -> Result<String, u16> {
     let mut bytes = [0u8; 32];
     #[cfg(windows)]
     {
@@ -155,25 +157,32 @@ fn host_allowed(host: &str, local: std::net::SocketAddr) -> bool {
 
 pub fn serve(listener: TcpListener, state: SharedState) -> std::io::Result<()> {
     for stream in listener.incoming().flatten() {
-        if CLIENTS
-            .try_update(Ordering::Relaxed, Ordering::Relaxed, |n| {
-                (n < 64).then_some(n + 1)
-            })
-            .is_err()
-        {
-            continue;
-        }
-        let permit = Permit;
-        let st = state.clone();
-        let _ = thread::Builder::new().spawn(move || {
-            let _permit = permit;
-            let _ = handle_connection(stream, st);
-        });
+        accept(stream, &state, false);
     }
     Ok(())
 }
+pub(crate) fn accept(stream: TcpStream, state: &SharedState, private: bool) {
+    if CLIENTS
+        .try_update(Ordering::Relaxed, Ordering::Relaxed, |n| {
+            (n < 64).then_some(n + 1)
+        })
+        .is_err()
+    {
+        return;
+    }
+    let permit = Permit;
+    let st = state.clone();
+    let _ = thread::Builder::new().spawn(move || {
+        let _permit = permit;
+        let _ = handle_connection(stream, st, private);
+    });
+}
 
-fn handle_connection(mut stream: TcpStream, state: SharedState) -> std::io::Result<()> {
+fn handle_connection(
+    mut stream: TcpStream,
+    state: SharedState,
+    private: bool,
+) -> std::io::Result<()> {
     stream.set_write_timeout(Some(Duration::from_secs(10)))?;
     let deadline = Instant::now() + Duration::from_secs(10);
     let mut reader = BufReader::new(stream.try_clone()?);
@@ -191,7 +200,8 @@ fn handle_connection(mut stream: TcpStream, state: SharedState) -> std::io::Resu
     }
     let path = raw_path.split('?').next().unwrap_or("");
     let peer = stream.peer_addr()?.ip();
-    let is_local = peer.is_loopback();
+    let local_addr = stream.local_addr()?;
+    let is_local = !private && peer.is_loopback() && local_addr.ip().is_loopback();
     let mut headers = HashMap::new();
     loop {
         let line = header_line(&mut reader, &mut left, deadline)?;
@@ -231,9 +241,31 @@ fn handle_connection(mut stream: TcpStream, state: SharedState) -> std::io::Resu
     }
     let token = header("cookie")
         .split(';')
-        .find_map(|s| s.trim().strip_prefix("sqad_session="))
+        .find_map(|s| {
+            s.trim().strip_prefix(if private {
+                "sqad_phone="
+            } else {
+                "sqad_session="
+            })
+        })
         .unwrap_or("");
     let login = method == "POST" && path == "/api/login";
+    let mut can_run = is_local;
+    if private {
+        let link = state.lock().unwrap().phone.clone();
+        let Some(link) = link.filter(|p| p.allows(peer, local_addr)) else {
+            return send_err(&mut stream, 403, "Phone disconnected");
+        };
+        if method == "POST"
+            && (origin.is_empty() || !crate::phone::allowed_post(path, link.control))
+        {
+            return send_err(&mut stream, 403, "Not allowed from this phone");
+        }
+        if login && link.connected {
+            return send_err(&mut stream, 403, "PIN already used");
+        }
+        can_run = link.control;
+    }
     if !is_local && !login && path != "/api/health" && !state.lock().unwrap().auth.valid(token) {
         if method == "GET" && matches!(path, "/" | "/index.html") {
             return send_html(&mut stream, 200, PIN_GATE_HTML);
@@ -289,15 +321,47 @@ fn handle_connection(mut stream: TcpStream, state: SharedState) -> std::io::Resu
     } else {
         Json::Null
     };
+    if private && method == "POST" {
+        let link = state.lock().unwrap().phone.clone();
+        if !link.is_some_and(|p| p.allows(peer, local_addr) && p.verify()) {
+            return send_err(&mut stream, 403, "Phone verification failed");
+        }
+    }
     if login {
+        let _gate = PROJECT_GATE.read().unwrap();
         let mut st = state.lock().unwrap();
+        if (private
+            && !st
+                .phone
+                .as_ref()
+                .is_some_and(|p| p.allows(peer, local_addr) && !p.connected))
+            || (!private && !st.lan_enabled)
+        {
+            return send_err(&mut stream, 403, "Pairing unavailable");
+        }
         let pin = st.access_pin.clone();
         let result = st
             .auth
             .login(peer, &parsed.get_str("pin").unwrap_or_default(), &pin);
+        let (cookie, lifetime) = if private {
+            ("sqad_phone", 16 * 3600)
+        } else {
+            ("sqad_session", 28800)
+        };
+        if private {
+            if let Ok(token) = &result {
+                let until = now_unix() + lifetime;
+                st.auth.sessions.insert(token.clone(), until);
+                let link = st.phone.as_mut().unwrap();
+                link.connected = true;
+                link.until = until;
+                st.access_pin.clear();
+                st.broadcast();
+            }
+        }
         drop(st);
         return match result{
-            Ok(value)=>write!(stream,"HTTP/1.1 204 No Content\r\nSet-Cookie: sqad_session={value}; Path=/; HttpOnly; SameSite=Strict; Max-Age=28800\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n"),
+            Ok(value)=>write!(stream,"HTTP/1.1 204 No Content\r\nSet-Cookie: {cookie}={value}; Path=/; HttpOnly; SameSite=Strict; Max-Age={lifetime}\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n"),
             Err(code)=>send_err(&mut stream,code,"Login failed")
         };
     }
@@ -350,7 +414,40 @@ fn handle_connection(mut stream: TcpStream, state: SharedState) -> std::io::Resu
             &Json::Bool(generation != Some(st.generation)),
         );
     }
-    let _gate = (method == "POST").then(|| PROJECT_GATE.read().unwrap());
+    if method == "POST" && path == "/api/phone" {
+        if !is_local || origin.is_empty() {
+            return send_err(&mut stream, 403, "Local administration only");
+        }
+        let _exclusive = PROJECT_GATE.write().unwrap();
+        if generation != Some(state.lock().unwrap().generation) {
+            return send_err(&mut stream, 409, "Reload this tab");
+        }
+        return match crate::phone::manage(&state, &parsed) {
+            Ok(data) => send_json(&mut stream, 200, &data),
+            Err(e) => send_err(&mut stream, 400, &e),
+        };
+    }
+    let _gate = (private || method == "POST").then(|| PROJECT_GATE.read().unwrap());
+    if private {
+        let st = state.lock().unwrap();
+        if !st.auth.valid(token)
+            || !st
+                .phone
+                .as_ref()
+                .is_some_and(|p| p.connected && p.allows(peer, local_addr) && p.control == can_run)
+        {
+            return send_err(&mut stream, 401, "Phone disconnected");
+        }
+        if method == "POST"
+            && (generation != Some(st.generation) || (st.config.live_cli && !st.config.paused_all))
+        {
+            return send_err(
+                &mut stream,
+                409,
+                "Check project and pause automatic execution on PC",
+            );
+        }
+    }
     if method == "POST" {
         let current = state.lock().unwrap().generation;
         if generation.unwrap_or(1) != current {
@@ -555,7 +652,7 @@ fn handle_connection(mut stream: TcpStream, state: SharedState) -> std::io::Resu
     }
 
     if method == "POST" && path.starts_with("/api/tasks/") && path.ends_with("/run") {
-        if !is_local || state.lock().unwrap().lan_enabled {
+        if !can_run || state.lock().unwrap().lan_enabled {
             return send_err(&mut stream, 403, "Local mode required");
         }
         let Ok(id) = path[11..]
@@ -583,6 +680,48 @@ fn handle_connection(mut stream: TcpStream, state: SharedState) -> std::io::Resu
         };
     }
 
+    if method == "POST"
+        && matches!(
+            path,
+            "/api/team" | "/api/changes" | "/api/roles" | "/api/decision"
+        )
+    {
+        let mut st = state.lock().unwrap();
+        if !can_run
+            || (private && !matches!(path, "/api/team" | "/api/decision"))
+            || st.lan_enabled
+            || origin.is_empty()
+            || generation != Some(st.generation)
+        {
+            return send_err(&mut stream, 403, "Use the local dashboard");
+        }
+        let result = if path == "/api/decision" {
+            st.decision(&parsed)
+        } else if path == "/api/roles" {
+            st.assign_roles(&parsed)
+        } else if path == "/api/team" {
+            st.start_team(&parsed)
+        } else {
+            crate::changes::action(&mut st, &parsed)
+        };
+        drop(st);
+        return match result {
+            Ok(v) => send_json(&mut stream, 200, &v),
+            Err(e) => send_err(&mut stream, 409, &e),
+        };
+    }
+    if method == "POST" && path == "/api/controls" {
+        let mut st = state.lock().unwrap();
+        if !is_local || st.lan_enabled || origin.is_empty() || generation != Some(st.generation) {
+            return send_err(&mut stream, 403, "PC only");
+        }
+        let result = st.controls(&parsed);
+        drop(st);
+        return match result {
+            Ok(v) => send_json(&mut stream, 200, &v),
+            Err(e) => send_err(&mut stream, 409, &e),
+        };
+    }
     if method == "POST" && path == "/api/setup" {
         let res = {
             let mut st = state.lock().unwrap();
@@ -782,14 +921,14 @@ fn handle_connection(mut stream: TcpStream, state: SharedState) -> std::io::Resu
 
     if method == "GET" && path == "/api/result" {
         let st = state.lock().unwrap();
-        if !is_local || st.lan_enabled {
+        if (!is_local && !private) || st.lan_enabled {
             return send_err(&mut stream, 403, "Local mode required");
         }
         let Some(id) = codeview::query_param(raw_path, "task").and_then(|s| s.parse::<u32>().ok())
         else {
             return send_err(&mut stream, 400, "Task required");
         };
-        if !st.tasks.iter().any(|t| t.id == id) || st.active_job == Some(id) {
+        if !st.tasks.iter().any(|t| t.id == id) || st.running(id) {
             return send_err(&mut stream, 409, "No finished task");
         }
         let project = st.project_dir.clone();
@@ -810,7 +949,7 @@ fn handle_connection(mut stream: TcpStream, state: SharedState) -> std::io::Resu
     }
     if method == "GET" && path == "/api/image" {
         let st = state.lock().unwrap();
-        if !is_local || st.lan_enabled {
+        if (!is_local && !private) || st.lan_enabled {
             return send_err(&mut stream, 403, "Images are local only");
         }
         let id = codeview::query_param(raw_path, "id").and_then(|v| v.parse::<u64>().ok());
@@ -865,11 +1004,27 @@ fn handle_connection(mut stream: TcpStream, state: SharedState) -> std::io::Resu
                 || low == "/resume"
                 || low == "@all resume"
                 || low == "@усім старт");
-        let enable = parsed.get_bool("enable_chat") == Some(true) && !st.lan_enabled && is_local;
+        let enable = parsed.get_bool("enable_chat") == Some(true) && !st.lan_enabled && can_run;
+        if private && (!is_owner || is_control_cmd || !enable) {
+            return send_err(&mut stream, 403, "Confirm phone chat first");
+        }
+        let meeting = parsed.get_str("chair");
+        if meeting.is_some() {
+            if !can_run
+                || !is_owner
+                || is_control_cmd
+                || parsed.get("image").is_some()
+                || st.lan_enabled
+            {
+                return send_err(&mut stream, 403, "Meeting unavailable");
+            }
+            all = true;
+            to = "all".into()
+        }
         let image = parsed.get_str("image");
         if image.is_some()
             && (!is_owner
-                || !is_local
+                || !can_run
                 || st.lan_enabled
                 || !(st.chat_live || enable)
                 || is_control_cmd)
@@ -878,7 +1033,7 @@ fn handle_connection(mut stream: TcpStream, state: SharedState) -> std::io::Resu
         }
         let mut replies = if is_owner
             && !is_control_cmd
-            && is_local
+            && can_run
             && !st.lan_enabled
             && (st.chat_live || enable)
         {
@@ -897,6 +1052,19 @@ fn handle_connection(mut stream: TcpStream, state: SharedState) -> std::io::Resu
         } else {
             Vec::new()
         };
+        if let Some(chair) = &meeting {
+            if replies.len() < 2
+                || Some(replies.len() as u32) != parsed.get_u32("approve_calls")
+                || !replies.iter().any(|r| r.id() == chair)
+            {
+                return send_err(
+                    &mut stream,
+                    409,
+                    "Check the available agents and confirm the meeting again",
+                );
+            }
+            replies.sort_by_key(|r| r.id() == chair);
+        }
         let mut saved_image: Option<std::path::PathBuf> = None;
         if let Some(input) = &image {
             if replies.is_empty() {
@@ -962,15 +1130,19 @@ fn handle_connection(mut stream: TcpStream, state: SharedState) -> std::io::Resu
             }
             return send_err(&mut stream, 500, &e);
         }
-        if !replies.is_empty() {
+        if !private && !replies.is_empty() {
             st.chat_live = true;
         }
         st.chat_pending
             .extend(replies.iter().map(|r| r.id().to_owned()));
         st.broadcast();
         drop(st);
-        for reply in replies {
-            reply.start(state.clone());
+        if meeting.is_some() {
+            crate::chat::meeting(state.clone(), replies)
+        } else {
+            for reply in replies {
+                reply.start(state.clone());
+            }
         }
         return send_json(&mut stream, 200, &Json::obj(vec![("ok", Json::Bool(true))]));
     }

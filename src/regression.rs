@@ -269,6 +269,8 @@ fn chat_addresses_and_provider_output() {
         ("claude".into(), false)
     );
     assert_eq!(address("@allison hi", "all"), ("allison".into(), false));
+    assert_eq!(address("team structure", "all"), ("all".into(), false));
+    assert_eq!(address("команда для тестів", "all"), ("all".into(), false));
     assert_eq!(address("@all hi", "all"), ("all".into(), true));
     assert_eq!(address("@agy hi", "all"), ("antigravity".into(), false));
     let result = r#"{"event":"assistant","text":"partial"}
@@ -444,4 +446,228 @@ fn handoff_import_respects_existing_files_and_is_repeatable() {
     assert_eq!(st.tasks[0].status, TaskStatus::Done);
     assert_eq!(st.chat.len(), count);
     assert_eq!(fs::read_to_string(file).unwrap(), body);
+}
+
+fn demo_repo() -> Project {
+    let p = Project::new();
+    let git = |args: &[&str]| runner::git(&p.0, args).unwrap();
+    git(&["init", "-q"]);
+    fs::write(p.0.join("note.txt"), "base\n").unwrap();
+    fs::write(p.0.join("other.txt"), "keep\n").unwrap();
+    git(&["add", "."]);
+    git(&[
+        "-c",
+        "user.name=Test",
+        "-c",
+        "user.email=test@example.invalid",
+        "commit",
+        "-m",
+        "initial",
+    ]);
+    p
+}
+#[test]
+fn apply_and_reverse_only_reviewed_changes() {
+    let p = demo_repo();
+    let shared = p.open();
+    let mut st = shared.lock().unwrap();
+    let id = st
+        .create_task(
+            "Change".into(),
+            "".into(),
+            TaskKind::Fix,
+            vec![],
+            vec![],
+            None,
+            "Owner".into(),
+            false,
+            None,
+        )
+        .unwrap()
+        .id;
+    let dir = runner::ensure_worktree(&st.project_dir, id).unwrap();
+    st.tasks[0].status = TaskStatus::Review;
+    fs::write(dir.join("note.txt"), "changed\n").unwrap();
+    let added = "new file.txt";
+    fs::write(dir.join(added), "new\n").unwrap();
+    let request = |action: &str, preview: &json::Json| {
+        json::Json::obj(vec![
+            ("action", json::Json::str(action)),
+            ("id", json::Json::u32(id)),
+            (
+                "base",
+                json::Json::str(preview.get_str("base").unwrap_or_default()),
+            ),
+            (
+                "tree",
+                json::Json::str(preview.get_str("tree").unwrap_or_default()),
+            ),
+        ])
+    };
+    let preview = crate::changes::action(&mut st, &request("preview", &json::Json::Null)).unwrap();
+    assert!(preview.get_str("diff").unwrap().contains("+changed"));
+    let apply = request("apply", &preview);
+    let undo = request("undo", &preview);
+    fs::write(p.0.join("note.txt"), "local\n").unwrap();
+    assert!(crate::changes::action(&mut st, &apply).is_err());
+    assert!(!p.0.join(added).exists());
+    fs::write(p.0.join("note.txt"), "base\n").unwrap();
+    fs::write(p.0.join("other.txt"), "independent edits\n").unwrap();
+    fs::write(dir.join(added), "later\n").unwrap();
+    assert!(crate::changes::action(&mut st, &apply).is_err());
+    fs::write(dir.join(added), "new\n").unwrap();
+    crate::changes::action(&mut st, &apply).unwrap();
+    let post = fs::read(p.0.join(added)).unwrap();
+    assert_eq!(
+        fs::read_to_string(p.0.join("note.txt")).unwrap().trim(),
+        "changed"
+    );
+    assert!(runner::git(&p.0, &["diff", "--cached", "--name-only"])
+        .unwrap()
+        .is_empty());
+    assert!(st.owner_decision(id, "requeue", "".into()).is_err());
+    st.owner_decision(id, "approve", "".into()).unwrap();
+    drop(st);
+    drop(shared);
+    let shared = p.open();
+    let mut st = shared.lock().unwrap();
+    fs::write(p.0.join(added), "manual\n").unwrap();
+    assert!(crate::changes::action(&mut st, &undo).is_err());
+    fs::write(p.0.join(added), post).unwrap();
+    crate::changes::action(&mut st, &undo).unwrap();
+    assert!(!p.0.join(added).exists());
+    assert_eq!(
+        fs::read_to_string(p.0.join("note.txt")).unwrap().trim(),
+        "base"
+    );
+    assert_eq!(
+        fs::read_to_string(p.0.join("other.txt")).unwrap(),
+        "independent edits\n"
+    );
+    fs::write(dir.join(".env"), "do not publish").unwrap();
+    assert!(crate::changes::action(&mut st, &request("preview", &json::Json::Null)).is_err());
+}
+#[test]
+fn team_scope_and_approval() {
+    let p = demo_repo();
+    let shared = p.open();
+    let mut st = shared.lock().unwrap();
+    st.prepare_local();
+    st.env_tools = json::parse(r#"{"codex":true,"gemini":true}"#).unwrap();
+    let r=json::parse(r#"{"goal":"Fix the footer","steps":["investigate","fix","verify"],"crew":["gemini","codex","gemini"],"write":true,"approve_calls":3}"#).unwrap();
+    st.lan_enabled = true;
+    assert!(st.start_team(&r).is_err());
+    st.lan_enabled = false;
+    st.chat_pending.push("gemini".into());
+    assert!(st.start_team(&r).is_err());
+    st.chat_pending.clear();
+    assert!(st.tasks.is_empty());
+    st.start_team(&r).unwrap();
+    assert_eq!(st.active_job, Some(1));
+    assert!(st.reserved("gemini"));
+    assert!(crate::chat::prepare(&st, "gemini", false, None, "hi").is_err());
+    assert!(st.start_team(&r).is_err());
+    assert!(!st.config.live_cli);
+}
+
+#[test]
+fn project_roles_and_short_runs() {
+    let p = demo_repo();
+    {
+        let shared = p.open();
+        let mut st = shared.lock().unwrap();
+        st.prepare_local();
+        st.env_tools = json::parse(r#"{"codex":true,"gemini":true}"#).unwrap();
+        let request = json::parse(
+            r#"{"plan":["gemini"],"build":["codex"],"review":["gemini"],"handoff":150}"#,
+        )
+        .unwrap();
+        st.assign_roles(&request).unwrap();
+        assert!(st.check_crew(&["codex".into()], true).is_ok());
+        assert!(st
+            .check_crew(&["codex".into(), "gemini".into()], true)
+            .is_ok());
+        assert!(st
+            .check_crew(&["codex".into(), "codex".into()], true)
+            .is_err());
+        assert!(st.check_crew(&["codex".into()], false).is_err());
+        assert!(st.check_crew(&["gemini".into()], true).is_err());
+        assert!(st.check_crew(&[], false).is_err());
+        let invalid =
+            json::parse(r#"{"plan":[],"build":["gemini"],"review":[],"handoff":150}"#).unwrap();
+        assert!(st.assign_roles(&invalid).is_err());
+        let r=json::parse(r#"{"goal":"Explain the layout","steps":["inspect"],"crew":["gemini"],"write":false,"approve_calls":2}"#).unwrap();
+        assert!(st.start_team(&r).is_err());
+        assert!(st.tasks.is_empty());
+    }
+    let shared = p.open();
+    let st = shared.lock().unwrap();
+    assert_eq!(st.roles.json().get_u32("handoff"), Some(150));
+    assert!(!st.roles.allows("plan", "codex"));
+    assert!(st.roles.allows("build", "codex"));
+}
+
+#[test]
+fn owner_can_stop_a_pending_step_and_cannot_reuse_an_approval() {
+    let p = demo_repo();
+    let state = p.open();
+    let task = {
+        let mut st = state.lock().unwrap();
+        st.prepare_local();
+        st.env_tools = json::parse(r#"{"codex":true,"gemini":true}"#).unwrap();
+        let req=json::parse(r#"{"goal":"Check UI","steps":["coordinate","check"],"crew":["codex","gemini"],"flow":["lead","review"],"ask_each":true,"write":false,"approve_calls":2}"#).unwrap();
+        st.start_team(&req).unwrap();
+        st.tasks[0].clone()
+    };
+    let worker = state.clone();
+    let handle = std::thread::spawn(move || crate::coordination::wait(&worker, &task, 1));
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+    let key = loop {
+        if let Some(key) = state
+            .lock()
+            .unwrap()
+            .approval
+            .as_ref()
+            .and_then(|a| a.json().get_str("key"))
+        {
+            break key;
+        }
+        assert!(std::time::Instant::now() < deadline);
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    };
+    let mut st = state.lock().unwrap();
+    assert!(!st.reserved("gemini"));
+    let reply = |k: &str, ok| {
+        json::Json::obj(vec![
+            ("key", json::Json::str(k)),
+            ("approve", json::Json::Bool(ok)),
+        ])
+    };
+    assert!(st.decision(&reply("stale", true)).is_err());
+    st.chat_pending.push("gemini".into());
+    assert!(st.decision(&reply(&key, true)).is_err());
+    st.decision(&reply(&key, false)).unwrap();
+    assert!(st.decision(&reply(&key, true)).is_err());
+    drop(st);
+    assert!(handle.join().unwrap().unwrap_err().contains("Stopped"));
+}
+
+#[test]
+fn check_output_captures_stdout_failures_and_controls_enforce_limits() {
+    let p = demo_repo();
+    fs::write(p.0.join("note.txt"), "trailing   \n").unwrap();
+    let git = runner::executable("git").unwrap();
+    let mut cmd = runner::build_command(&git);
+    cmd.current_dir(&p.0).args(["diff", "--check", "HEAD"]);
+    let err = runner::check_output(cmd).unwrap_err();
+    assert!(err.contains("trailing whitespace"), "unexpected check err: {err}");
+
+    let shared = p.open();
+    let mut st = shared.lock().unwrap();
+    let bad = json::parse(r#"{"action":"save","mode":"repair","check":""}"#).unwrap();
+    assert!(st.controls(&bad).is_err());
+    let cfg = json::parse(r#"{"action":"save","mode":"repair","check":"git","parallel":2,"retries":2,"day_cap":1,"task_cap":1,"daily_cents":100,"task_cents":100,"prices":[{"id":"codex","rate":500}]}"#).unwrap();
+    st.controls(&cfg).unwrap();
+    assert!(st.reserve_call(1, "codex", "short prompt", "build").is_ok());
+    assert!(st.reserve_call(1, "codex", "second prompt", "build").is_err());
 }
