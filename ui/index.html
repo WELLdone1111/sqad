@@ -2539,13 +2539,23 @@ function syncWizChoices() {
 
 function renderWizEnv(env) {
   const items = [
-    ['git', 'git'], ['claude', 'claude CLI'], ['codex', 'codex CLI'],
-    ['agy', 'Antigravity CLI'], ['gemini', 'Gemini CLI'], ['agent_browser', 'agent-browser']
+    ['git', 'git', false], ['claude', 'claude CLI', true], ['codex', 'codex CLI', true],
+    ['agy', 'Antigravity CLI', true], ['gemini', 'Gemini CLI', true], ['agent_browser', 'agent-browser', false]
   ];
-  document.getElementById('wizEnvGrid').innerHTML = items.map(([k, lbl]) => {
+  document.getElementById('wizEnvGrid').innerHTML = items.map(([k, lbl, canLogin]) => {
     const ok = !!env[k];
-    return `<div class="env-chip ${ok ? 'ok' : ''}"><span class="edot"></span><span>${lbl}</span></div>`;
+    const loginBtn = (ok && canLogin)
+      ? `<button type="button" class="mini-icon-btn" style="margin-left:auto" onclick="loginProvider('${k}')" title="Sign in (${lbl})">🔑</button>`
+      : '';
+    return `<div class="env-chip ${ok ? 'ok' : ''}"><span class="edot"></span><span>${lbl}</span>${loginBtn}</div>`;
   }).join('');
+}
+
+async function loginProvider(provider) {
+  try {
+    const res = await api('/api/env/login', { provider });
+    toast(res.message || `Opened ${provider} login`);
+  } catch (e) { toast(e.message); }
 }
 
 async function rescanEnv() {

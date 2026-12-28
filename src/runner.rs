@@ -324,6 +324,7 @@ fn drain(mut pipe: impl Read, keep_tail: bool) -> Vec<u8> {
     bytes
 }
 
+#[allow(dead_code)]
 pub(crate) fn agy_result(events: &str) -> Result<String, String> {
     for line in events.lines().rev() {
         let Ok(event) = crate::json::parse(line) else {
@@ -338,32 +339,72 @@ pub(crate) fn agy_result(events: &str) -> Result<String, String> {
                     return Ok(text);
                 }
             }
-            return Err(
-                "Antigravity could not complete the prompt. Check agy login and permissions."
-                    .into(),
-            );
+            let detail = result
+                .get_str("response")
+                .or_else(|| result.get_str("error"))
+                .or_else(|| result.get_str("message"))
+                .or_else(|| result.get_str("reason"))
+                .filter(|s| !s.trim().is_empty());
+            return Err(match detail {
+                Some(msg) => format!(
+                    "Antigravity: {}",
+                    memory::truncate_chars(msg.trim(), 400)
+                ),
+                None => format!(
+                    "Antigravity error (run `agy` once in terminal to sign in): {}",
+                    memory::truncate_chars(line.trim(), 300)
+                ),
+            });
         }
     }
     Err("No Antigravity result. Check agy login and CLI version.".into())
 }
 
+fn tail_chars(text: &str, max_chars: usize) -> String {
+    let chars: Vec<char> = text.chars().collect();
+    if chars.len() <= max_chars {
+        return text.to_string();
+    }
+    let slice: String = chars[chars.len() - max_chars..].iter().collect();
+    format!("...{}", slice.trim_start())
+}
+
 pub(crate) fn run_agy(mut cmd: Command, prompt: &str, timeout: Duration) -> Result<String, String> {
-    use crate::json::Json;
     cmd.args([
+        "-p",
         "--mode",
         "plan",
         "--disable-slash-commands",
-        "--input-format",
-        "stream-json",
         "--output-format",
-        "stream-json",
+        "text",
     ]);
-    let line = Json::obj(vec![
-        ("event", Json::str("user")),
-        ("message", Json::obj(vec![("content", Json::str(prompt))])),
-    ])
-    .to_string_compact();
-    agy_result(&invoke(cmd, line + "\n", timeout)?)
+    invoke(cmd, prompt.to_string(), timeout)
+}
+
+/// Launches the official interactive CLI login flow in a separate terminal window (localhost only).
+pub fn launch_login(provider: &str) -> Result<String, String> {
+    if !matches!(provider, "claude" | "codex" | "agy" | "gemini") {
+        return Err("Unsupported provider".into());
+    }
+    let path = executable(provider)
+        .ok_or_else(|| format!("{provider} CLI not found. Install it first."))?;
+    #[cfg(target_os = "windows")]
+    {
+        let mut cmd = Command::new("cmd.exe");
+        cmd.args(["/C", "start", "sqad login"]).arg(&path);
+        if provider == "codex" {
+            cmd.arg("login");
+        }
+        cmd.spawn().map_err(|e| e.to_string())?;
+        return Ok(format!("Opened {provider} sign-in window"));
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        Ok(format!(
+            "Run `{}` in your terminal to sign in",
+            path.display()
+        ))
+    }
 }
 
 pub(crate) fn invoke(
@@ -384,7 +425,7 @@ pub(crate) fn invoke(
     let stderr = child.stderr.take().unwrap();
     let writer = thread::spawn(move || input.write_all(prompt.as_bytes()));
     let output = thread::spawn(move || drain(stdout, stream_json));
-    let errors = thread::spawn(move || drain(stderr, false));
+    let errors = thread::spawn(move || drain(stderr, true));
     let start = Instant::now();
     loop {
         if start.elapsed() > timeout {
@@ -408,10 +449,7 @@ pub(crate) fn invoke(
             .unwrap_or_default();
             let message = String::from_utf8_lossy(&bytes).trim().to_owned();
             if !status.success() || !ok {
-                return Err(format!(
-                    "CLI {status}: {}",
-                    memory::truncate_chars(&message, 400)
-                ));
+                return Err(format!("CLI {status}: {}", tail_chars(&message, 450)));
             }
             if message.is_empty() {
                 return Err("CLI returned no output".into());

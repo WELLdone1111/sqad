@@ -499,6 +499,21 @@ fn handle_connection(mut stream: TcpStream, state: SharedState) -> std::io::Resu
         return send_json(&mut stream, 200, &env);
     }
 
+    if method == "POST" && path == "/api/env/login" {
+        if !is_local {
+            return send_err(&mut stream, 403, "Login launcher is local-only");
+        }
+        let provider = parsed.get_str("provider").unwrap_or_default();
+        return match crate::runner::launch_login(&provider) {
+            Ok(msg) => send_json(
+                &mut stream,
+                200,
+                &Json::obj(vec![("ok", Json::Bool(true)), ("message", Json::str(msg))]),
+            ),
+            Err(e) => send_err(&mut stream, 400, &e),
+        };
+    }
+
     if method == "POST" && path == "/api/tasks" {
         let title = parsed
             .get_str("title")
