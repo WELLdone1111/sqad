@@ -942,6 +942,38 @@
   .msg .m-foot {margin-top:2px}
   .chat-head h3 {margin-right:auto}
   .chat-head {gap:8px}
+
+  .project-shortcuts{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  #mobileProject{padding:0 10px 7px}
+  #mobileProject .btn{min-height:32px;flex:1;justify-content:center}
+  .project-shortcuts button {white-space:nowrap}
+  #notesView {width:min(1000px,95vw);height:min(770px,92dvh);padding:18px;margin:auto;border:1px solid var(--outline);border-radius:14px;background:var(--surface);color:var(--text);font-size:13px}
+  #notesView::backdrop{background:#08090bc4}
+  #notesView[open]{display:flex;flex-direction:column;gap:12px}
+  #notesView header,#notesView footer{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+  #notesTitle{margin-right:auto;font:600 17px var(--head)}
+  #notesPath,#notesHelp{font:12px/1.45 var(--mono);color:var(--muted);overflow-wrap:anywhere}
+  #notesPath {max-height:3em;overflow:auto}
+  #notesHelp.error{color:var(--red-fg)}
+  #notesGrid{flex:1;min-height:0;display:grid;grid-template-columns:minmax(192px,30%) minmax(0,1fr);gap:12px}
+  #notesList{overflow:auto;min-height:0}
+  #notesList>div{display:flex;align-items:center;gap:6px;padding:5px;border-radius:7px;border:1px solid transparent}
+  #notesList>div.current{background:var(--sage-bg);border-color:var(--outline-sage)}
+  #notesList input{width:18px;height:18px;flex-shrink:0;cursor:pointer;accent-color:var(--sage)}
+  #notesList button{background:none;border:none;text-align:left;color:var(--text);flex:1;overflow-wrap:anywhere;cursor:pointer;padding:6px;font:12px/1.4 var(--mono)}
+  #notesGrid section{display:flex;flex-direction:column;min-height:0;background:var(--canvas);border:1px solid var(--outline);border-radius:9px}
+  #noteName{padding:10px 14px;overflow-wrap:anywhere;color:var(--sage-fg);border-bottom:1px solid var(--outline)}
+  #noteText{flex:1;min-height:0;overflow:auto;padding:14px;margin:0;font:13px/1.55 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
+  #clearNotes{margin-left:auto}
+  @media(max-width:650px){
+    #notesView{padding:11px;gap:7px;height:94dvh}
+    #notesView .btn{min-height:35px;padding:6px 9px;font-size:12px}
+    #notesGrid{grid-template-columns:1fr;grid-template-rows:minmax(60px,32%) minmax(0,1fr);gap:6px}
+    #notesHelp{font:12px/1.35 system-ui}
+    #notesTitle{font-size:15px}
+    #notesView footer{gap:4px}
+    #btnImport{width:100%;justify-content:center}
+  }
 </style>
 </head>
 <body>
@@ -970,7 +1002,8 @@
     </div>
 
     <div class="wb-pill compact tactile-pane">
-      <button id="btnImport" class="btn sm mono" style="display:none" onclick="importHandoff()">📥 handoff</button>
+      <div class="project-shortcuts" hidden><button data-choose class="btn sm ochre" onclick="chooseProject()">▱ Обрати проєкт</button>
+      <button data-notes class="btn sm" onclick="openNotes()">Документи</button></div>
       <button class="btn sm tactile-btn" onclick="runStep()"><span style="color:var(--sage)">▶</span> <span data-i="stepBtn">Крок</span></button>
       <button id="btnPause" class="btn sm tactile-btn" onclick="togglePause()">⏸ <span data-i="pauseAll">Пауза</span></button>
       <button class="btn sm primary tactile-btn" onclick="openNewTask()">+ <span data-i="newTask">Задача</span></button>
@@ -1005,6 +1038,8 @@
         <button id="mExitPreview" class="m-icon-btn" style="display:none" onclick="toggleMobilePreview()" title="Back to Desktop">🖥</button>
       </div>
     </div>
+    <div class="project-shortcuts" id="mobileProject" hidden><button data-choose class="btn sm ochre" onclick="chooseProject()">▱ Обрати проєкт</button>
+      <button data-notes class="btn sm" onclick="openNotes()">Документи</button></div>
   </header>
 
   <!-- 2. MAIN SPLIT TILING AREA -->
@@ -1203,6 +1238,7 @@ agent-browser snapshot --session sqad_t0001</pre>
       </div>
       <div id="chatFeed" class="chat-feed"></div>
       <div class="composer">
+        <button class="m-chip" style="align-self:flex-start" id="chatNotes" hidden onclick="openNotes()"></button>
         <div id="chatStatus" role="status" aria-live="polite" style="font:12px/1.4 var(--mono);color:var(--sage-fg);overflow-wrap:anywhere"></div>
         <div class="m-chips" id="chatTargets"></div>
         <input type="file" hidden id="photoFile" accept="image/png,image/jpeg,image/webp">
@@ -1241,7 +1277,7 @@ agent-browser snapshot --session sqad_t0001</pre>
   <!-- 3. STITCH BOTTOM NEOVIM LUALINE -->
   <footer class="lualine tabular tactile-pane">
     <span id="llMode" class="ll-badge">NORMAL</span>
-    <span style="color:var(--text)">sqad v0.9</span>
+    <span style="color:var(--text)">sqad v0.9.1</span>
     <span class="ll-desktop-only" style="color:var(--outline)">|</span>
     <span id="llBranch" class="ll-desktop-only">git: -</span>
     <span style="color:var(--outline)">|</span>
@@ -1553,6 +1589,16 @@ agent-browser snapshot --session sqad_t0001</pre>
 
 <div id="toast" class="toast"></div>
 
+<dialog id="notesView" aria-labelledby="notesTitle">
+  <header><h3 id="notesTitle"></h3><button class="btn sm" id="refreshNotes" onclick="openNotes(true)"></button><button class="btn" aria-label="Close" onclick="byId('notesView').close()">✕</button></header>
+  <div id="notesPath"></div>
+  <div id="notesGrid">
+    <div id="notesList"></div>
+    <section><strong id="noteName"></strong><pre id="noteText" tabindex="0"></pre></section>
+  </div>
+  <div id="notesHelp"></div>
+  <footer><button class="btn sm" id="btnImport" onclick="importExistingHandoff()"></button><button class="btn sm" id="clearNotes" onclick="clearNotes()"></button><button class="btn primary" id="applyNotes" onclick="applyNotes()"></button></footer>
+</dialog>
 <dialog id="filesView" aria-labelledby="filesTitle">
   <header><strong id="filesTitle" style="margin-right:auto"></strong><button class="btn" aria-label="Close" onclick="byId('filesView').close()">✕</button></header>
   <button id="filesPath" title="Copy path" class="btn sm mono"></button>
@@ -1800,6 +1846,7 @@ async function api(path, body) {
   const opts = body !== undefined
     ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }
     : { method: 'GET' };
+  if(body!==undefined&&STATE)opts.headers['X-Sqad-Project']=String(STATE.generation);
   const r = await fetch(path, opts);
   if(r.status===401){location.replace('/');throw new Error('Session expired');}
   const data = await r.json();
@@ -1995,6 +2042,7 @@ function syncRoster(){
   b.textContent=byId('agentsBar').classList.contains('show-all')?say('Сховати недоступних','Hide unavailable'):say('Недоступні · ','Unavailable · ')+count;
 }
 function render(s) {
+  if(STATE&&(s.generation!==STATE.generation||s.project_dir!==STATE.project_dir)){reloadProject();return}
   const moves=captureCards(s);
   STATE = s;
   applyI18n();
@@ -2019,7 +2067,7 @@ syncChatAllBtn();
 
   const bp = document.getElementById('browserPill');
   bp.textContent = s.browser_installed ? '🌐 agent-browser ON' : '🌐 agent-browser (setup)';
-  document.getElementById('btnImport').style.display = s.has_handoff ? '' : 'none';
+  projectControls(s);
 
   const btnPause = document.getElementById('btnPause');
   const llMode = document.getElementById('llMode');
@@ -2049,7 +2097,7 @@ syncChatAllBtn();
   if(!s.config.live_cli)llMode.textContent=s.active_job?'CLI · #'+s.active_job:say('ЗА ДОЗВОЛОМ','BY APPROVAL');
   btnPause.style.display=byId('mBtnPause').style.display=s.config.live_cli?'':'none';
   byId('addPhoto').disabled=!localChat||!s.image_agent;
-  byId('addPhoto').title=say('Скрін для Codex · Ctrl+V','Screenshot for Codex · Ctrl+V');
+  byId('addPhoto').title=say('Скрін для команди (Claude / Astra / Neon) · Ctrl+V','Screenshot for squad · Ctrl+V');
   chatBox.placeholder=localChat?say('Напиши команді…','Message team…'):say('Залиш нотатку…','Leave a note…');
   byId('ws-board').classList.toggle('fresh',!s.tasks.length);
   byId('welcome').hidden=!!s.tasks.length;
@@ -2788,10 +2836,9 @@ function openOnboarding(allowClose) {
       thinking_level: a.thinking_level || 'inherit',
       can_write: !!a.can_write, color: a.color || '#d6a85c'
     }));
-    const hasTasks = (STATE.tasks || []).length > 0;
     const hfBtn = document.getElementById('wizStarterHandoff');
     hfBtn.style.display = STATE.has_handoff ? '' : 'none';
-    WIZ_STARTER = hasTasks || STATE.config.live_cli ? 'clean' : (STATE.has_handoff ? 'handoff' : 'demo');
+    WIZ_STARTER = 'clean';
     renderWizEnv(STATE.env || {});
   }
   syncWizChoices();
@@ -3006,7 +3053,7 @@ function clearImage(){
 async function attachShot(file){
   if(!file||preparing||chatBox.readOnly)return;
   if(!LOCAL||STATE?.network?.lan_enabled||!STATE?.image_agent)
-    return toast(say('Потрібен локальний Codex CLI для зображень','Images require local Codex CLI'));
+    return toast(say('Потрібен локальний CLI для зображень','Images require a local AI CLI'));
   if(!/^image\/(png|jpeg|webp)$/.test(file.type)||file.size>20000000)
     return toast(say('Вибери PNG, JPG або WebP до 20 МБ','Choose a PNG, JPG or WebP up to 20 MB'));
   preparing=true;
@@ -3023,9 +3070,8 @@ async function attachShot(file){
       if(url.length<1850000){
         pendingImage=url.split(',')[1];
         byId('photoSample').src=url;
-        byId('photoRoute').textContent=say('Лише @','Only @')+STATE.image_agent+' · '+canvas.width+'×'+canvas.height;
+        byId('photoRoute').textContent='📎 PNG · '+canvas.width+'×'+canvas.height;
         byId('photoDraft').hidden=false;
-        byId('btnChatAllMode').disabled=true;
         chatBox.focus();break;
       }
     }
@@ -3166,12 +3212,128 @@ function expandChat(value){
   if(bottom)feed.scrollTop=feed.scrollHeight;
 }
 
+
+let picking=false,reading=0,viewedNote='',checkedNotes=new Set();
+const displayRoot=()=>STATE.project_dir.replace(/^\\\\\?\\/,'');
+function projectControls(s){
+  const local=LOCAL&&!s.network.lan_enabled;
+  for(const el of document.querySelectorAll('.project-shortcuts'))el.hidden=!local;
+  for(const b of document.querySelectorAll('[data-choose]')){
+    b.hidden=!s.project_picker;b.disabled=picking;b.title=displayRoot();
+    b.textContent=picking?say('Вибір папки…','Choosing…'):say('▱ Обрати проєкт','▱ Choose project');
+  }
+  for(const b of document.querySelectorAll('[data-notes]')){
+    const n=s.selected_documents.length;
+    b.textContent=say('Документи','Documents')+' · '+(n?n+'/':'')+s.documents.length;
+    b.title=say('Файли команди · handoff, team, AGENTS.md','Team files · handoff, team, AGENTS.md');
+    b.classList.toggle('sage',n>0);
+  }
+  byId('projPill').title=displayRoot();
+  byId('chatNotes').hidden=!local||!s.selected_documents.length;
+  byId('chatNotes').textContent=say('Контекст ШІ · ','AI context · ')+s.selected_documents.length;
+  byId('chatNotes').title=s.selected_documents.join('\n');
+}
+function reloadProject(){
+  sessionStorage.removeItem('sqad_tab');
+  location.reload();
+}
+async function chooseProject(){
+  if(picking||!STATE.project_picker||!LOCAL)return;
+  if(STATE.active_job||STATE.chat_pending.length)return toast(say('Дочекайся завершення роботи ШІ','Wait for AI work to finish'));
+  if(STATE.config.live_cli&&!STATE.config.paused_all)return toast(say('Спочатку призупини чергу','Pause the automatic queue first'));
+  if((chatBox.value||pendingImage)&&!confirm(say('При зміні папки чернетку чату буде очищено. Продовжити?','Switch folders and discard the chat draft?')))return;
+  picking=true;projectControls(STATE);
+  try{
+    if(await api('/api/project/choose',{}))reloadProject();
+    else toast(say('Поточний проєкт залишився відкритим','Current project unchanged'));
+  }catch(e){toast(e.message)}
+  finally{picking=false;projectControls(STATE)}
+}
+function noteHelp(error=''){
+  const help=byId('notesHelp');
+  help.textContent=error||say('Відкривай файли для читання. Познач до 5 документів і натисни «Застосувати», щоб ШІ отримував початкові уривки в цьому сеансі.','Viewing leaves files unchanged. Select up to 5 documents to include opening excerpts in AI chats and tasks for this session.');
+  help.classList.toggle('error',!!error);
+  byId('applyNotes').textContent=say('Застосувати','Apply')+' · '+checkedNotes.size+'/5';
+}
+function clearNotes(){
+  checkedNotes.clear();
+  byId('notesList').querySelectorAll('input').forEach(input=>input.checked=false);
+  noteHelp();
+}
+async function viewNote(path){
+  const token=++reading;
+  viewedNote=path;
+  for(const row of byId('notesList').children)row.classList.toggle('current',row.dataset.path===path);
+  byId('noteName').textContent=path||say('Документів не знайдено','No documents found');
+  const body=byId('noteText');
+  body.scrollTop=0;
+  if(!path){
+    body.textContent=say('SQAD шукає наявні файли на кшталт HANDOFF.md, TEAM.md, AGENTS.md, а також документи в handoff/, team/ і docs/.','SQAD looks for existing files like HANDOFF.md, TEAM.md and AGENTS.md, and documents in handoff/, team/ and docs/.');
+    return;
+  }
+  body.textContent='…';
+  try{
+    const data=await api('/api/file?path='+encodeURIComponent(path));
+    if(token===reading)body.textContent=(data.content||say('Порожній файл','Empty file'))+(data.truncated?'\n[…256 KiB]':'');
+  }catch(e){if(token===reading)body.textContent=e.message}
+}
+async function openNotes(refresh=false){
+  const modal=byId('notesView');
+  const previous=refresh?viewedNote:'';
+  byId('notesTitle').textContent=say('Документи проєкту','Project documents');
+  byId('notesPath').textContent=displayRoot();
+  byId('refreshNotes').textContent=say('↻ Оновити','↻ Refresh');
+  byId('clearNotes').textContent=say('Зняти вибір','Clear');
+  byId('btnImport').textContent=say('Імпорт задач і чату','Import tasks and chat');
+  byId('btnImport').hidden=!STATE.has_handoff;
+  if(!refresh){byId('notesList').replaceChildren();byId('noteName').textContent='…';byId('noteText').textContent='';}
+  if(!modal.open)modal.showModal();
+  noteHelp();
+  byId('applyNotes').disabled=true;
+  byId('refreshNotes').disabled=true;
+  try{
+    const data=await api('/api/project/refresh',{});
+    checkedNotes=new Set((refresh?[...checkedNotes]:data.selected_documents).filter(p=>data.documents.includes(p)));
+    const list=byId('notesList');list.replaceChildren();
+    for(const path of data.documents){
+      const row=document.createElement('div'),check=document.createElement('input'),btn=document.createElement('button');
+      row.dataset.path=path;
+      check.type='checkbox';check.checked=checkedNotes.has(path);check.setAttribute('aria-label',path);
+      check.onchange=()=>{
+        if(check.checked&&checkedNotes.size>=5){check.checked=false;return noteHelp(say('Можна вибрати до 5 файлів','Select at most 5 files'))}
+        if(check.checked)checkedNotes.add(path);else checkedNotes.delete(path);
+        noteHelp();
+      };
+      btn.textContent=path;btn.onclick=()=>viewNote(path);
+      row.append(check,btn);list.append(row);
+    }
+    noteHelp();byId('applyNotes').disabled=false;
+    await viewNote(data.documents.includes(previous)?previous:([...checkedNotes][0]||data.documents[0]));
+  }catch(e){noteHelp(e.message)}
+  finally{byId('refreshNotes').disabled=false}
+}
+async function applyNotes(){
+  try{
+    await api('/api/project/documents',{files:[...checkedNotes]});
+    byId('notesView').close();
+    toast(checkedNotes.size?say('Уривки додано до контексту ШІ','Excerpts added to AI context'):say('Уривки вимкнено','Excerpts disabled'));
+  }catch(e){noteHelp(e.message)}
+}
+async function importExistingHandoff(){
+  if(!confirm(say('Скопіювати задачі й повідомлення з handoff у стан SQAD? Оригінали залишаться без змін.','Copy handoff tasks and messages to SQAD storage? Source files stay unchanged.')))return;
+  try{
+    const r=await api('/api/import-handoff',{});
+    byId('notesView').close();toast(r.message);
+  }catch(e){noteHelp(e.message)}
+}
+
 function firstSteps(s){
   const local=LOCAL&&!s.network?.lan_enabled, ready=s.chat_agents||[];
   const hint=!local?say('У LAN видно дошку. Запуск ШІ доступний на ПК у локальному режимі.','LAN view. Start AI jobs on your computer in local mode.')
     :!ready.length?say('SQAD не знайшов CLI. Перевір команду в налаштуваннях. Задачі вже можна планувати.','No CLI detected. Check your team in Setup. You can already plan tasks.')
     :say('Обговори ідею в чаті або постав задачу. Запусти її на дошці й перевір результат.','Talk through an idea in chat or create a task. Run it from the board, then review the result.');
   return '<small>'+esc(s.config.project_name)+' · '+(esc(ready.map(a=>'@'+a).join(' '))||'0 CLI')+'</small><h2>'+say('З чого почнемо?','What should we work on?')+'</h2><p>'+hint+'</p>'+
+    (local&&s.documents.length?'<button class="btn sm sage" style="margin-bottom:4px" onclick="openNotes()">'+say('Прочитати документи','Read documents')+' · '+s.documents.length+' ↗</button>':'')+
     '<div class="decide"><button class="btn primary" onclick="openNewTask()">＋ '+say('Створити задачу','Create task')+'</button>'+
     (!local?'':ready.length?'<button class="btn sage" onclick="startChat()">'+say('Написати команді','Message team')+' ↗</button>':'<button class="btn" onclick="openOnboarding(true)">'+say('Налаштувати команду','Team setup')+'</button>')+'</div>'+
     (local&&ready.length?'<div class="decide"><button class="m-chip" onclick="startChat(1)">'+say('Попросити макет','Ask for a mockup')+'</button>'+
@@ -3469,7 +3631,6 @@ async function togglePause() { if(!STATE)return;
   if(STATE.config.live_cli && STATE.config.paused_all && !confirm('Запустити чергу через локальні CLI? Завдання та контекст можуть бути передані провайдерам і використати платні токени.'))return;
   try { await api('/api/pause', {paused:!STATE.config.paused_all}); } catch(e){ toast(e.message); } }
 async function runStep() { try { const r = await api('/api/step', {}); toast('Tick: ' + r.result); } catch(e){ toast(e.message); } }
-async function importHandoff() { try { const r = await api('/api/import-handoff', {}); toast(r.message); } catch(e){ toast(e.message); } }
 async function saveBrief() {
   const field=document.getElementById('briefInput'),brief=field.value;
   try {await api('/api/brief',{brief}); if(field.value===brief)briefDirty=false;toast('Saved');}catch(e){toast(e.message);}
@@ -3514,7 +3675,7 @@ async function dropTask(ev, status) {
   await moveStatus(id,status);
 }
 window.addEventListener('keydown', ev => {
-  if(byId('assetView').open||byId('filesView').open)return;
+  if(document.querySelector('dialog[open]'))return;
   if(ev.key==='Escape'&&document.body.classList.contains('chat-wide')&&!document.querySelector('.backdrop.open'))return expandChat(false);
   if (['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)) {
     if (ev.key === 'Escape') closeModals(); return;

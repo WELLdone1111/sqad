@@ -55,6 +55,14 @@ Use `--port` to change the port. Stop the server with Ctrl+C before switching mo
 | Local with `--live` | Starts paused, then runs one queued task at a time | Active after setup, even when the queue is paused |
 | Phone with `--lan` | Board management only | Messages are saved without AI replies |
 
+### Choose a project and read existing team documents
+
+On Windows, **Choose project** opens a folder picker on the PC. Select a trusted folder or paste its path. The dashboard switches in place across connected tabs. Wait for active tasks and replies to finish. Pause any automatic queue first. The new workspace opens with individual approvals and fresh chat consent.
+
+**Documents** lists existing team notes, including `HANDOFF.md`, `TEAM.md`, `AGENTS.md`, `team.json` and files under `handoff/`, `team/` and `docs/`. Discovery is bounded to 100 documents and four folder levels. File previews are limited to 256 KiB. Click a filename to read it. Check up to five and click **Apply** to include opening excerpts in subsequent AI chats and task prompts for this session. Selected excerpts share a budget of about 900 tokens and refresh as files change. Check the contents before sharing. **Clear** and **Apply** deselect all documents.
+
+Opening a fresh project, viewing documents or applying this selection leaves the folder unchanged. The first saved action, such as sending a message, creating a task or importing handoff items, initializes local state in `.sqad/`. The default brief remains in memory until edited. **Import tasks and chat** copies supported entries from `handoff/tasks/*.md` and `handoff/CHAT.md` into local state without changing their source files. Folder switching and context selection are available only in local mode.
+
 ### Team chat
 
 The list above the composer shows which configured tools sqad found. Detection only confirms an executable exists. The provider may still require authentication. On Windows, detection checks PATH and selected application and IDE folders.
@@ -72,7 +80,7 @@ Chat uses the project brief, the selected task or a summary of up to eight open 
 
 ### Screenshots, code and mockups
 
-- Paste a screenshot, drag a file onto the page or click **＋** beside the message. PNG, JPEG and WebP files up to 20 MB are resized locally. Check the thumbnail and recipient before sending. Only the local Codex CLI receives the attachment, even in **All** mode. Other mentions must be removed. Image understanding depends on the selected model.
+- Paste a screenshot, drag a file onto the page or click **＋** beside the message. PNG, JPEG and WebP files up to 20 MB are resized locally. Check the thumbnail and recipient before sending. Without an explicit mention, a screenshot goes to one automatically selected agent, even in **All** mode. Automatic routing can forward it on a rate limit. An explicit `@all` addresses every available agent. Codex receives an image attachment. Other clients receive the local file path in the prompt and may be unable to inspect it.
 - Ask for a self-contained HTML or SVG mockup. Select **Preview** on a fenced code block. Switch between 390 px and full width. The sandboxed preview blocks scripts and external resources. Downloaded source is untrusted and may contain active code. Inspect before opening it outside sqad.
 - **Copy** and **↓** copy and download code. Click an image link from an agent to view an existing project screenshot. **Make task** copies the message text into a draft for your review. Images are not copied into the task.
 - Local images stay in `.sqad/screens/` until you delete them. The history stores references and omits image bytes from the event stream. Keep `.sqad/` private. Image uploads and the task worktree viewer are disabled over LAN.

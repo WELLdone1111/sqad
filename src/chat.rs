@@ -174,7 +174,7 @@ fn context(st: &AppState, agent: &Agent, task: Option<u32>, msg: &str) -> String
     };
 
     format!(
-        "{}\n\n\
+        "{}\n{}\n\
          You are {} ({}; {}). Replying in sqad Team Chat to {}.\n\
          Tone: {}. Reply naturally and concisely in the language of the latest message. \
          Avoid repetitive emojis (no 😏/😈 spam). Read-only chat turn: do not modify files. \
@@ -185,6 +185,7 @@ fn context(st: &AppState, agent: &Agent, task: Option<u32>, msg: &str) -> String
          Latest message from {}: {}\n\
          Write only your direct chat reply.",
         memory::cap_by_tokens(&st.brief, st.config.brief_max_tokens),
+        st.notes.context,
         agent.name,
         agent.role,
         gender_rule,
@@ -353,6 +354,21 @@ impl Reply {
         cmd.current_dir(&self.project)
             .env("SQAD_THINKING_LEVEL", &self.effort);
         let timeout = Duration::from_secs(120);
+        let prompt_with_img = if let Some(image) = &self.image {
+            let clean_abs = image.to_string_lossy();
+            let clean_abs = clean_abs.strip_prefix(r"\\?\").unwrap_or(&clean_abs);
+            let rel = image
+                .file_name()
+                .and_then(|s| s.to_str())
+                .map(|f| format!(".sqad/screens/{f}"))
+                .unwrap_or_else(|| clean_abs.to_string());
+            format!(
+                "{}\n\nAttached user screenshot: `{}` (full path: `{}`). Inspect this image file directly before answering.",
+                self.prompt, rel, clean_abs
+            )
+        } else {
+            self.prompt.clone()
+        };
         match name {
             "codex" => {
                 cmd.args([
@@ -367,6 +383,7 @@ impl Reply {
                     cmd.arg("--image").arg(image);
                 }
                 cmd.args(["--effort", &self.effort, "-"]);
+                return runner::invoke(cmd, self.prompt.clone(), timeout);
             }
             "claude" => {
                 cmd.args([
@@ -385,10 +402,10 @@ impl Reply {
                     "plan",
                 ]);
             }
-            "agy" => return runner::run_agy(cmd, &self.prompt, timeout),
+            "agy" => return runner::run_agy(cmd, &prompt_with_img, timeout),
             _ => return Err("Unsupported CLI".into()),
         }
-        runner::invoke(cmd, self.prompt.clone(), timeout)
+        runner::invoke(cmd, prompt_with_img, timeout)
     }
 
     pub fn start(self, state: SharedState) {
@@ -472,7 +489,8 @@ impl Reply {
                                 st.chat_pending.push(colleague.id.clone());
                                 backup = Some(Reply {
                                     agent: colleague,
-                                    project: st.project_dir.clone(), image:None,
+                                    project: st.project_dir.clone(),
+                                    image: self.image.clone(),
                                     task: self.task,
                                     prompt,
                                     owner: self.owner.clone(),
@@ -530,9 +548,14 @@ mod tests {
             crate::store::now_unix()
         ));
         std::fs::create_dir(&dir).unwrap();
+        std::fs::write(dir.join("team.md"), "Only selected context").unwrap();
         let shared = AppState::open(dir.clone(), false).unwrap();
         {
             let mut st = shared.lock().unwrap();
+            assert!(!context(&st, &st.agents[1], None, "hello").contains("Only selected context"));
+            st.select_notes(vec!["team.md".into()]).unwrap();
+            assert!(context(&st, &st.agents[1], None, "hello").contains("Only selected context"));
+            assert!(!dir.join(".sqad").exists());
             st.push_chat("O", "codex", Some(1), "unrelated-thread", true, "decision");
             st.push_chat("O", "claude", Some(2), "other-recipient", true, "decision");
             st.push_chat("O", "codex", Some(2), "same-task", true, "decision");

@@ -93,6 +93,10 @@ pub struct AppState {
     pub chat_live: bool,
     pub chat_pending: Vec<String>,
     _lock: Option<fs::File>,
+    project_guard: Option<crate::workspace::ProjectGuard>,
+    brief_on_disk: bool,
+    pub generation: u32,
+    pub notes: crate::workspace::Notes,
 }
 
 pub type SharedState = Arc<Mutex<AppState>>;
@@ -133,28 +137,15 @@ impl AppState {
     pub fn open(project_dir: PathBuf, live_cli: bool) -> Result<SharedState, String> {
         let project_dir = project_dir.canonicalize().map_err(|e| e.to_string())?;
         let sqad_dir = project_dir.join(".sqad");
-        fs::create_dir_all(&sqad_dir).map_err(|e| e.to_string())?;
+        let guard = crate::workspace::guard(&project_dir)?;
         check_storage(&sqad_dir)?;
-        // Keep local chats, screenshots and worktrees out of new Git commits.
-        let ignore = sqad_dir.join(".gitignore");
-        if !ignore.exists() {
-            match fs::File::create_new(&ignore) {
-                Ok(mut f) => f.write_all(b"*\n").map_err(|e| e.to_string())?,
-                Err(e) if e.kind() == ErrorKind::AlreadyExists => {}
-                Err(e) => return Err(e.to_string()),
-            }
-        }
         let lock_path = sqad_dir.join("instance.lock");
         check_storage(&lock_path)?;
-        let lock = fs::OpenOptions::new()
-            .create(true)
-            .truncate(false)
-            .read(true)
-            .write(true)
-            .open(lock_path)
-            .map_err(|e| e.to_string())?;
-        lock.try_lock()
-            .map_err(|_| "Project is already open or cannot be locked")?;
+        let lock = if lock_path.exists() {
+            Some(lock_file(&lock_path, false)?)
+        } else {
+            None
+        };
         let env_tools = prompts::detect_environment();
         let browser_installed = env_tools.get_bool("agent_browser").unwrap_or(false);
 
@@ -224,7 +215,10 @@ impl AppState {
                 t.blocked_reason = "Interrupted CLI run. Check worktree before requeue.".into();
             }
         }
-        st._lock = Some(lock);
+        st.project_guard = Some(guard);
+        st._lock = lock;
+        st.brief_on_disk = saved_brief.is_some();
+        st.notes.refresh(&st.project_dir);
         st.git = memory::git_branch_and_head(&st.project_dir);
         st.repo_index = memory::build_repo_index(&st.project_dir, &st.git);
         st.config.live_cli = live_cli;
@@ -243,13 +237,67 @@ impl AppState {
             st.config.paused_all = true;
         }
         st.recompute_all_tasks();
-        if saved_brief.is_none() {
-            write_atomic(&brief_path, &st.brief).map_err(|e| e.to_string())?;
-        }
-        if saved.is_none() || interrupted.is_some() {
+        if interrupted.is_some() {
             st.save()?;
         }
         Ok(Arc::new(Mutex::new(st)))
+    }
+
+    pub fn prepare_local(&mut self) {
+        if self.config.owner_name.trim().is_empty() {
+            self.config.owner_name = "Director".into();
+        }
+        self.config.setup_completed = true;
+    }
+
+    pub fn can_switch(&self) -> Result<(), String> {
+        if self.lan_enabled {
+            return Err("Local mode required".into());
+        }
+        if self.active_job.is_some() || self.pending_job.is_some() || !self.chat_pending.is_empty()
+        {
+            return Err("Wait for the current task or replies to finish".into());
+        }
+        if self.config.live_cli && !self.config.paused_all {
+            return Err("Pause the automatic queue before switching projects".into());
+        }
+        Ok(())
+    }
+
+    pub fn switch_project(&mut self, path: PathBuf) -> Result<(), String> {
+        self.can_switch()?;
+        if !path.is_dir() {
+            return Err("Choose an existing folder".into());
+        }
+        let path = path.canonicalize().map_err(|e| e.to_string())?;
+        if path == self.project_dir {
+            return Ok(());
+        }
+        let state = Self::open(path, false)?;
+        let mut next = Arc::try_unwrap(state)
+            .map_err(|_| "Busy workspace")?
+            .into_inner()
+            .map_err(|_| "Cannot load workspace")?;
+        next.prepare_local();
+        next.listen_port = self.listen_port;
+        next.generation = self.generation.wrapping_add(1);
+        next.subscribers = std::mem::take(&mut self.subscribers);
+        *self = next;
+        self.broadcast();
+        Ok(())
+    }
+
+    pub fn select_notes(&mut self, paths: Vec<String>) -> Result<(), String> {
+        self.notes.select(&self.project_dir, paths)?;
+        self.recompute_all_tasks();
+        self.broadcast();
+        Ok(())
+    }
+    pub fn refresh_notes(&mut self) {
+        if self.notes.refresh(&self.project_dir) {
+            self.recompute_all_tasks();
+            self.broadcast();
+        }
     }
 
     fn default_state(
@@ -397,6 +445,10 @@ impl AppState {
             chat_live: false,
             chat_pending: Vec::new(),
             _lock: None,
+            project_guard: None,
+            brief_on_disk: false,
+            generation: 1,
+            notes: Default::default(),
         }
     }
 
@@ -479,6 +531,10 @@ impl AppState {
             chat_live: false,
             chat_pending: Vec::new(),
             _lock: None,
+            project_guard: None,
+            brief_on_disk: false,
+            generation: 1,
+            notes: Default::default(),
         }
     }
 
@@ -569,13 +625,27 @@ impl AppState {
         let total_est: u64 = self.tasks.iter().map(|t| t.est_tokens as u64).sum();
         let total_saved: u64 = self.tasks.iter().map(|t| t.saved_tokens as u64).sum();
         let brief_tokens = memory::estimate_tokens(&self.brief);
-        let has_handoff = self.project_dir.join("handoff").join("tasks").exists();
+        let has_handoff = codeview::resolve(&self.project_dir, "handoff/tasks", true).is_ok()
+            || codeview::resolve(&self.project_dir, "handoff/CHAT.md", false).is_ok();
 
         Json::obj(vec![
             ("project_dir", Json::str(self.project_dir.to_string_lossy())),
             ("git_branch", Json::str(branch)),
             ("git_head", Json::str(head)),
             ("has_handoff", Json::Bool(has_handoff)),
+            ("generation", Json::u32(self.generation)),
+            (
+                "project_picker",
+                Json::Bool(cfg!(windows) && !self.lan_enabled),
+            ),
+            (
+                "documents",
+                Json::Arr(self.notes.files.iter().map(Json::str).collect()),
+            ),
+            (
+                "selected_documents",
+                Json::Arr(self.notes.selected.iter().map(Json::str).collect()),
+            ),
             ("browser_installed", Json::Bool(self.browser_installed)),
             ("env", self.env_tools.clone()),
             ("active_job", Json::opt_u32(self.active_job)),
@@ -584,8 +654,8 @@ impl AppState {
                 self.agents
                     .iter()
                     .find(|a| {
-                        crate::runner::provider(a) == Some("codex")
-                            && self.env_tools.get_bool("codex") == Some(true)
+                        crate::runner::provider(a)
+                            .is_some_and(|p| self.env_tools.get_bool(p) == Some(true))
                     })
                     .map(|a| Json::str(&a.id))
                     .unwrap_or(Json::Null),
@@ -677,7 +747,29 @@ impl AppState {
         ])
     }
 
-    pub fn save(&self) -> Result<(), String> {
+    pub fn ensure_storage(&mut self) -> Result<(), String> {
+        check_storage(&self.sqad_dir)?;
+        if self._lock.is_some() {
+            return Ok(());
+        }
+        if !self.sqad_dir.exists() {
+            fs::create_dir(&self.sqad_dir).map_err(|e| e.to_string())?;
+        }
+        check_storage(&self.sqad_dir)?;
+        let path = self.sqad_dir.join("instance.lock");
+        check_storage(&path)?;
+        let lock = lock_file(&path, true)?;
+        let ignore = self.sqad_dir.join(".gitignore");
+        if !ignore.exists() {
+            fs::File::create_new(&ignore)
+                .and_then(|mut f| f.write_all(b"*\n"))
+                .map_err(|e| e.to_string())?;
+        }
+        self._lock = Some(lock);
+        Ok(())
+    }
+    pub fn save(&mut self) -> Result<(), String> {
+        self.ensure_storage()?;
         let data = Json::obj(vec![
             ("running_cli", Json::opt_u32(self.active_job)),
             ("config", self.config.to_json()),
@@ -713,10 +805,12 @@ impl AppState {
         }
         let path = self.sqad_dir.join("brief.md");
         check_storage(&self.sqad_dir)?;
-        if read_storage(&path)?.as_deref() != Some(&self.brief) {
+        if read_storage(&path)?.as_ref() != self.brief_on_disk.then_some(&self.brief) {
             return Err("brief.md changed on disk. Reload the project before saving.".into());
         }
+        self.ensure_storage()?;
         write_atomic(&path, &text).map_err(|e| e.to_string())?;
+        self.brief_on_disk = true;
         self.brief = text;
         Ok(())
     }
@@ -773,7 +867,7 @@ impl AppState {
         memory::build_task_capsule(
             &self.project_dir,
             &self.brief,
-            &self.repo_index,
+            &format!("{}{}", self.repo_index, self.notes.context),
             &self.config,
             &self.humor,
             task,
@@ -1992,20 +2086,23 @@ impl AppState {
     }
 
     pub fn import_handoff_readonly(&mut self) -> Result<String, String> {
-        let tasks_dir = codeview::resolve(&self.project_dir, "handoff/tasks", true)?;
+        let tasks_dir = codeview::resolve(&self.project_dir, "handoff/tasks", true);
         let chat_file = codeview::resolve(&self.project_dir, "handoff/CHAT.md", false);
-        if !tasks_dir.exists() {
-            return Err("No handoff/tasks/ directory found in this workspace".into());
+        if tasks_dir.is_err() && chat_file.is_err() {
+            return Err("No handoff tasks or chat found".into());
         }
-
-        let mut files: Vec<PathBuf> = fs::read_dir(&tasks_dir)
-            .map_err(|e| e.to_string())?
+        let mut files: Vec<PathBuf> = tasks_dir
+            .ok()
+            .and_then(|p| fs::read_dir(p).ok())
+            .into_iter()
+            .flatten()
             .flatten()
             .map(|e| e.path())
             .filter(|p| {
                 !codeview::is_link(p)
                     && p.is_file()
-                    && p.extension().and_then(|s| s.to_str()) == Some("md")
+                    && p.extension()
+                        .is_some_and(|ext| ext.eq_ignore_ascii_case("md"))
                     && p.file_name().and_then(|s| s.to_str()) != Some("СПИСОК.md")
             })
             .collect();
@@ -2026,33 +2123,55 @@ impl AppState {
             let mut state_str = String::new();
             let mut files_line = String::new();
             let mut kolo = 0u32;
-            for line in raw.lines() {
+            for line in raw.trim_start_matches('\u{feff}').lines() {
                 if line == "---" {
                     break;
                 }
-                if let Some(v) = line.strip_prefix("Що:") {
+                if let Some(v) = line
+                    .strip_prefix("Що:")
+                    .or_else(|| line.strip_prefix("Title:"))
+                {
                     title = v.trim().to_string();
-                } else if let Some(v) = line.strip_prefix("Від:") {
+                } else if let Some(v) = line
+                    .strip_prefix("Від:")
+                    .or_else(|| line.strip_prefix("From:"))
+                {
                     from = v.trim().to_string();
-                } else if let Some(v) = line.strip_prefix("Кому:") {
+                } else if let Some(v) = line
+                    .strip_prefix("Кому:")
+                    .or_else(|| line.strip_prefix("To:"))
+                {
                     to = v.trim().to_string();
-                } else if let Some(v) = line.strip_prefix("Стан:") {
-                    state_str = v.trim().to_string();
-                } else if let Some(v) = line.strip_prefix("Файли:") {
+                } else if let Some(v) = line
+                    .strip_prefix("Стан:")
+                    .or_else(|| line.strip_prefix("Status:"))
+                {
+                    state_str = v.trim().to_lowercase();
+                } else if let Some(v) = line
+                    .strip_prefix("Файли:")
+                    .or_else(|| line.strip_prefix("Files:"))
+                {
                     files_line = v.trim().to_string();
-                } else if let Some(v) = line.strip_prefix("Коло:") {
+                } else if let Some(v) = line
+                    .strip_prefix("Коло:")
+                    .or_else(|| line.strip_prefix("Round:"))
+                {
                     kolo = v.trim().parse().unwrap_or(0);
                 }
             }
             if title.is_empty() || self.tasks.iter().any(|t| t.title == title) {
                 continue;
             }
-            let status = if state_str == "готово" {
+            let status = if matches!(state_str.as_str(), "готово" | "done" | "completed") {
                 TaskStatus::Done
-            } else if state_str.contains("помилка") || state_str.contains("не вийшло")
+            } else if state_str.contains("помилка")
+                || state_str.contains("не вийшло")
+                || matches!(state_str.as_str(), "blocked" | "failed" | "needs_owner")
             {
                 TaskStatus::NeedsOwner
-            } else if state_str.contains("робот") {
+            } else if state_str.contains("робот")
+                || matches!(state_str.as_str(), "in progress" | "in_progress")
+            {
                 TaskStatus::InProgress
             } else {
                 TaskStatus::Queue
@@ -2078,7 +2197,7 @@ impl AppState {
             };
             let assignee = match to.to_lowercase().as_str() {
                 "claude" => Some("claude".into()),
-                "astra" => Some("codex".into()),
+                "astra" | "codex" => Some("codex".into()),
                 "neon" => Some("gemini".into()),
                 _ => None,
             };
@@ -2154,8 +2273,10 @@ impl AppState {
             }
         }
 
-        self.save()?;
-        self.broadcast();
+        if imported_tasks + imported_msgs > 0 {
+            self.save()?;
+            self.broadcast();
+        }
         Ok(format!(
             "Imported {} tasks and {} recent chat messages (read-only)",
             imported_tasks, imported_msgs
@@ -2175,6 +2296,19 @@ fn sync_plan_status(p: &mut PlanStep) {
     } else {
         p.status = "todo".into();
     }
+}
+
+fn lock_file(path: &Path, create: bool) -> Result<fs::File, String> {
+    let lock = fs::OpenOptions::new()
+        .create(create)
+        .truncate(false)
+        .read(true)
+        .write(true)
+        .open(path)
+        .map_err(|e| e.to_string())?;
+    lock.try_lock()
+        .map_err(|_| "Project is already open or cannot be locked")?;
+    Ok(lock)
 }
 
 fn check_storage(path: &Path) -> Result<(), String> {

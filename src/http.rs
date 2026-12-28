@@ -111,6 +111,10 @@ impl Auth {
     }
 }
 
+// A project can only change between mutations. A late request from a previous
+// tab must not modify a different workspace with the same task IDs.
+static PROJECT_GATE: std::sync::RwLock<()> = std::sync::RwLock::new(());
+static PICKER: std::sync::Mutex<()> = std::sync::Mutex::new(());
 static CLIENTS: AtomicUsize = AtomicUsize::new(0);
 struct Permit;
 impl Drop for Permit {
@@ -313,6 +317,80 @@ fn handle_connection(mut stream: TcpStream, state: SharedState) -> std::io::Resu
         return handle_sse(stream, state, (!is_local).then_some(token));
     }
 
+    let generation = header("x-sqad-project").parse::<u32>().ok();
+    if method == "POST" && path == "/api/project/choose" {
+        if !is_local || state.lock().unwrap().lan_enabled || origin.is_empty() {
+            return send_err(&mut stream, 403, "Local browser only");
+        }
+        let Ok(_picker) = PICKER.try_lock() else {
+            return send_err(&mut stream, 409, "The folder picker is already open");
+        };
+        {
+            let st = state.lock().unwrap();
+            if generation != Some(st.generation) {
+                return send_err(&mut stream, 409, "Project changed. Reload this tab.");
+            }
+            if let Err(e) = st.can_switch() {
+                return send_err(&mut stream, 409, &e);
+            }
+        }
+        let dir = match crate::workspace::choose() {
+            Ok(Some(p)) => p,
+            Ok(None) => return send_json(&mut stream, 200, &Json::Bool(false)),
+            Err(e) => return send_err(&mut stream, 400, &e),
+        };
+        let _gate = PROJECT_GATE.write().unwrap();
+        let mut st = state.lock().unwrap();
+        if let Err(e) = st.switch_project(dir) {
+            return send_err(&mut stream, 409, &e);
+        }
+        return send_json(
+            &mut stream,
+            200,
+            &Json::Bool(generation != Some(st.generation)),
+        );
+    }
+    let _gate = (method == "POST").then(|| PROJECT_GATE.read().unwrap());
+    if method == "POST" {
+        let current = state.lock().unwrap().generation;
+        if generation.unwrap_or(1) != current {
+            return send_err(&mut stream, 409, "Project changed. Reload this tab.");
+        }
+    }
+    if method == "POST" && matches!(path, "/api/project/documents" | "/api/project/refresh") {
+        let mut st = state.lock().unwrap();
+        if !is_local || st.lan_enabled {
+            return send_err(&mut stream, 403, "Local mode required");
+        }
+        st.refresh_notes();
+        if path == "/api/project/documents" {
+            let Some(files) = parsed.get("files").and_then(Json::as_arr) else {
+                return send_err(&mut stream, 400, "Choose documents");
+            };
+            let files = files
+                .iter()
+                .filter_map(Json::as_str)
+                .map(str::to_owned)
+                .collect();
+            if let Err(e) = st.select_notes(files) {
+                return send_err(&mut stream, 400, &e);
+            }
+        }
+        return send_json(
+            &mut stream,
+            200,
+            &Json::obj(vec![
+                (
+                    "documents",
+                    Json::Arr(st.notes.files.iter().map(Json::str).collect()),
+                ),
+                (
+                    "selected_documents",
+                    Json::Arr(st.notes.selected.iter().map(Json::str).collect()),
+                ),
+            ]),
+        );
+    }
     if method == "GET" && path == "/api/qr" {
         let text = codeview::query_param(raw_path, "text").unwrap_or_default();
         if text.is_empty() {
@@ -789,19 +867,14 @@ fn handle_connection(mut stream: TcpStream, state: SharedState) -> std::io::Resu
                 || low == "@усім старт");
         let enable = parsed.get_bool("enable_chat") == Some(true) && !st.lan_enabled && is_local;
         let image = parsed.get_str("image");
-        if image.is_some() {
-            if !is_owner
+        if image.is_some()
+            && (!is_owner
                 || !is_local
                 || st.lan_enabled
                 || !(st.chat_live || enable)
-                || is_control_cmd
-            {
-                return send_err(&mut stream, 403, "Screenshots require local AI chat");
-            }
-            if to == "all" {
-                to = "codex".into();
-            }
-            all = false;
+                || is_control_cmd)
+        {
+            return send_err(&mut stream, 403, "Screenshots require local AI chat");
         }
         let mut replies = if is_owner
             && !is_control_cmd
@@ -824,21 +897,25 @@ fn handle_connection(mut stream: TcpStream, state: SharedState) -> std::io::Resu
         } else {
             Vec::new()
         };
+        let mut saved_image: Option<std::path::PathBuf> = None;
         if let Some(input) = &image {
-            if replies.len() != 1
-                || !st
-                    .agents
-                    .iter()
-                    .any(|a| a.id == replies[0].id() && crate::runner::provider(a) == Some("codex"))
-            {
+            if replies.is_empty() {
                 return send_err(
                     &mut stream,
                     409,
-                    "Only Codex supports screenshots. Remove the mention or the image.",
+                    "No available agent to inspect the screenshot.",
                 );
             }
+            if let Err(e) = st.ensure_storage() {
+                return send_err(&mut stream, 500, &e);
+            }
             match crate::media::save(&st.sqad_dir, st.next_msg_id, input) {
-                Ok(path) => replies[0].image = Some(path),
+                Ok(path) => {
+                    for reply in &mut replies {
+                        reply.image = Some(path.clone());
+                    }
+                    saved_image = Some(path);
+                }
                 Err(e) => return send_err(&mut stream, 400, &e),
             }
         }
@@ -880,6 +957,9 @@ fn handle_connection(mut stream: TcpStream, state: SharedState) -> std::io::Resu
         }
         st.recompute_all_tasks();
         if let Err(e) = st.save() {
+            if let Some(p) = saved_image {
+                let _ = std::fs::remove_file(p);
+            }
             return send_err(&mut stream, 500, &e);
         }
         if !replies.is_empty() {

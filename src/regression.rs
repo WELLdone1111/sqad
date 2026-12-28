@@ -54,6 +54,8 @@ fn state_recovery_and_exclusive_open() {
     let brief = p.0.join(".sqad/brief.md");
     let st = p.open();
     assert!(AppState::open(p.0.clone(), false).is_err());
+    assert!(!p.0.join(".sqad").exists());
+    st.lock().unwrap().set_brief("first edit".into()).unwrap();
     fs::write(&brief, "manual edit").unwrap();
     add(&mut st.lock().unwrap(), "claude", vec![]);
     assert_eq!(fs::read_to_string(&brief).unwrap(), "manual edit");
@@ -331,4 +333,115 @@ fn manual_run_only_dispatches_the_selected_card() {
         .capsule_for_task(&st.tasks[1])
         .prompt_text
         .contains("check spacing"));
+}
+
+#[test]
+fn read_existing_notes_without_creating_files() {
+    let p = Project::new();
+    let dir = &p.0;
+    for name in ["TEAM", "handoff/tasks", "docs", "src", ".sqad-hidden"] {
+        fs::create_dir_all(dir.join(name)).unwrap()
+    }
+    for rel in [
+        "HANDOFF.md",
+        "TEAM/roles.md",
+        "handoff/tasks/1.MD",
+        "docs/Team-notes.txt",
+        "AGENTS.md",
+        "src/main.rs",
+        "TEAM/.env.md",
+        "TEAM/image.jpg",
+        ".sqad-hidden/TEAM.md",
+    ] {
+        fs::write(dir.join(rel), format!("Original {rel}")).unwrap()
+    }
+    let shared = p.open();
+    let mut st = shared.lock().unwrap();
+    assert_eq!(st.notes.files.len(), 5, "{:?}", st.notes.files);
+    assert!(st.notes.context.is_empty());
+    assert!(st.select_notes(vec!["../outside.md".into()]).is_err());
+    st.select_notes(vec!["TEAM/roles.md".into()]).unwrap();
+    assert!(st.notes.context.contains("Original TEAM/roles.md"));
+    assert!(st.import_handoff_readonly().unwrap().contains("0 tasks"));
+    assert!(!dir.join(".sqad").exists());
+    assert_eq!(
+        fs::read_to_string(dir.join("TEAM/roles.md")).unwrap(),
+        "Original TEAM/roles.md"
+    );
+    fs::write(dir.join("TEAM/roles.md"), "Revised instructions").unwrap();
+    st.refresh_notes();
+    assert!(st.notes.context.contains("Revised instructions"));
+    assert!(!dir.join(".sqad").exists());
+    add(&mut st, "codex", vec![]);
+    assert!(st
+        .capsule_for_task(&st.tasks[0])
+        .prompt_text
+        .contains("Revised instructions"));
+    assert!(!dir.join(".sqad/brief.md").exists());
+    fs::remove_file(dir.join("TEAM/roles.md")).unwrap();
+    st.refresh_notes();
+    assert!(st.notes.context.is_empty());
+}
+
+#[test]
+fn project_switch_is_isolated_and_cannot_interrupt_work() {
+    let a = Project::new();
+    let b = Project::new();
+    fs::write(a.0.join("team.md"), "project a").unwrap();
+    fs::write(b.0.join("HANDOFF.txt"), "project b").unwrap();
+    let shared = a.open();
+    let mut st = shared.lock().unwrap();
+    st.prepare_local();
+    st.listen_port = 12345;
+    st.chat_live = true;
+    st.select_notes(vec!["team.md".into()]).unwrap();
+    add(&mut st, "codex", vec![]);
+    st.chat_pending.push("codex".into());
+    assert!(st.switch_project(b.0.clone()).is_err());
+    st.chat_pending.clear();
+    st.lan_enabled = true;
+    assert!(st.switch_project(b.0.clone()).is_err());
+    st.lan_enabled = false;
+    st.active_job = Some(1);
+    assert!(st.switch_project(b.0.clone()).is_err());
+    st.active_job = None;
+    assert!(st.switch_project(b.0.join("missing")).is_err());
+    let (tx, rx) = mpsc::sync_channel(1);
+    st.subscribers.push(tx);
+    st.switch_project(b.0.clone()).unwrap();
+    rx.try_recv().unwrap();
+    assert_eq!(st.listen_port, 12345);
+    assert_eq!(st.generation, 2);
+    assert!(!st.chat_live && !st.config.live_cli);
+    assert!(st.tasks.is_empty() && st.notes.context.is_empty());
+    assert_eq!(st.notes.files, vec!["HANDOFF.txt"]);
+    assert!(!b.0.join(".sqad").exists());
+    st.switch_project(a.0.clone()).unwrap();
+    assert_eq!(st.tasks.len(), 1);
+    assert!(st.notes.selected.is_empty());
+}
+
+#[test]
+fn handoff_import_respects_existing_files_and_is_repeatable() {
+    let p = Project::new();
+    let folder = p.0.join("handoff");
+    fs::create_dir(&folder).unwrap();
+    fs::write(folder.join("CHAT.md"), "**Lead**\nOne update").unwrap();
+    let shared = p.open();
+    let mut st = shared.lock().unwrap();
+    st.import_handoff_readonly().unwrap();
+    assert_eq!(st.chat.last().unwrap().text, "One update");
+    let count = st.chat.len();
+    assert!(!folder.join("tasks").exists());
+    fs::create_dir(folder.join("tasks")).unwrap();
+    let file = folder.join("tasks/001.MD");
+    let body = "Title: Initial review\nTo: codex\nStatus: Done\n";
+    fs::write(&file, body).unwrap();
+    for _ in 0..2 {
+        st.import_handoff_readonly().unwrap();
+    }
+    assert_eq!(st.tasks.len(), 1);
+    assert_eq!(st.tasks[0].status, TaskStatus::Done);
+    assert_eq!(st.chat.len(), count);
+    assert_eq!(fs::read_to_string(file).unwrap(), body);
 }

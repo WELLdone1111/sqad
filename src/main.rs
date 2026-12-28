@@ -12,6 +12,7 @@ mod prompts;
 mod regression;
 mod runner;
 mod store;
+mod workspace;
 
 use std::env;
 use std::path::PathBuf;
@@ -79,7 +80,7 @@ fn main() {
             "--no-open" => open_browser = false,
             "--help" | "-h" => {
                 println!(
-                    "sqad v0.9.0 — Hyprland-styled autonomous AI team orchestrator (Desktop + Mobile)\n\
+                    "sqad v0.9.1 — Hyprland-styled autonomous AI team orchestrator (Desktop + Mobile)\n\
                      Usage: sqad [--project <PATH>] [--port <PORT>] [--local | --lan --pin <CODE>] [--live] [--open | --no-open]\n\
                      \n\
                      Options:\n\
@@ -154,15 +155,8 @@ fn main() {
     });
     let endpoints = {
         let mut st = state.lock().unwrap();
-        if !lan && !st.config.setup_completed {
-            if st.config.owner_name.trim().is_empty() {
-                st.config.owner_name = "Director".into();
-            }
-            st.config.setup_completed = true;
-            if let Err(e) = st.save() {
-                eprintln!("Cannot initialize workspace: {e}");
-                std::process::exit(1);
-            }
+        if !lan {
+            st.prepare_local();
         }
         st.chat_live = live_cli && !lan;
         st.configure_network(lan, port, access_pin.clone());
@@ -184,6 +178,10 @@ fn main() {
                     let git = memory::git_branch_and_head(&root);
                     let index = memory::build_repo_index(&root, &git);
                     let mut st = hb_state.lock().unwrap();
+                    if root != st.project_dir {
+                        continue;
+                    }
+                    st.refresh_notes();
                     if index != st.repo_index {
                         st.git = git;
                         st.repo_index = index;
@@ -199,7 +197,7 @@ fn main() {
     }
     let url = format!("http://127.0.0.1:{}", port);
 
-    println!("sqad v0.9.0 | zero-dep Rust orchestrator (Desktop + Mobile)");
+    println!("sqad v0.9.1 | zero-dep Rust orchestrator (Desktop + Mobile)");
     println!("  project : {}", project_dir.display());
     println!("  local   : {}", url);
     if lan {
