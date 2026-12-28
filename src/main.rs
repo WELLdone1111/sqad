@@ -3,6 +3,7 @@ mod codeview;
 mod http;
 mod humor;
 mod json;
+mod media;
 mod memory;
 mod model;
 mod netinfo;
@@ -26,6 +27,16 @@ fn main() {
     let mut custom_pin: Option<String> = None;
 
     let args: Vec<String> = env::args().collect();
+    // Double-clicking a portable Windows executable opens the folder it lives in.
+    // Explicit paths and terminal flags still take precedence.
+    #[cfg(windows)]
+    if args.len() == 1 {
+        if let Ok(exe) = env::current_exe() {
+            if let Some(dir) = exe.parent() {
+                project_dir = dir.to_owned();
+            }
+        }
+    }
     let mut i = 1;
     while i < args.len() {
         match args[i].as_str() {
@@ -54,6 +65,9 @@ fn main() {
                 }
                 i += 1;
             }
+            path if i == 1 && !path.starts_with('-') && std::path::Path::new(path).is_dir() => {
+                project_dir = PathBuf::from(path)
+            }
             "--no-pin" => {
                 eprintln!("Use --local for access without PIN");
                 std::process::exit(2);
@@ -65,16 +79,16 @@ fn main() {
             "--no-open" => open_browser = false,
             "--help" | "-h" => {
                 println!(
-                    "sqad v0.8.0 — Hyprland-styled autonomous AI team orchestrator (Desktop + Mobile)\n\
+                    "sqad v0.9.0 — Hyprland-styled autonomous AI team orchestrator (Desktop + Mobile)\n\
                      Usage: sqad [--project <PATH>] [--port <PORT>] [--local | --lan --pin <CODE>] [--live] [--open | --no-open]\n\
                      \n\
                      Options:\n\
-                       -p, --project <PATH>  Target project directory (default: current dir)\n\
+                       -p, --project <PATH>  Target project directory (double-click uses the exe folder)\n\
                            --port <PORT>     HTTP port (default: 4747, auto-fallback if busy)\n\
                            --local           Bind 127.0.0.1 only (default)\n\
                            --lan             Enable phone access on trusted networks (requires PIN)\n\
                            --pin <CODE>      6 to 12 digits, or use SQAD_PIN\n\
-                           --live            Enable live CLI execution (claude/codex/gemini)\n\
+                           --live            Enable automatic dispatch after Resume\n\
                            --open            Open browser automatically (default)\n\
                            --no-open         Do not open browser on startup"
                 );
@@ -121,7 +135,8 @@ fn main() {
         })
     } else {
         let mut bound = None;
-        for cand in port..=port.saturating_add(20) {
+        let first = port;
+        for cand in first..=first.saturating_add(20) {
             if let Ok(l) = std::net::TcpListener::bind((host, cand)) {
                 port = cand;
                 bound = Some(l);
@@ -139,6 +154,16 @@ fn main() {
     });
     let endpoints = {
         let mut st = state.lock().unwrap();
+        if !lan && !st.config.setup_completed {
+            if st.config.owner_name.trim().is_empty() {
+                st.config.owner_name = "Director".into();
+            }
+            st.config.setup_completed = true;
+            if let Err(e) = st.save() {
+                eprintln!("Cannot initialize workspace: {e}");
+                std::process::exit(1);
+            }
+        }
         st.chat_live = live_cli && !lan;
         st.configure_network(lan, port, access_pin.clone());
         st.net_endpoints.clone()
@@ -169,12 +194,12 @@ fn main() {
             }
         });
     }
-    if live_cli {
+    if !lan {
         runner::start(state.clone());
     }
     let url = format!("http://127.0.0.1:{}", port);
 
-    println!("sqad v0.8.0 | zero-dep Rust orchestrator (Desktop + Mobile)");
+    println!("sqad v0.9.0 | zero-dep Rust orchestrator (Desktop + Mobile)");
     println!("  project : {}", project_dir.display());
     println!("  local   : {}", url);
     if lan {
@@ -183,7 +208,7 @@ fn main() {
         }
         println!("  PIN     : required · HTTP on trusted networks only");
     }
-    println!("  browser : vercel-labs/agent-browser (default)");
+    println!("  Keep this window open. Press Ctrl+C to stop sqad.");
     for tool in ["claude", "codex", "agy", "gemini"] {
         match runner::executable(tool) {
             Some(p) => println!("  cli {:<6}: FOUND ({})", tool, p.display()),

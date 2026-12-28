@@ -9,6 +9,7 @@ use std::{path::PathBuf, thread, time::Duration};
 pub struct Reply {
     agent: Agent,
     project: PathBuf,
+    pub image: Option<PathBuf>,
     prompt: String,
     owner: String,
     task: Option<u32>,
@@ -18,7 +19,7 @@ pub struct Reply {
 }
 
 pub(crate) fn is_rate_limit(err: &str) -> bool {
-    let low = err.to_lowercase();
+    let low = err.to_ascii_lowercase();
     [
         "usage limit",
         "rate limit",
@@ -35,7 +36,7 @@ pub(crate) fn is_rate_limit(err: &str) -> bool {
 }
 
 pub(crate) fn extract_reset_hint(err: &str) -> Option<String> {
-    let low = err.to_lowercase();
+    let low = err.to_ascii_lowercase();
     for marker in ["try again at ", "resets at ", "until "] {
         if let Some(pos) = low.find(marker) {
             let tail = &err[pos + marker.len()..];
@@ -85,7 +86,7 @@ pub fn address(text: &str, to: &str) -> (String, bool) {
     if let Some(name) = token.strip_prefix('@') {
         let name = name.trim_end_matches([',', ':', '?', '!']).to_lowercase();
         return match name.as_str() {
-            "all" | "усім" | "всім" => ("all".into(), true),
+            "all" | "team" | "усім" | "всім" => ("all".into(), true),
             "astra" | "астра" | "астро" => ("codex".into(), false),
             "claude" | "клод" | "клоде" => ("claude".into(), false),
             "neon" | "неон" => ("gemini".into(), false),
@@ -95,6 +96,9 @@ pub fn address(text: &str, to: &str) -> (String, bool) {
     }
     let clean = token.trim_end_matches([',', ':', '?', '!']).to_lowercase();
     match clean.as_str() {
+        "всі" | "усі" | "перекличка" | "команда" | "хлопці" | "дівчата" | "everyone" | "team" => {
+            ("all".into(), true)
+        }
         "клод" | "клоде" | "claude" => ("claude".into(), false),
         "астра" | "астро" | "astra" => ("codex".into(), false),
         "неон" | "neon" => ("gemini".into(), false),
@@ -121,25 +125,76 @@ fn context(st: &AppState, agent: &Agent, task: Option<u32>, msg: &str) -> String
                 && ((m.is_owner && (m.to == agent.id || m.to == "all"))
                     || (!m.is_owner && m.from == agent.name && m.kind == "chat"))
         })
-        .take(6)
+        .take(8)
         .map(|m| format!("{}: {}", m.from, memory::truncate_chars(&m.text, 240)))
         .collect::<Vec<_>>();
     recent.reverse();
-    let tasks = st
-        .tasks
-        .iter()
-        .filter(|t| task == Some(t.id))
-        .map(|t| {
-            format!(
-                "#{:04} [{}] {}",
-                t.id,
-                t.status.as_str(),
-                memory::truncate_chars(&t.title, 160)
-            )
-        })
-        .collect::<String>();
-    format!("{}\n\nYou are {} ({}) replying in sqad Team Chat to {}. Tone: {}. Reply directly in the language of the latest message. Keep the answer concise. Read only, do not change any files.\nTask: {}\nRecent chat:\n{}\nLatest message from {}: {}\nWrite only your direct chat reply.",
-        memory::cap_by_tokens(&st.brief,st.config.brief_max_tokens),agent.name,agent.role,st.config.owner_label(), st.config.banter_level, tasks,recent.join("\n"),st.config.owner_label(),msg)
+
+    let tasks = if let Some(tid) = task {
+        st.tasks
+            .iter()
+            .filter(|t| t.id == tid)
+            .map(|t| {
+                format!(
+                    "#{:04} [{} | {}] {}",
+                    t.id,
+                    t.status.as_str(),
+                    t.assignee.as_deref().unwrap_or("unassigned"),
+                    memory::truncate_chars(&t.title, 160)
+                )
+            })
+            .collect::<String>()
+    } else {
+        let board: Vec<String> = st
+            .tasks
+            .iter()
+            .filter(|t| t.status != crate::model::TaskStatus::Done)
+            .take(8)
+            .map(|t| {
+                format!(
+                    "- #{:04} [{} | {}] {}",
+                    t.id,
+                    t.status.as_str(),
+                    t.assignee.as_deref().unwrap_or("auto"),
+                    memory::truncate_chars(&t.title, 90)
+                )
+            })
+            .collect();
+        if board.is_empty() {
+            "(no active tasks in queue yet)".into()
+        } else {
+            format!("\n{}", board.join("\n"))
+        }
+    };
+
+    let gender_rule = match agent.gender.as_str() {
+        "female" => "grammatical gender: feminine (use feminine forms in Ukrainian: готова, перевірила, на місці)",
+        "male" => "grammatical gender: masculine (use masculine forms in Ukrainian: готовий, перевірив, на місці)",
+        _ => "grammatical gender: neutral",
+    };
+
+    format!(
+        "{}\n\n\
+         You are {} ({}; {}). Replying in sqad Team Chat to {}.\n\
+         Tone: {}. Reply naturally and concisely in the language of the latest message. \
+         Avoid repetitive emojis (no 😏/😈 spam). Read-only chat turn: do not modify files. \
+         Use fenced code blocks tagged with a language. For design/mockup requests return a complete, self-contained fenced html or svg document with CSS, no scripts, forms, navigation or remote assets. \
+         Show existing project screenshots only as ![caption](relative/path.png) if you verified the file exists.\n\
+         Board / Task: {}\n\
+         Recent team chat:\n{}\n\
+         Latest message from {}: {}\n\
+         Write only your direct chat reply.",
+        memory::cap_by_tokens(&st.brief, st.config.brief_max_tokens),
+        agent.name,
+        agent.role,
+        gender_rule,
+        st.config.owner_label(),
+        st.config.banter_level,
+        tasks,
+        recent.join("\n"),
+        st.config.owner_label(),
+        msg
+    )
 }
 
 // Called under the state mutex before adding the new message to history.
@@ -191,19 +246,55 @@ pub fn prepare(
             .iter()
             .find(|t| Some(t.id) == task)
             .and_then(|t| t.assignee.as_deref());
+        let low_msg = msg.to_lowercase();
+        let topic_pref: Option<&str> = if [
+            "ux",
+            "дизайн",
+            "інтерфейс",
+            "кнопк",
+            "вигляд",
+            "екран",
+            "макет",
+        ]
+        .iter()
+        .any(|k| low_msg.contains(k))
+        {
+            Some("gemini")
+        } else if ["код", "архітект", "реаліз", "напиши", "фікс", "патч"]
+            .iter()
+            .any(|k| low_msg.contains(k))
+        {
+            Some("claude")
+        } else if ["рев'ю", "рев’ю", "баг", "тест", "qa", "витік", "перевір"]
+            .iter()
+            .any(|k| low_msg.contains(k))
+        {
+            Some("codex")
+        } else {
+            None
+        };
         if let Some(a) = st
             .agents
             .iter()
             .filter(configured)
             .filter(|a| eligible(st, a))
             .min_by_key(|a| {
-                if assignee == Some(a.id.as_str()) || assignee == Some(a.name.as_str()) {
-                    0
-                } else if runner::provider(a) == Some("codex") {
-                    1
+                let tier = if assignee == Some(a.id.as_str()) || assignee == Some(a.name.as_str()) {
+                    0u8
+                } else if topic_pref == Some(a.id.as_str()) {
+                    1u8
                 } else {
-                    2
-                }
+                    2u8
+                };
+                // Fair round-robin: prefer agent who spoke least recently in chat
+                let last_spoken = st
+                    .chat
+                    .iter()
+                    .rev()
+                    .find(|m| !m.is_owner && m.kind == "chat" && m.from == a.name)
+                    .map(|m| m.id)
+                    .unwrap_or(0);
+                (tier, last_spoken)
             })
         {
             targets.push(a);
@@ -235,12 +326,18 @@ pub fn prepare(
             Ok(Reply {
                 agent: a.clone(),
                 project: st.project_dir.clone(),
+                image: None,
                 task,
                 prompt,
                 owner: st.config.owner_label().into(),
                 effort: effort.into(),
                 msg: msg.to_string(),
-                tried: vec![a.id.clone()],
+                // Only auto-routed messages may move to a different provider.
+                tried: if all || to != "all" {
+                    st.agents.iter().map(|x| x.id.clone()).collect()
+                } else {
+                    vec![a.id.clone()]
+                },
             })
         })
         .collect()
@@ -265,10 +362,11 @@ impl Reply {
                     "--sandbox",
                     "read-only",
                     "--ephemeral",
-                    "--effort",
-                    &self.effort,
-                    "-",
                 ]);
+                if let Some(image) = &self.image {
+                    cmd.arg("--image").arg(image);
+                }
+                cmd.args(["--effort", &self.effort, "-"]);
             }
             "claude" => {
                 cmd.args([
@@ -309,7 +407,7 @@ impl Reply {
                             self.agent.name,
                             self.owner,
                             self.task,
-                            memory::truncate_chars(&text, 1800),
+                            text,
                             false,
                             "chat",
                         );
@@ -334,9 +432,8 @@ impl Reply {
                             .agents
                             .iter()
                             .filter(configured)
-                            .filter(|a| eligible(&st, a) && !self.tried.contains(&a.id))
-                            .cloned()
-                            .next();
+                            .find(|a| eligible(&st, a) && !self.tried.contains(&a.id))
+                            .cloned();
 
                         let note = rest_message(
                             &self.agent,
@@ -375,7 +472,7 @@ impl Reply {
                                 st.chat_pending.push(colleague.id.clone());
                                 backup = Some(Reply {
                                     agent: colleague,
-                                    project: st.project_dir.clone(),
+                                    project: st.project_dir.clone(), image:None,
                                     task: self.task,
                                     prompt,
                                     owner: self.owner.clone(),

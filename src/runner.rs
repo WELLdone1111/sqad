@@ -32,6 +32,15 @@ fn git(dir: &Path, args: &[&str]) -> Result<String, String> {
     Ok(String::from_utf8_lossy(&out.stdout).trim().to_owned())
 }
 
+pub fn check_project(project: &Path) -> Result<(), String> {
+    if !git(project, &["rev-parse", "--show-prefix"]).is_ok_and(|s| s.is_empty())
+        || git(project, &["rev-parse", "--verify", "HEAD"]).is_err()
+    {
+        return Err("Open the Git repository root with at least one commit.".into());
+    }
+    Ok(())
+}
+
 fn ensure_worktree(project: &Path, id: u32) -> Result<PathBuf, String> {
     if !git(project, &["rev-parse", "--show-prefix"])?.is_empty() {
         return Err("Live mode requires the Git repository root".into());
@@ -61,7 +70,17 @@ fn ensure_worktree(project: &Path, id: u32) -> Result<PathBuf, String> {
             ],
         )?;
     }
-    if codeview::is_link(&path)
+    existing_worktree(project, id)
+}
+
+pub fn existing_worktree(project: &Path, id: u32) -> Result<PathBuf, String> {
+    let storage = project.join(".sqad");
+    let parent = storage.join("worktrees");
+    let path = parent.join(format!("t{id:04}"));
+    let branch = format!("sqad/t{id:04}");
+    if codeview::is_link(&storage)
+        || codeview::is_link(&parent)
+        || codeview::is_link(&path)
         || codeview::is_link(&path.join(".git"))
         || git(&path, &["branch", "--show-current"])? != branch
         || !git(&path, &["rev-parse", "--show-prefix"])?.is_empty()
@@ -346,10 +365,7 @@ pub(crate) fn agy_result(events: &str) -> Result<String, String> {
                 .or_else(|| result.get_str("reason"))
                 .filter(|s| !s.trim().is_empty());
             return Err(match detail {
-                Some(msg) => format!(
-                    "Antigravity: {}",
-                    memory::truncate_chars(msg.trim(), 400)
-                ),
+                Some(msg) => format!("Antigravity: {}", memory::truncate_chars(msg.trim(), 400)),
                 None => format!(
                     "Antigravity error (run `agy` once in terminal to sign in): {}",
                     memory::truncate_chars(line.trim(), 300)
@@ -397,7 +413,7 @@ pub fn launch_login(provider: &str) -> Result<String, String> {
             cmd.arg("login");
         }
         cmd.spawn().map_err(|e| e.to_string())?;
-        return Ok(format!("Opened {provider} sign-in window"));
+        Ok(format!("Opened {provider} sign-in window"))
     }
     #[cfg(not(target_os = "windows"))]
     {
@@ -566,7 +582,7 @@ pub fn finish(st: &mut AppState, id: u32, outcome: Result<String, String>) -> Re
                 st.next_fact_id += 1;
             }
             (
-                format!("Ready for review · .sqad/worktrees/t{id:04}\n{}", t.summary),
+                format!("Ready for review · .sqad/worktrees/t{id:04}\n{}", text),
                 "decision",
             )
         }
@@ -588,10 +604,13 @@ pub fn start(state: SharedState) {
         thread::sleep(Duration::from_millis(500));
         let job = {
             let mut st = state.lock().unwrap();
-            if !st.config.setup_completed || st.config.paused_all {
+            if st.lan_enabled || !st.config.setup_completed {
                 continue;
             }
             if st.pending_job.is_none() {
+                if !st.config.live_cli || st.config.paused_all {
+                    continue;
+                }
                 if let Err(e) = st.scheduler_tick() {
                     st.config.paused_all = true;
                     eprintln!("{e}");

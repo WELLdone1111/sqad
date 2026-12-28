@@ -476,6 +476,35 @@ fn handle_connection(mut stream: TcpStream, state: SharedState) -> std::io::Resu
         return send_json(&mut stream, 200, &response);
     }
 
+    if method == "POST" && path.starts_with("/api/tasks/") && path.ends_with("/run") {
+        if !is_local || state.lock().unwrap().lan_enabled {
+            return send_err(&mut stream, 403, "Local mode required");
+        }
+        let Ok(id) = path[11..]
+            .strip_suffix("/run")
+            .unwrap_or_default()
+            .parse::<u32>()
+        else {
+            return send_err(&mut stream, 400, "Invalid task");
+        };
+        if parsed.get_u32("approved_task") != Some(id) {
+            return send_err(&mut stream, 400, "Confirm the selected task");
+        }
+        let root = state.lock().unwrap().project_dir.clone();
+        if let Err(e) = crate::runner::check_project(&root) {
+            return send_err(&mut stream, 409, &e);
+        }
+        let result = state.lock().unwrap().run_card(id);
+        return match result {
+            Ok(note) => send_json(
+                &mut stream,
+                200,
+                &Json::obj(vec![("result", Json::str(note))]),
+            ),
+            Err(e) => send_err(&mut stream, 409, &e),
+        };
+    }
+
     if method == "POST" && path == "/api/setup" {
         let res = {
             let mut st = state.lock().unwrap();
@@ -673,6 +702,52 @@ fn handle_connection(mut stream: TcpStream, state: SharedState) -> std::io::Resu
         };
     }
 
+    if method == "GET" && path == "/api/result" {
+        let st = state.lock().unwrap();
+        if !is_local || st.lan_enabled {
+            return send_err(&mut stream, 403, "Local mode required");
+        }
+        let Some(id) = codeview::query_param(raw_path, "task").and_then(|s| s.parse::<u32>().ok())
+        else {
+            return send_err(&mut stream, 400, "Task required");
+        };
+        if !st.tasks.iter().any(|t| t.id == id) || st.active_job == Some(id) {
+            return send_err(&mut stream, 409, "No finished task");
+        }
+        let project = st.project_dir.clone();
+        drop(st);
+        let Ok(root) = crate::runner::existing_worktree(&project, id) else {
+            return send_err(&mut stream, 404, "No worktree for this task");
+        };
+        let Some(rel) = codeview::query_param(raw_path, "path") else {
+            return send_json(&mut stream, 200, &codeview::list_project_files(&root));
+        };
+        if codeview::query_param(raw_path, "image").is_some() {
+            return send_image(&mut stream, &root, &rel, None);
+        }
+        return match codeview::read_project_file(&root, &rel) {
+            Ok(json) => send_json(&mut stream, 200, &json),
+            Err(e) => send_err(&mut stream, 400, &e),
+        };
+    }
+    if method == "GET" && path == "/api/image" {
+        let st = state.lock().unwrap();
+        if !is_local || st.lan_enabled {
+            return send_err(&mut stream, 403, "Images are local only");
+        }
+        let id = codeview::query_param(raw_path, "id").and_then(|v| v.parse::<u64>().ok());
+        let rel = codeview::query_param(raw_path, "path").unwrap_or_default();
+        let root = if let Some(i) = id {
+            if !st.chat.iter().any(|m| m.id == i && m.image) {
+                return send_err(&mut stream, 404, "No attachment");
+            }
+            st.sqad_dir.clone()
+        } else {
+            st.project_dir.clone()
+        };
+        drop(st);
+        return send_image(&mut stream, &root, &rel, id);
+    }
     if method == "POST" && path == "/api/chat" {
         let text = parsed
             .get_str("text")
@@ -693,7 +768,10 @@ fn handle_connection(mut stream: TcpStream, state: SharedState) -> std::io::Resu
         }
 
         let low = text.to_lowercase();
-        let (mut to, all) = crate::chat::address(&text, &requested);
+        let (mut to, mut all) = crate::chat::address(&text, &requested);
+        if to == "all" && parsed.get_bool("broadcast_all") == Some(true) {
+            all = true;
+        }
 
         let mut st = state.lock().unwrap();
         let from = if is_owner {
@@ -710,7 +788,22 @@ fn handle_connection(mut stream: TcpStream, state: SharedState) -> std::io::Resu
                 || low == "@all resume"
                 || low == "@усім старт");
         let enable = parsed.get_bool("enable_chat") == Some(true) && !st.lan_enabled && is_local;
-        let replies = if is_owner
+        let image = parsed.get_str("image");
+        if image.is_some() {
+            if !is_owner
+                || !is_local
+                || st.lan_enabled
+                || !(st.chat_live || enable)
+                || is_control_cmd
+            {
+                return send_err(&mut stream, 403, "Screenshots require local AI chat");
+            }
+            if to == "all" {
+                to = "codex".into();
+            }
+            all = false;
+        }
+        let mut replies = if is_owner
             && !is_control_cmd
             && is_local
             && !st.lan_enabled
@@ -731,6 +824,24 @@ fn handle_connection(mut stream: TcpStream, state: SharedState) -> std::io::Resu
         } else {
             Vec::new()
         };
+        if let Some(input) = &image {
+            if replies.len() != 1
+                || !st
+                    .agents
+                    .iter()
+                    .any(|a| a.id == replies[0].id() && crate::runner::provider(a) == Some("codex"))
+            {
+                return send_err(
+                    &mut stream,
+                    409,
+                    "Only Codex supports screenshots. Remove the mention or the image.",
+                );
+            }
+            match crate::media::save(&st.sqad_dir, st.next_msg_id, input) {
+                Ok(path) => replies[0].image = Some(path),
+                Err(e) => return send_err(&mut stream, 400, &e),
+            }
+        }
         if is_owner && (low == "/pause" || low == "@all pause" || low == "@усім пауза") {
             st.config.paused_all = true;
             st.push_chat(&from, "all", task_id, text, true, "decision");
@@ -763,6 +874,9 @@ fn handle_connection(mut stream: TcpStream, state: SharedState) -> std::io::Resu
                 is_owner,
                 if is_owner { "decision" } else { "chat" },
             );
+            if image.is_some() {
+                st.chat.last_mut().unwrap().image = true;
+            }
         }
         st.recompute_all_tasks();
         if let Err(e) = st.save() {
@@ -1040,6 +1154,19 @@ fn handle_sse(
         };
     }
     Ok(())
+}
+
+fn send_image(
+    stream: &mut TcpStream,
+    root: &std::path::Path,
+    rel: &str,
+    id: Option<u64>,
+) -> std::io::Result<()> {
+    let Some((mime, bytes)) = crate::media::read(root, rel, id) else {
+        return send_err(stream, 404, "Image unavailable");
+    };
+    write!(stream,"HTTP/1.1 200 OK\r\nContent-Type: {mime}\r\nContent-Length: {}\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nCross-Origin-Resource-Policy: same-origin\r\nConnection: close\r\n\r\n",bytes.len())?;
+    stream.write_all(&bytes)
 }
 
 fn send_html(stream: &mut TcpStream, code: u16, body: &str) -> std::io::Result<()> {

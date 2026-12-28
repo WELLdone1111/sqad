@@ -543,6 +543,7 @@ pub struct ChatMessage {
     pub task_id: Option<u32>,
     pub text: String,
     pub is_owner: bool,
+    pub image: bool,
     pub kind: String, // "chat" | "system" | "decision" | "alert"
 }
 
@@ -556,6 +557,7 @@ impl ChatMessage {
             ("task_id", Json::opt_u32(self.task_id)),
             ("text", Json::str(&self.text)),
             ("is_owner", Json::Bool(self.is_owner)),
+            ("image", Json::Bool(self.image)),
             ("kind", Json::str(&self.kind)),
         ])
     }
@@ -568,6 +570,7 @@ impl ChatMessage {
             to: v.get_str("to").unwrap_or_else(|| "all".into()),
             task_id: v.get_u32("task_id"),
             text: v.get_str("text").unwrap_or_default(),
+            image: v.get_bool("image").unwrap_or(false),
             is_owner: v.get_bool("is_owner").unwrap_or(false),
             kind: v.get_str("kind").unwrap_or_else(|| "chat".into()),
         })

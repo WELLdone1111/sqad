@@ -135,6 +135,15 @@ impl AppState {
         let sqad_dir = project_dir.join(".sqad");
         fs::create_dir_all(&sqad_dir).map_err(|e| e.to_string())?;
         check_storage(&sqad_dir)?;
+        // Keep local chats, screenshots and worktrees out of new Git commits.
+        let ignore = sqad_dir.join(".gitignore");
+        if !ignore.exists() {
+            match fs::File::create_new(&ignore) {
+                Ok(mut f) => f.write_all(b"*\n").map_err(|e| e.to_string())?,
+                Err(e) if e.kind() == ErrorKind::AlreadyExists => {}
+                Err(e) => return Err(e.to_string()),
+            }
+        }
         let lock_path = sqad_dir.join("instance.lock");
         check_storage(&lock_path)?;
         let lock = fs::OpenOptions::new()
@@ -298,13 +307,7 @@ impl AppState {
                 name: "Neon".into(),
                 gender: "female".into(),
                 role: "UX Auditor".into(),
-                cli_cmd: if env_tools.get_bool("agy") == Some(true)
-                    && env_tools.get_bool("gemini") != Some(true)
-                {
-                    "agy -p".into()
-                } else {
-                    "gemini -p".into()
-                },
+                cli_cmd: "gemini -p".into(),
                 thinking_level: "inherit".into(),
                 color: "#7d9bb5".into(),
                 status: "idle".into(),
@@ -348,12 +351,9 @@ impl AppState {
             from: "sqad".into(),
             to: "all".into(),
             task_id: None,
-            text: format!(
-                "Workspace '{}' ready. 3-level plans, Detective Graph, agent-browser ({}), Humor Arena active.",
-                project_name,
-                if browser_installed { "detected" } else { "not installed" }
-            ),
+            text: format!("Workspace '{}' ready.", project_name),
             is_owner: false,
+            image: false,
             kind: "system".into(),
         }];
 
@@ -578,6 +578,18 @@ impl AppState {
             ("has_handoff", Json::Bool(has_handoff)),
             ("browser_installed", Json::Bool(self.browser_installed)),
             ("env", self.env_tools.clone()),
+            ("active_job", Json::opt_u32(self.active_job)),
+            (
+                "image_agent",
+                self.agents
+                    .iter()
+                    .find(|a| {
+                        crate::runner::provider(a) == Some("codex")
+                            && self.env_tools.get_bool("codex") == Some(true)
+                    })
+                    .map(|a| Json::str(&a.id))
+                    .unwrap_or(Json::Null),
+            ),
             ("chat_live", Json::Bool(self.chat_live && !self.lan_enabled)),
             (
                 "chat_pending",
@@ -732,6 +744,7 @@ impl AppState {
             task_id,
             text: text.into(),
             is_owner,
+            image: false,
             kind: kind.into(),
         };
         self.next_msg_id += 1;
@@ -1789,10 +1802,40 @@ impl AppState {
     }
 
     pub fn scheduler_tick(&mut self) -> Result<String, String> {
+        self.dispatch(None)
+    }
+
+    pub fn run_card(&mut self, id: u32) -> Result<String, String> {
+        if self.lan_enabled || !self.config.setup_completed {
+            return Err("Local project setup required.".into());
+        }
+        if self.active_job.is_some() {
+            return Err("Another task is running.".into());
+        }
+        if !self
+            .tasks
+            .iter()
+            .any(|t| t.id == id && t.status == TaskStatus::Queue)
+        {
+            return Err("Only a queued task can be authorized.".into());
+        }
+        let result = self.dispatch(Some(id))?;
+        match result.as_str() {
+            "no_idle_agent" => {
+                Err("No available CLI matches this assignment and its permissions.".into())
+            }
+            "no_eligible_tasks" => Err("Finish prerequisite tasks first.".into()),
+            _ => Ok(result),
+        }
+    }
+
+    fn dispatch(&mut self, selected: Option<u32>) -> Result<String, String> {
+        let live = self.config.live_cli || selected.is_some();
         if self.active_job.is_some() {
             return Ok("busy".into());
         }
-        if self.config.paused_all || (self.config.live_cli && !self.config.setup_completed) {
+        if selected.is_none() && (self.config.paused_all || (live && !self.config.setup_completed))
+        {
             return Ok("paused".into());
         }
 
@@ -1807,6 +1850,9 @@ impl AppState {
         let mut waiting = false;
         let mut pair = None;
         for (i, t) in self.tasks.iter().enumerate() {
+            if selected.is_some_and(|id| id != t.id) {
+                continue;
+            }
             if t.status != TaskStatus::Queue || !t.depends_on.iter().all(|id| done_ids.contains(id))
             {
                 continue;
@@ -1819,13 +1865,19 @@ impl AppState {
                 .filter(|(_, a)| {
                     a.status == "idle"
                         && !self.chat_pending.contains(&a.id)
+                        && (selected.is_none()
+                            || crate::runner::provider(a)
+                                .is_some_and(|p| self.env_tools.get_bool(p) == Some(true)))
+                        && !(live
+                            && t.kind.requires_write()
+                            && crate::runner::provider(a) == Some("agy"))
                         && (!t.kind.requires_write() || a.can_write)
                         && t.assignee
                             .as_ref()
                             .is_none_or(|id| id == &a.id || id == &a.name)
                         && (t.kind != TaskKind::Review || (t.author != a.id && t.author != a.name))
                 })
-                .min_by_key(|(_, a)| self.config.live_cli && !crate::runner::available(a))
+                .min_by_key(|(_, a)| live && !crate::runner::available(a))
                 .map(|(i, _)| i)
             {
                 pair = Some((i, a));
@@ -1902,11 +1954,7 @@ impl AppState {
         self.agents[a_idx].started_at = Some(now_unix());
         self.agents[a_idx].activity =
             format!("#{:04} · {}", tid, memory::truncate_chars(&title, 34));
-        let mode = if self.config.live_cli {
-            "Starting CLI"
-        } else {
-            "Simulation"
-        };
+        let mode = if live { "Starting CLI" } else { "Simulation" };
 
         self.push_chat(
             agent_name,
@@ -1920,7 +1968,7 @@ impl AppState {
             "system",
         );
 
-        if self.config.live_cli {
+        if live {
             self.active_job = Some(tid);
         }
         if let Err(err) = self.save() {
@@ -1931,7 +1979,7 @@ impl AppState {
             self.broadcast();
             return Err(err);
         }
-        if self.config.live_cli {
+        if live {
             self.pending_job = Some(crate::runner::Job {
                 task: self.tasks[t_idx].clone(),
                 agent: self.agents[a_idx].clone(),

@@ -297,3 +297,38 @@ fn chat_is_local_bounded_and_independent_of_task_pause() {
     st.lan_enabled = true;
     assert!(crate::chat::prepare(&st, "all", true, None, "hi").is_err());
 }
+
+#[test]
+fn manual_run_only_dispatches_the_selected_card() {
+    let p = Project::new();
+    let shared = p.open();
+    let mut st = shared.lock().unwrap();
+    st.config.setup_completed = true;
+    st.env_tools = json::parse(r#"{"codex":true}"#).unwrap();
+    let first = add(&mut st, "codex", vec![]);
+    let selected = add(&mut st, "codex", vec![]);
+    st.lan_enabled = true;
+    assert!(st.run_card(selected).is_err());
+    st.lan_enabled = false;
+    st.chat_pending.push("codex".into());
+    assert!(st.run_card(selected).is_err());
+    st.chat_pending.clear();
+    assert!(st.run_card(selected).unwrap().starts_with("dispatched"));
+    assert_eq!(st.active_job, Some(selected));
+    assert!(st.pending_job.is_some());
+    assert!(st.run_card(first).is_err());
+    assert!(!st.config.live_cli);
+    assert_eq!(st.tasks[0].status, TaskStatus::Queue);
+    assert!(st
+        .owner_decision(selected, "approve", String::new())
+        .is_err());
+    st.pending_job.take();
+    runner::finish(&mut st, selected, Ok("result".into())).unwrap();
+    assert_eq!(st.tasks[1].status, TaskStatus::Review);
+    st.owner_decision(selected, "requeue", "check spacing".into())
+        .unwrap();
+    assert!(st
+        .capsule_for_task(&st.tasks[1])
+        .prompt_text
+        .contains("check spacing"));
+}

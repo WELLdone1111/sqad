@@ -8,6 +8,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <meta name="apple-mobile-web-app-title" content="sqad" />
+<link rel="icon" href="data:,">
 <title>sqad · Autonomous AI Coding Team Orchestrator</title>
 <style>
   /* Exact Stitch PewDiePie Hyprland / Neovim "Dionysus" tactile retro-CRT design tokens (100% offline) */
@@ -862,6 +863,85 @@
   @media(max-width:380px){#llThink{font-size:9px}.m-top-row {padding-inline:6px}}
   body.mobile-preview .m-chat-pills {display:flex}
   body.mobile-preview .m-agent-strip {display:flex}
+
+  .chat-feed>* {flex-shrink:0;min-width:0}
+  .c-row {align-items:flex-end}
+  .c-inp {min-width:0;height:38px;max-height:130px;resize:none;font:14px/1.45 var(--sans,system-ui)}
+  .c-row button {min-height:38px}
+  #photoDraft:not([hidden]),.msg-acts,.snippet header,#assetView>header,.decide {display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  #photoDraft {font-size:12px;color:var(--sage-fg)}
+  #photoSample {width:75px;height:46px;object-fit:contain;background:var(--canvas);border-radius:6px;cursor:zoom-in}
+  .shot {display:block;width:100%;cursor:zoom-in;padding:0;background:var(--canvas);border:1px solid var(--outline);border-radius:9px;overflow:hidden}
+  .shot img {display:block;width:100%;height:132px;object-fit:contain}
+  .msg-acts,.decide {margin-top:8px}
+  .msg-acts button {padding:5px 7px}
+  .snippet {white-space:normal;max-width:100%;min-width:0;margin:6px 0;background:var(--canvas);border:1px solid var(--outline);border-radius:8px;overflow:hidden}
+  .snippet header {padding:6px;background:var(--surface);font:11px var(--mono)}
+  .snippet header b,#assetLabel {margin-right:auto}
+  .snippet header button {padding:5px 8px}
+  .snippet pre {white-space:pre;margin:0;padding:10px;font:12px/1.55 var(--mono);max-height:220px;overflow:auto;tab-size:2}
+  .tg-bubble {min-width:0;white-space:pre-wrap}
+  .tg-row:not(.out)>.tg-av+div {min-width:0}
+  .tg-row:not(.out) .tg-bubble {max-width:100%}
+  #assetView {width:96vw;height:92dvh;max-width:1500px;margin:auto;padding:0;color:var(--text);background:var(--surface);border:1px solid var(--outline);border-radius:14px}
+  #assetView::backdrop {background:#08090bd9}
+  #assetView[open]{display:flex;flex-direction:column}
+  #assetView>header {padding:10px;font-size:13px}
+  #assetBody {min-height:0;flex:1;display:flex;overflow:auto;background:#151515}
+  #assetBody>* {margin:auto;display:block;flex-shrink:0}
+  #assetBody iframe {border:0;background:white;width:100%;height:100%}
+  #assetBody img {object-fit:contain;max-width:100%;max-height:100%;cursor:zoom-in}
+  #assetBody .zoom {max-width:none;max-height:none;cursor:zoom-out}
+  .decide .btn{flex:1;min-height:33px;justify-content:center;white-space:normal;line-height:1.25}
+  .brief-note {font-size:12px;color:var(--muted);line-height:1.45;margin:6px 0;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+  .flight {position:fixed!important;margin:0!important;pointer-events:none!important;z-index:777;box-shadow:0 15px 46px #0007;overflow:hidden;border-color:var(--sage)!important}
+  .welcome {max-width:620px;margin:auto;padding:clamp(18px,3vw,40px);background:var(--surface);border:1px solid var(--outline);border-radius:16px;overflow:auto}
+  .welcome h2 {font-size:clamp(21px,2.2vw,32px);line-height:1.18;letter-spacing:-.035em;margin:14px 0}
+  .welcome small {color:var(--sage-fg);font:12px var(--mono);overflow-wrap:anywhere}
+  .welcome p {font-size:14px;line-height:1.6;color:var(--muted);margin-bottom:18px}
+  .welcome .btn {padding:11px 14px;justify-content:center}
+  .welcome .decide {margin-top:14px}
+  #ws-board.fresh .board-grid,#ws-board.fresh .board-bar {display:none}
+  body.mobile-preview #welcome {display:none}
+  @media(max-width:1080px){
+    #welcome {display:none}
+    .m-task-card .decide button,.msg-acts button,.snippet button {min-height:36px}
+    .c-inp {font-size:16px}
+    .composer {padding:8px}
+    .m-task-card {flex-shrink:0}
+  }
+  @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+  [hidden]{display:none!important}
+  .k-card {flex-shrink:0}
+  .k-card .decide button {flex-basis:90px;overflow-wrap:normal}
+  .k-card .decide {font-size:12px;color:var(--sage-fg)}
+  .k-card .decide .btn {border-radius:7px}
+  .m-task-card .decide .btn {flex-basis:100px}
+  .roster-grid .unavailable {display:none}
+  .roster-grid.show-all .unavailable {display:flex}
+  #filesView {width:min(920px,95vw);height:85dvh;background:var(--surface);color:var(--text);border:1px solid var(--outline);border-radius:14px;margin:auto;padding:16px}
+  #filesView[open]{display:flex;flex-direction:column;gap:10px}
+  #filesView::backdrop {background:#000a}
+  #filesView header {display:flex;align-items:center;gap:7px}
+  #filesPath {overflow-wrap:anywhere;white-space:normal;align-self:flex-start;text-align:left}
+  #filePicker {flex:1;min-width:0}
+  #fileContent {background:var(--canvas);padding:16px;overflow:auto;flex:1;tab-size:2;white-space:pre;font:13px/1.5 var(--mono)}
+  #fileContent img {width:100%;cursor:zoom-in}
+  #filesHint {font-size:12px;color:var(--muted)}
+  @media(min-width:1081px){
+    body.chat-wide:not(.mobile-preview) .tiling {grid-template-columns:1fr}
+    body.chat-wide:not(.mobile-preview) .tiling>.pane:not(.pane-chat),body.chat-wide .roster-dock {display:none}
+    body.chat-wide .pane-chat>* {width:min(100%,960px);margin-inline:auto}
+    body.chat-wide .snippet pre {max-height:42vh}
+    body.chat-wide .m-text {font-size:15px}
+  }
+  .tg-row,.tg-bubble {white-space:normal}
+  .tg-bubble .m-text {white-space:pre-wrap}
+  .welcome .m-chip {font-size:12px;padding:8px 12px}
+  .msg .m-foot {margin-top:2px}
+  .chat-head h3 {margin-right:auto}
+  .chat-head {gap:8px}
 </style>
 </head>
 <body>
@@ -939,6 +1019,7 @@
           <div id="mBoardPills" class="m-pills-row"></div>
           <div id="mCardsList" class="m-cards-scroll"></div>
         </div>
+        <section class="welcome" id="welcome" hidden></section>
         <div class="board-bar">
           <label style="display:inline-flex;align-items:center;gap:7px;cursor:pointer;font-size:12px">
             <input type="checkbox" id="ownerFocusToggle" onchange="if(STATE)render(STATE)" />
@@ -1101,12 +1182,13 @@ agent-browser snapshot --session sqad_t0001</pre>
       <div class="roster-dock">
         <div class="roster-dock-head">
           <span data-i="modelsHead">Команда моделей</span>
+          <button class="btn sm" onclick="byId('agentsBar').classList.toggle('show-all');syncRoster()" id="toggleRoster"></button>
           <span id="modelsLiveBadge" style="font-family:var(--mono);font-size:10.5px;color:var(--ochre)">live</span>
         </div>
         <div id="agentsBar" class="roster-grid"></div>
       </div>
       <div class="chat-head">
-        <h3 data-i="chatTitle">Team Chat</h3>
+        <h3 data-i="chatTitle">Team Chat</h3><button class="btn sm" id="expandChat" onclick="expandChat(!document.body.classList.contains('chat-wide'))"></button>
         <span id="onlineLabel" style="font-family:var(--mono);font-size:11.5px;color:var(--sage)">4 online</span>
       </div>
       <!-- Mobile Telegram Pinned Owner Banner (code 4) -->
@@ -1123,9 +1205,12 @@ agent-browser snapshot --session sqad_t0001</pre>
       <div class="composer">
         <div id="chatStatus" role="status" aria-live="polite" style="font:12px/1.4 var(--mono);color:var(--sage-fg);overflow-wrap:anywhere"></div>
         <div class="m-chips" id="chatTargets"></div>
+        <input type="file" hidden id="photoFile" accept="image/png,image/jpeg,image/webp">
+        <div id="photoDraft" hidden><img id="photoSample" alt="Preview" onclick="showAsset(this.src)"><span id="photoRoute"></span><button class="btn sm" onclick="clearImage()" aria-label="Remove">✕</button></div>
         <div class="c-row">
-          <button class="m-icon-btn" onclick="insertMention('/')" title="Commands">/</button>
-          <input id="chatInput" class="c-inp" placeholder="> Message squad or /pause…" onkeydown="if(event.key==='Enter')sendChat()" />
+          <button id="btnChatAllMode" type="button" class="m-icon-btn" style="width:auto;padding:0 8px;font-family:var(--mono);font-size:10.5px" onclick="toggleChatAllMode()" title="Хто відповідає на звичайні повідомлення без @">👥 Всі</button>
+          <button type="button" id="addPhoto" class="m-icon-btn" aria-label="Screenshot" onclick="byId('photoFile').click()">＋</button>
+          <textarea rows="1" id="chatInput" class="c-inp" aria-label="Message"></textarea>
           <button class="btn primary tactile-btn" onclick="sendChat()">➤</button>
         </div>
       </div>
@@ -1156,7 +1241,7 @@ agent-browser snapshot --session sqad_t0001</pre>
   <!-- 3. STITCH BOTTOM NEOVIM LUALINE -->
   <footer class="lualine tabular tactile-pane">
     <span id="llMode" class="ll-badge">NORMAL</span>
-    <span style="color:var(--text)">sqad v0.8</span>
+    <span style="color:var(--text)">sqad v0.9</span>
     <span class="ll-desktop-only" style="color:var(--outline)">|</span>
     <span id="llBranch" class="ll-desktop-only">git: -</span>
     <span style="color:var(--outline)">|</span>
@@ -1347,7 +1432,7 @@ agent-browser snapshot --session sqad_t0001</pre>
 <div id="newTaskModal" class="backdrop" onclick="if(event.target===this)closeModals()">
   <div class="modal">
     <div class="m-top">
-      <h2 data-i="newTaskTitle">Нова задача (План → Підплан + перевірка файлів)</h2>
+      <h2 data-i="newTaskTitle">Нова задача</h2>
       <button class="btn sm" onclick="closeModals()">✕</button>
     </div>
     <div class="m-body">
@@ -1367,9 +1452,10 @@ agent-browser snapshot --session sqad_t0001</pre>
           <select id="ntAssignee" class="inp"><option value="">Auto</option></select>
         </label>
       </div>
+      <details id="taskOptions"><summary style="cursor:pointer;font-size:13px;color:var(--sage-fg);margin-bottom:12px" id="moreLabel"></summary>
       <div class="grid2">
-        <label class="fld"><span data-i="fFiles">Шляхи файлів (перевірка до старту!)</span><input id="ntFiles" class="inp" placeholder="Cargo.toml, src/main.rs" /></label>
-        <label class="fld"><span data-i="fDeps">Залежить від #ID (червона нитка)</span><input id="ntDeps" class="inp" placeholder="1, 2" /></label>
+        <label class="fld"><span data-i="fFiles">Файли проєкту</span><input id="ntFiles" class="inp" placeholder="Cargo.toml, src/main.rs" /></label>
+        <label class="fld"><span data-i="fDeps">Залежить від задач</span><input id="ntDeps" class="inp" placeholder="1, 2" /></label>
       </div>
       <div class="grid2" style="align-items:end">
         <label class="fld"><span data-i="fThinking">Рівень мислення</span>
@@ -1385,6 +1471,7 @@ agent-browser snapshot --session sqad_t0001</pre>
           <input type="checkbox" id="ntBrowser" checked /> 🌐 Include agent-browser session in capsule
         </label>
       </div>
+      </details>
     </div>
     <div class="m-foot">
       <button class="btn" onclick="closeModals()" data-i="cancel">Закрити</button>
@@ -1466,6 +1553,21 @@ agent-browser snapshot --session sqad_t0001</pre>
 
 <div id="toast" class="toast"></div>
 
+<dialog id="filesView" aria-labelledby="filesTitle">
+  <header><strong id="filesTitle" style="margin-right:auto"></strong><button class="btn" aria-label="Close" onclick="byId('filesView').close()">✕</button></header>
+  <button id="filesPath" title="Copy path" class="btn sm mono"></button>
+  <p id="filesHint"></p>
+  <header><select class="inp" id="filePicker" aria-label="Files"></select><button class="btn sage" id="filePreview" hidden></button></header>
+  <pre id="fileContent"></pre>
+</dialog>
+<dialog id="assetView" aria-labelledby="assetLabel">
+  <header><strong id="assetLabel"></strong>
+    <span id="assetSizes"><button class="btn sm" onclick="byId('assetBody').firstChild.style.width='390px'">390 px</button>
+    <button class="btn sm" onclick="byId('assetBody').firstChild.style.width='100%'">100%</button></span>
+    <button class="btn" aria-label="Close" onclick="byId('assetView').close()">✕</button>
+  </header>
+  <div id="assetBody"></div>
+</dialog>
 <script>
 const I18N = {
   uk: {
@@ -1494,9 +1596,9 @@ const I18N = {
     stHandoffTitle: '📥 Імпорт із handoff/', stHandoffSub: 'Read-only імпорт задач із папки handoff/tasks',
     stCleanTitle: '🧹 Чиста дошка', stCleanSub: 'Порожній старт — створиш задачі вручну',
     wizBack: '← Назад', wizNext: 'Далі →',
-    newTaskTitle: 'Нова задача (План → Підплан + перевірка файлів)', fTitle: 'Назва',
+    newTaskTitle: 'Нова задача', fTitle: 'Назва',
     fDesc: 'Опис / критерій готовності', fKind: 'Тип', fAssignee: 'Виконавець',
-    fFiles: 'Шляхи файлів (перевірка до старту!)', fDeps: 'Залежить від #ID (червона нитка)',
+    fFiles: 'Файли проєкту', fDeps: 'Залежить від задач',
     cancel: 'Закрити', create: 'Створити', approve: 'Погодити', requeue: 'У чергу', empty: 'Порожньо'
   },
   en: {
@@ -1525,9 +1627,9 @@ const I18N = {
     stHandoffTitle: '📥 Import from handoff/', stHandoffSub: 'Read-only import from handoff/tasks',
     stCleanTitle: '🧹 Clean Board', stCleanSub: 'Empty start — create tasks manually',
     wizBack: '← Back', wizNext: 'Next →',
-    newTaskTitle: 'New Task (Plan → Sub-plan + pre-flight check)', fTitle: 'Title',
+    newTaskTitle: 'New task', fTitle: 'Title',
     fDesc: 'Goal / done criteria', fKind: 'Kind', fAssignee: 'Assignee',
-    fFiles: 'File paths (validated pre-flight!)', fDeps: 'Depends on #ID (red yarn)',
+    fFiles: 'Project files', fDeps: 'Depends on task IDs',
     cancel: 'Close', create: 'Create', approve: 'Approve', requeue: 'Requeue', empty: 'Empty'
   }
 };
@@ -1547,6 +1649,24 @@ let MOBILE_TAB = 'board';
 let MOBILE_BOARD_FILTER = 'active';
 let MOBILE_CHAT_SENDER = 'all';
 let CHAT_FILTER = 'all';
+let CHAT_ALL_MODE = localStorage.getItem('sqad_chat_all') !== '0';
+function syncChatAllBtn() {
+  const b = document.getElementById('btnChatAllMode');
+  if (!b) return;
+  b.textContent = CHAT_ALL_MODE
+    ? (LANG === 'uk' ? '👥 Всі' : '👥 All')
+    : (LANG === 'uk' ? '⚡ 1 агент' : '⚡ 1 agent');
+  b.style.borderColor = CHAT_ALL_MODE ? 'var(--outline-ochre)' : 'var(--outline)';
+  b.style.color = CHAT_ALL_MODE ? 'var(--ochre-fg)' : 'var(--muted)';
+}
+function toggleChatAllMode() {
+  CHAT_ALL_MODE = !CHAT_ALL_MODE;
+  localStorage.setItem('sqad_chat_all', CHAT_ALL_MODE ? '1' : '0');
+  syncChatAllBtn();
+  toast(CHAT_ALL_MODE
+    ? (LANG === 'uk' ? 'Відповідає вся команда' : 'Whole squad replies')
+    : (LANG === 'uk' ? 'Економний режим: 1 агент по черзі' : 'Token-lean: 1 rotating agent'));
+}
 let OPEN_TASK_ID = null;
 let ACTIVE_PROMPT_TAB = 'core';
 let ONBOARD_PROMPTED = false;
@@ -1573,8 +1693,8 @@ function toast(msg) {
   window._tt = setTimeout(() => el.classList.remove('show'), 2600);
 }
 function copyText(txt) {
-  if(!navigator.clipboard)return toast(txt);
-  navigator.clipboard.writeText(txt).then(() => toast('Copied')).catch(() => toast(txt));
+  if(!navigator.clipboard)return toast(say('Копіювання недоступне','Copy unavailable'));
+  navigator.clipboard.writeText(txt).then(() => toast('Copied')).catch(() => toast(say('Копіювання недоступне','Copy unavailable')));
 }
 function fmtElapsed(startUnix, nowUnix) {
   if (!startUnix || nowUnix < startUnix) return '0s';
@@ -1658,6 +1778,7 @@ function toggleLang() {
   LANG = LANG === 'uk' ? 'en' : 'uk';
   localStorage.setItem('sqad_lang', LANG);
   applyI18n();
+syncChatAllBtn();
   if (STATE) render(STATE);
 }
 function toggleTheme() {
@@ -1666,6 +1787,7 @@ function toggleTheme() {
   document.documentElement.dataset.theme = THEME;
 }
 function switchWs(ws) {
+  if(document.body.classList.contains('chat-wide'))expandChat(false);
   WS = ws;
   document.querySelectorAll('.ws-tab').forEach(b => b.classList.toggle('active', b.dataset.ws === ws));
   document.querySelectorAll('.ws-view').forEach(v => v.classList.toggle('active', v.id === 'ws-' + ws));
@@ -1771,6 +1893,7 @@ function toggleMobilePreview() {
 }
 function setMobileTab(tab) {
   MOBILE_TAB = tab;
+  sessionStorage.setItem('sqad_tab',tab);
   document.body.classList.toggle('mtab-chat', tab === 'chat');
   document.querySelectorAll('.m-tab-btn').forEach(b => b.classList.toggle('active', b.dataset.mtab === tab));
   if (tab !== 'chat') switchWs(tab);
@@ -1789,6 +1912,7 @@ let PREV_AGENT_TASKS = null;
 let PREV_TASK_STATUS = null;
 
 function animateTaskPickup(agent, taskId) {
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
   const cardEl = document.querySelector(`[data-task-card="${taskId}"]`);
   const agEl = document.querySelector(`[data-agent-card="${agent.id}"]`);
   if (agEl) {
@@ -1865,9 +1989,16 @@ function animateTaskPickup(agent, taskId) {
   }
 }
 
+function syncRoster(){
+  const b=byId('toggleRoster'), count=STATE.agents.length-STATE.chat_agents.length;
+  b.style.display=count&&STATE.chat_agents.length?'':'none';
+  b.textContent=byId('agentsBar').classList.contains('show-all')?say('Сховати недоступних','Hide unavailable'):say('Недоступні · ','Unavailable · ')+count;
+}
 function render(s) {
+  const moves=captureCards(s);
   STATE = s;
   applyI18n();
+syncChatAllBtn();
 
   if(document.getElementById('phoneModal').classList.contains('open'))renderPhoneModal(s);
   if(!LOCAL){document.getElementById('cfgBrowserDef').disabled=true;document.getElementById('llThink').style.pointerEvents='none';}
@@ -1915,7 +2046,15 @@ function render(s) {
     : waiting.length ? (ua?'Пишуть… ':'Replying… ') + waiting.map(a=>'@'+a).join(', ')
     : (s.chat_live ? (ua?'ШІ-чат · ':'AI chat · ') : (ua?'Підключити при надсиланні · ':'Enable on send · ')) + ready.map(a=>'@'+a).join(', ');
   status.textContent=chatInfo;
-  if(s.chat_live && !s.config.live_cli)llMode.textContent=ua?'ШІ-ЧАТ · СИМУЛЯЦІЯ ЗАДАЧ':'AI CHAT · TASK SIM';
+  if(!s.config.live_cli)llMode.textContent=s.active_job?'CLI · #'+s.active_job:say('ЗА ДОЗВОЛОМ','BY APPROVAL');
+  btnPause.style.display=byId('mBtnPause').style.display=s.config.live_cli?'':'none';
+  byId('addPhoto').disabled=!localChat||!s.image_agent;
+  byId('addPhoto').title=say('Скрін для Codex · Ctrl+V','Screenshot for Codex · Ctrl+V');
+  chatBox.placeholder=localChat?say('Напиши команді…','Message team…'):say('Залиш нотатку…','Leave a note…');
+  byId('ws-board').classList.toggle('fresh',!s.tasks.length);
+  byId('welcome').hidden=!!s.tasks.length;
+  if(!s.tasks.length)byId('welcome').innerHTML=firstSteps(s);
+  byId('btnChatAllMode').title=say('Хто відповідає без @','Who replies without @');
   const targets=document.getElementById('chatTargets');
   targets.replaceChildren();
   if(localChat && ready.length)for(const tag of ['@all',...ready.map(id=>'@'+id)]){
@@ -1938,7 +2077,7 @@ function render(s) {
   document.getElementById('onlineLabel').textContent = localChat ? ready.length+' / '+s.agents.length+' CLI' : `${s.agents.length} ${LANG==='uk'?'у команді':'agents'}`;
 
   const mlb = document.getElementById('modelsLiveBadge');
-  if (mlb) mlb.textContent = activeAgents + activeSubs > 0 ? `⚡ ${activeAgents} active` : `${s.agents.length} ready`;
+  if (mlb) mlb.textContent = activeAgents + activeSubs > 0 ? `⚡ ${activeAgents} active` : `${ready.length} CLI`;
 
   // Stitch Living Team Roster (Docked Right Pane: Solo / Lead + Subagents / Resting)
   document.getElementById('agentsBar').innerHTML = s.agents.map(a => {
@@ -1946,8 +2085,8 @@ function render(s) {
     const isLead = subs.length > 0 || a.status === 'orchestrating';
     const isRest = ['break', 'sleeping', 'cooldown'].includes(a.status);
     const isWork = ['working', 'reviewing'].includes(a.status);
-    const cardCls = ['agent-card tactile-card', isLead ? 'is-lead' : isWork ? 'is-working' : isRest ? 'is-resting' : ''].join(' ');
-    const roleTag = isLead ? '<span class="a-role-pill lead">Lead</span>'
+    const cardCls = ['agent-card tactile-card',ready.length&&!ready.includes(a.id)&&!isWork?'unavailable':'', isLead ? 'is-lead' : isWork ? 'is-working' : isRest ? 'is-resting' : ''].join(' ');
+    const roleTag = !ready.includes(a.id) ? '<span class="a-role-pill">No CLI</span>' : waiting.includes(a.id)?'<span class="a-role-pill lead">…</span>' : isLead ? '<span class="a-role-pill lead">Lead</span>'
       : isRest ? '<span class="a-role-pill rest">Resting</span>'
       : '<span class="a-role-pill">Solo</span>';
     const badgeBg = a.id === 'claude' ? 'var(--ochre-bg);color:var(--ochre);border:1px solid var(--outline-ochre)'
@@ -1995,13 +2134,15 @@ function render(s) {
     </article>`;
   }).join('');
 
+  syncRoster();
+  byId('expandChat').textContent=document.body.classList.contains('chat-wide')?say('↙ До дошки','↙ Board'):say('⤢ Розгорнути','⤢ Expand');
   // Kanban Columns
   const ownerOnly = document.getElementById('ownerFocusToggle')?.checked;
   const grid = document.getElementById('boardGrid');
   if (grid) {
-    grid.style.gridTemplateColumns = ownerOnly ? '1fr' : '';
+    grid.style.gridTemplateColumns = ownerOnly ? '1fr 1fr' : '';
     grid.querySelectorAll('.col').forEach(c => {
-      c.style.display = (ownerOnly && c.dataset.drop !== 'needs_owner') ? 'none' : '';
+      c.style.display = (ownerOnly && !['review','needs_owner'].includes(c.dataset.drop)) ? 'none' : '';
     });
   }
   const cols = { queue: [], in_progress: [], review: [], needs_owner: [], done: [] };
@@ -2015,19 +2156,13 @@ function render(s) {
       const hasMissing = tk.missing_files && tk.missing_files.length > 0;
       const isWorkCard = tk.status === 'in_progress';
       const cls = ['k-card tactile-card', isWorkCard ? 'is-active-work' : '', tk.status === 'needs_owner' ? 'owner-wait' : '', hasMissing ? 'has-missing' : ''].join(' ');
-      let subTot = 0, subDone = 0;
       const segs = (tk.plans || []).map(p => {
-        for (const sp of (p.subplans || [])) { subTot++; if (sp.done) subDone++; }
         const sc = p.status === 'done' ? 'done' : p.status === 'working' ? 'working' : tk.status === 'needs_owner' ? 'blocked' : '';
         return `<i class="seg ${sc}"></i>`;
       }).join('');
       const tokCls = tk.status === 'needs_owner' ? 'k-tok ochre' : 'k-tok';
       const noteHtml = tk.blocked_reason ? `<div class="k-note">${esc(tk.blocked_reason)}</div>` : '';
-      const ownerBtns = tk.status === 'needs_owner'
-        ? `<div class="k-actions" onclick="event.stopPropagation()">
-             <button class="btn sm sq sage tactile-btn" style="justify-content:center" onclick="quickOwner(${tk.id},'approve')">✓ ${esc(t('approve'))}</button>
-             <button class="btn sm sq tactile-btn" style="justify-content:center" onclick="quickOwner(${tk.id},'requeue')">↺ ${esc(t('requeue'))}</button>
-           </div>` : '';
+      const ownerBtns=cardActions(tk,s);
       const thBadge = tk.thinking_level && tk.thinking_level !== 'auto'
         ? ` · <span style="color:var(--slate)">🧠 ${esc(tk.thinking_level)}</span>` : '';
       return `<div class="${cls}" data-task-card="${tk.id}" draggable="true" ondragstart="dragTask(event,${tk.id})" onclick="openTask(${tk.id})">
@@ -2037,9 +2172,8 @@ function render(s) {
         </div>
         <div class="k-title">${esc(tk.title)}</div>
         ${noteHtml}
-        <div class="seg-bars">${segs}</div>
-        <div class="k-plan-txt tabular">${(tk.plans||[]).length} Plans · ${subDone}/${subTot} Sub-plans</div>
-        <div class="k-foot"><span>${esc(tk.assignee || 'Unassigned')} · ${esc(tk.mode)}</span><span>${tk.review_round ? '↺ '+tk.review_round+'/'+tk.max_review_rounds : tk.files.length+'f'}</span></div>
+        ${tk.status==='review'||tk.status==='done'?'':`<div class="seg-bars">${segs}</div>`}
+        <div class="k-foot"><span>${esc(tk.assignee || 'Auto')} · ${esc(tk.mode)}</span><span>${tk.review_round ? '↺ '+tk.review_round+'/'+tk.max_review_rounds : tk.files.length+'f'}</span></div>
         ${ownerBtns}
       </div>`;
     }).join('');
@@ -2059,6 +2193,7 @@ function render(s) {
     if (CHAT_FILTER === 'alert') return m.kind === 'alert';
     return true;
   });
+  const prior=Number(feed.dataset.last||0);
   const atBottom = feed.scrollHeight - feed.scrollTop - feed.clientHeight < 70;
   if (mobile) {
     feed.innerHTML = `<div class="tg-sys-pill">${s.chat.length} events</div>` + msgs.map(m => {
@@ -2068,7 +2203,7 @@ function render(s) {
       if (m.is_owner) {
         return `<div class="tg-row out"><div class="tg-bubble out tactile-card">
           <div style="display:flex;justify-content:space-between;gap:8px;font-size:12px"><b style="color:var(--red-fg)">${esc(m.from)} · Owner</b>${m.task_id ? `<span class="m-task" onclick="openTask(${m.task_id})">#${String(m.task_id).padStart(4,'0')}</span>` : ''}</div>
-          <div style="font-size:12.5px;line-height:1.45">${esc(m.text)}</div>
+          <div class="m-text" style="font-size:12.5px;line-height:1.45">${richMessage(m)}</div>
           <div style="text-align:right;font-family:var(--mono);font-size:10px;color:var(--muted)">${esc(m.ts.slice(11,16))} <span style="color:var(--sage)">✓✓</span></div>
         </div></div>`;
       }
@@ -2088,11 +2223,7 @@ function render(s) {
           return `<div style="display:flex;justify-content:space-between"><span>${esc(sa.id)} · ${esc(sa.label)}</span><span style="color:${sa.status==='done'?'var(--sage)':'var(--ochre)'}">${sa.status==='done'?'done':el+' · '+(sa.tokens_used||0)+'t'}</span></div>`;
         }).join('')}</div>` : '';
       const relTask = m.task_id ? s.tasks.find(t => t.id === m.task_id) : null;
-      const inlineActs = (relTask && relTask.status === 'needs_owner') ? `
-        <div class="tg-inline-acts">
-          <button class="btn sm primary tactile-btn" style="justify-content:center" onclick="quickOwner(${relTask.id},'approve')">✓ ${esc(t('approve'))}</button>
-          <button class="btn sm tactile-btn" style="justify-content:center" onclick="quickOwner(${relTask.id},'requeue')">↺ ${esc(t('requeue'))}</button>
-        </div>` : '';
+      const inlineActs = relTask&&['review','needs_owner'].includes(relTask.status)?cardActions(relTask,s):'';
       return `<div class="tg-row">
         <span class="tg-av" style="${avStyle}">${esc(init)}</span>
         <div style="max-width:86%;display:flex;flex-direction:column;gap:4px">
@@ -2101,7 +2232,7 @@ function render(s) {
               <b style="font-size:12px;color:${isLead?'var(--ochre-fg)':'var(--sage-fg)'}">${esc(m.from)}${isLead?' · Lead':' · Solo'}</b>
               ${m.task_id ? `<span class="m-task" onclick="openTask(${m.task_id})">#${String(m.task_id).padStart(4,'0')}</span>` : ''}
             </div>
-            <div style="font-size:12.5px;line-height:1.45">${esc(m.text)}</div>
+            <div class="m-text" style="font-size:12.5px;line-height:1.45">${richMessage(m)}</div>
             ${subDrawer}
             <div style="text-align:right;font-family:var(--mono);font-size:10px;color:var(--muted)">${esc(m.ts.slice(11,16))} <span style="color:${isLead?'var(--ochre)':'var(--sage)'}">✓✓</span></div>
           </div>
@@ -2114,7 +2245,7 @@ function render(s) {
       const cls = ['msg', m.is_owner ? 'owner' : '', m.kind === 'alert' ? 'alert' : '', m.kind === 'system' ? 'system' : ''].join(' ');
       const badge = m.task_id ? `<span class="m-task" onclick="openTask(${m.task_id})">#${String(m.task_id).padStart(4,'0')}</span>` : '';
       const fromColor = m.is_owner ? 'var(--ochre)' : m.from.toLowerCase().includes('astra') ? 'var(--sage)' : m.from.toLowerCase().includes('neon') ? 'var(--slate)' : 'var(--ochre-fg)';
-      const voteRow = (!m.is_owner && m.kind !== 'system')
+      const voteRow = (m.kind === 'chat' && !m.is_owner)
         ? `<div class="m-foot"><span></span><span style="display:flex;gap:5px"><button class="v-btn" onclick="rateMsg(${m.id},'hit')">+Hit</button><button class="v-btn" onclick="rateMsg(${m.id},'slop')">−Slop</button></span></div>` : '';
       return `<div class="${cls}">
         <div class="m-head">
@@ -2122,12 +2253,18 @@ function render(s) {
           ${badge}
           <span class="m-ts tabular">${esc(m.ts.slice(11,16))}</span>
         </div>
-        <div class="m-text">${esc(m.text)}</div>
+        <div class="m-text">${richMessage(m)}</div>
         ${voteRow}
       </div>`;
     }).join('');
   }
-  if (atBottom) feed.scrollTop = feed.scrollHeight;
+  if(atBottom){
+    feed.scrollTop=feed.scrollHeight;
+    const newest=msgs.at(-1),last=feed.lastElementChild;
+    if(prior&&newest?.id>prior&&!newest.is_owner&&last&&last.offsetHeight>feed.clientHeight)
+      feed.scrollTop+=last.getBoundingClientRect().top-feed.getBoundingClientRect().top-6;
+  }
+  feed.dataset.last=msgs.at(-1)?.id||0;
 
   // Detect newly picked-up tasks and trigger smooth flying pickup animations!
   if (PREV_AGENT_TASKS !== null && PREV_TASK_STATUS !== null) {
@@ -2150,6 +2287,7 @@ function render(s) {
 
   // Render Mobile Header, Pinned Owner Banner, Agent Strip, Stacked Board & Tab Badges
   renderMobileWidgets(s, pct, now);
+  flyCards(moves);
 
   if (WS === 'graph') renderGraph();
   if (WS === 'brain') renderBrain();
@@ -2162,10 +2300,10 @@ function renderMobileWidgets(s, pct, now) {
   document.getElementById('mSubline').textContent = `${s.git_branch}@${s.git_head} · ${s.agents.length} agents`;
   const mPause = document.getElementById('mBtnPause');
   if(mPause){mPause.textContent=s.config.paused_all?'▶':'⏸';mPause.title=t(s.config.paused_all?'resumeAll':'pauseAll');}
-  document.querySelectorAll('[onclick="runStep()"]').forEach(btn=>btn.disabled=s.config.paused_all);
+  document.querySelectorAll('[onclick="runStep()"]').forEach(btn=>{btn.disabled=s.config.paused_all;btn.style.display=s.config.live_cli?'':'none'});
 
-  const ownerTasks = s.tasks.filter(t => t.status === 'needs_owner');
-  const workingTasks = s.tasks.filter(t => ['in_progress', 'review'].includes(t.status));
+  const ownerTasks = s.tasks.filter(t => ['review','needs_owner'].includes(t.status));
+  const workingTasks = s.tasks.filter(t => t.status==='in_progress');
   const doneTasks = s.tasks.filter(t => t.status === 'done');
   const activeTasks = s.tasks.filter(t => t.status !== 'done');
 
@@ -2215,7 +2353,7 @@ function renderMobileWidgets(s, pct, now) {
       const subs = (a.subagents || []).length;
       const isRest = ['break','sleeping'].includes(a.status);
       const cls = subs ? 'lead' : ['working','reviewing'].includes(a.status) ? 'work' : '';
-      const right = subs ? `${subs} sub` : a.current_task ? `#${String(a.current_task).padStart(4,'0')}` : isRest ? 'Rest' : 'Idle';
+      const right = !s.chat_agents.includes(a.id)?'No CLI':s.chat_pending.includes(a.id)?'…':subs ? `${subs} sub` : a.current_task ? `#${String(a.current_task).padStart(4,'0')}` : isRest ? 'Rest' : 'Idle';
       const col = subs ? 'var(--ochre-fg)' : ['working','reviewing'].includes(a.status) ? 'var(--sage-fg)' : 'var(--muted)';
       return `<div class="m-ag-chip ${cls}" onclick="cycleAgentThinking('${esc(a.id)}')">
         <b style="color:${col}">${esc(a.name.split(' ')[0])}</b>
@@ -2241,7 +2379,7 @@ function renderMobileWidgets(s, pct, now) {
       : MOBILE_BOARD_FILTER === 'working' ? workingTasks
       : MOBILE_BOARD_FILTER === 'done' ? doneTasks
       : activeTasks;
-    mcEl.innerHTML = filtered.length ? filtered.map(tk => {
+    mcEl.innerHTML = !s.tasks.length?'<div class="welcome">'+firstSteps(s)+'</div>':filtered.length ? filtered.map(tk => {
       const isOw = tk.status === 'needs_owner';
       const isWk = tk.status === 'in_progress';
       const ag = s.agents.find(a => a.id === tk.assignee);
@@ -2250,13 +2388,10 @@ function renderMobileWidgets(s, pct, now) {
       const stLabel = t(({needs_owner:'colOwner',in_progress:'colProgress',review:'colReview',done:'colDone'})[tk.status]||'colQueue');
       const stStyle = isOw ? 'background:var(--red-bg);color:var(--red-fg)' : isWk ? 'background:var(--sage-bg);color:var(--sage-fg)' : 'background:var(--slate-bg);color:var(--slate-fg)';
       const subBox = subs.length ? `<div class="m-sub-summary"><span>└ ${subs.map(x=>esc(x.id)).join(' + ')}</span><span style="color:var(--ochre-fg)">${esc(ag.name.split(' ')[0])} · Lead</span></div>` : '';
-      const owBtns = isOw ? `<div class="tg-inline-acts" onclick="event.stopPropagation()">
-        <button class="btn sm primary tactile-btn" style="justify-content:center" onclick="quickOwner(${tk.id},'approve')">✓ ${esc(t('approve'))}</button>
-        <button class="btn sm tactile-btn" style="justify-content:center" onclick="openTaskInChat(${tk.id})">${esc(t("openChat"))}</button>
-      </div>` : '';
+      const owBtns=cardActions(tk,s);
       const pending=(tk.depends_on||[]).filter(id=>!s.tasks.some(x=>x.id===id && x.status==='done'));
       const depTxt=pending.length ? t('blocked')+' '+pending.map(id=>'#'+String(id).padStart(4,'0')).join(', ') : `Plan ${donePlans}/${(tk.plans||[]).length}`;
-      return `<article class="m-task-card tactile-card ${isOw?'owner':isWk?'working':''}" onclick="openTask(${tk.id})">
+      return `<article data-mobile-card="${tk.id}" class="m-task-card tactile-card ${isOw?'owner':isWk?'working':''}" onclick="openTask(${tk.id})">
         <div style="display:flex;justify-content:space-between;align-items:center">
           <div style="display:flex;align-items:center;gap:6px">
             <span class="k-tok ${isOw?'ochre':''}">#${String(tk.id).padStart(4,'0')}</span>
@@ -2687,7 +2822,8 @@ function wizPrev() { setWizStep(WIZ_STEP - 1); }
 
 function setWizLang(l) {
   LANG = l; localStorage.setItem('sqad_lang', LANG);
-  applyI18n(); syncWizChoices(); renderWizAgents();
+  applyI18n();
+syncChatAllBtn(); syncWizChoices(); renderWizAgents();
   if (STATE) render(STATE);
 }
 function setWizTheme(th) {
@@ -2848,6 +2984,286 @@ function setFilter(f) {
   document.querySelectorAll('.chat-filters .f-btn').forEach(b => b.classList.toggle('active', b.dataset.f === f));
   if (STATE) render(STATE);
 }
+
+const byId=id=>document.getElementById(id);
+const say=(uk,en)=>LANG==='uk'?uk:en;
+let pendingImage='', preparing=false;
+const chatBox=byId('chatInput');
+function sizeComposer(){
+  chatBox.style.height='auto';
+  chatBox.style.height=Math.min(130,Math.max(38,chatBox.scrollHeight+2))+'px';
+}
+chatBox.oninput=sizeComposer;
+chatBox.onkeydown=e=>{
+  if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&!isMobileLayout()){e.preventDefault();sendChat()}
+};
+function clearImage(){
+  pendingImage='';
+  byId('photoDraft').hidden=true;
+  byId('photoSample').removeAttribute('src');
+  byId('btnChatAllMode').disabled=false;
+}
+async function attachShot(file){
+  if(!file||preparing||chatBox.readOnly)return;
+  if(!LOCAL||STATE?.network?.lan_enabled||!STATE?.image_agent)
+    return toast(say('Потрібен локальний Codex CLI для зображень','Images require local Codex CLI'));
+  if(!/^image\/(png|jpeg|webp)$/.test(file.type)||file.size>20000000)
+    return toast(say('Вибери PNG, JPG або WebP до 20 МБ','Choose a PNG, JPG or WebP up to 20 MB'));
+  preparing=true;
+  const bitmap=await createImageBitmap(file).catch(()=>null);
+  try{
+    if(!bitmap||bitmap.width*bitmap.height>50000000)throw Error();
+    const canvas=document.createElement('canvas');
+    for(let ratio=Math.min(1,1920/Math.max(bitmap.width,bitmap.height));;ratio*=.8){
+      canvas.width=Math.max(1,Math.round(bitmap.width*ratio));
+      canvas.height=Math.max(1,Math.round(bitmap.height*ratio));
+      canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);
+      const url=canvas.toDataURL('image/png');
+      if(!url.startsWith('data:image/png;base64,'))throw Error();
+      if(url.length<1850000){
+        pendingImage=url.split(',')[1];
+        byId('photoSample').src=url;
+        byId('photoRoute').textContent=say('Лише @','Only @')+STATE.image_agent+' · '+canvas.width+'×'+canvas.height;
+        byId('photoDraft').hidden=false;
+        byId('btnChatAllMode').disabled=true;
+        chatBox.focus();break;
+      }
+    }
+  }catch{toast(say('Не вдалося відкрити зображення','Could not load image'))}
+  finally{bitmap?.close();preparing=false}
+}
+byId('photoFile').onchange=e=>{attachShot(e.target.files[0]);e.target.value=''};
+chatBox.onpaste=e=>{
+  const file=e.clipboardData.files[0];
+  if(file){e.preventDefault();attachShot(file)}
+};
+for(const name of ['dragover','drop'])document.addEventListener(name,e=>{
+  if(!e.dataTransfer.types.includes('Files'))return;
+  e.preventDefault();
+  if(name==='drop'){if(isMobileLayout())setMobileTab('chat');attachShot(e.dataTransfer.files[0])}
+});
+function taskFromChat(id){
+  const m=STATE.chat.find(x=>x.id===id);if(!m)return;
+  openNewTask();
+  byId('ntTitle').value=m.text.replace(/^(@\S+\s+)?/,'').split('\n')[0].slice(0,92);
+  byId('ntDesc').value=m.text;
+  byId('ntTitle').select();
+  if(m.image)toast(say('До задачі перенесено лише текст','Only the text was copied to the task'));
+}
+function richMessage(m){
+  const local=LOCAL&&!STATE.network?.lan_enabled;
+  let out=m.image?(local?' <button class="shot" data-view="/api/image?id='+m.id+'"><img loading="lazy" alt="Screenshot" src="/api/image?id='+m.id+'"></button>':say('📎 На ПК · ','📎 On PC · ')):'';
+  const text=m.text.replace(/\r\n/g,'\n');
+  const plain=s=>esc(s).replace(/!\[([^\]\n]{0,140})\]\(([^()\n:]{1,500}\.(?:png|webp|jpe?g))\)/gi,(raw,alt,path)=>
+    !local||path.startsWith('/')||path.includes('..')?raw:'<button class="btn sm" data-shot="'+path+'">▧ '+(alt||path)+'</button>');
+  let start=0;
+  for(const match of text.matchAll(/^[ \t]*(```|~~~)([\w.+#-]*)[^\n]*\n([\s\S]*?)^[ \t]*\1[ \t]*$/gm)){
+    const lang=match[2].toLowerCase(),code=match[3].replace(/\n$/,'');
+    out+=plain(text.slice(start,match.index));
+    out+='<section class="snippet" data-lang="'+esc(lang)+'"><header><b>'+esc(lang||'text')+'</b>'+
+      (['html','svg','htm'].includes(lang)?'<button class="btn sm sage" data-code="preview">▷ '+say('Макет','Preview')+'</button>':'')+
+      '<button class="btn sm" data-code="copy">'+say('Копія','Copy')+'</button><button class="btn sm" data-code="save" title="'+say('Завантажити','Download')+'">↓</button></header>'+
+      '<pre><code>'+esc(code)+'</code></pre></section>';
+    start=match.index+match[0].length;
+  }
+  out+=plain(text.slice(start));
+  if(m.is_owner||m.kind==='chat')out+='<div class="msg-acts"><button class="v-btn" onclick="taskFromChat('+m.id+')">+ '+say('У задачу','Make task')+'</button><button class="v-btn" data-copy-msg="'+m.id+'">'+say('Копіювати','Copy')+'</button></div>';
+  return out;
+}
+// Parse in an inert template. Strip navigation, active content and URL attributes before serialization.
+function previewDocument(code){
+  const tpl=document.createElement('template');
+  tpl.innerHTML=code;
+  tpl.content.querySelectorAll('script,link,meta,base,iframe,frame,object,embed,template,portal,foreignObject,animate,animateTransform,animateMotion,set,discard').forEach(el=>el.remove());
+  for(const el of tpl.content.querySelectorAll('*')){
+    for(const attr of [...el.attributes]){
+      const key=attr.localName.toLowerCase();
+      if(key==='src' && el.localName==='img' && /^data:image\/(png|gif|jpeg|webp);base64,/i.test(attr.value))continue;
+      if(key==='href'&&attr.value.startsWith('#')&&el.localName==='use')continue;
+      if(key.startsWith('on')||['href','src','srcset','srcdoc','action','formaction','poster','ping','background','data','autofocus','target','is'].includes(key))el.removeAttributeNode(attr);
+    }
+  }
+  return `<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"><style>body{margin:0}body>svg:only-child{max-width:100%;height:auto}</style>`+tpl.innerHTML;
+}
+function showAsset(url,code){
+  const body=byId('assetBody');
+  const el=document.createElement(url?'img':'iframe');
+  byId('assetLabel').textContent=url?say('Зображення','Image'):say('Статичний макет','Static preview');
+  byId('assetSizes').hidden=!!url;
+  if(url){
+    el.alt=say('Не вдалося відкрити зображення','Image unavailable');
+    el.src=url;
+    el.onclick=()=>el.classList.toggle('zoom');
+  }else{
+    el.setAttribute('sandbox','');
+    el.referrerPolicy='no-referrer';
+    el.title='Preview';
+    el.srcdoc=previewDocument(code);
+  }
+  body.replaceChildren(el);
+  byId('assetView').showModal();
+}
+byId('assetView').onclose=()=>byId('assetBody').replaceChildren();
+byId('chatFeed').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.copyMsg)return copyText(STATE.chat.find(x=>String(x.id)===b.dataset.copyMsg).text);
+  if(b.dataset.view)return showAsset(b.dataset.view);
+  if(b.dataset.shot)return showAsset('/api/image?path='+encodeURIComponent(b.dataset.shot));
+  if(!b.dataset.code)return;
+  const block=b.closest('.snippet'),code=block.querySelector('code').textContent;
+  if(b.dataset.code==='preview')return showAsset(null,code);
+  if(b.dataset.code==='copy')return copyText(code);
+  const a=document.createElement('a');
+  const ext=new Map(Object.entries({javascript:'js',typescript:'ts',python:'py',rust:'rs',html:'html',css:'css',svg:'svg',json:'json',js:'js',ts:'ts',rs:'rs',py:'py'})).get(block.dataset.lang)||'txt';
+  a.href=URL.createObjectURL(new Blob([code],{type:'text/plain;charset=utf-8'}));
+  a.download='sqad.'+ext;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+});
+
+
+async function openResult(id){
+  const endpoint='/api/result?task='+id;
+  try{
+    const files=(await api(endpoint)).files.sort((a,b)=>Number(!!b.git)-Number(!!a.git));
+    const dialog=byId('filesView'),picker=byId('filePicker'),body=byId('fileContent');
+    const sep=STATE.project_dir.includes('\\')?'\\':'/';
+    const folder=[STATE.project_dir.replace(/[\\/]$/,''),'.sqad','worktrees','t'+String(id).padStart(4,'0')].join(sep);
+    byId('filesTitle').textContent='#'+id+' · '+say('Робоча копія Git','Git worktree');
+    byId('filesPath').textContent=folder;
+    byId('filesPath').onclick=()=>copyText(folder);
+    byId('filesHint').textContent=say('Змінені файли показано першими. Прийняття не зливає гілки.','Modified files appear first. Acceptance does not merge branches.');
+    picker.replaceChildren(...files.map(f=>new Option((f.git?f.git+' · ':'')+f.path,f.path)));
+    picker.onchange=async()=>{
+      const rel=picker.value,url=endpoint+'&path='+encodeURIComponent(rel);
+      const preview=byId('filePreview');
+      preview.hidden=true;
+      body.textContent='…';
+      if(!rel){body.textContent=say('Немає доступних файлів','No visible files');return}
+      if(/\.(png|webp|jpe?g)$/i.test(rel)){
+        const img=document.createElement('img');
+        img.alt=say('Зображення недоступне','Image unavailable');
+        img.src=url+'&image=1';
+        img.onclick=()=>showAsset(img.src);
+        body.replaceChildren(img);return;
+      }
+      try{
+        const file=await api(url);
+        if(picker.value!==rel||!dialog.open)return;
+        body.textContent=file.content+(file.truncated?'\n[… 256 KiB]':'');
+        if(!file.binary&&!file.truncated&&/\.(html?|svg)$/i.test(rel)){
+          preview.hidden=false;
+          preview.textContent=say('Макет','Preview');
+          preview.onclick=()=>showAsset(null,file.content);
+        }
+      }catch(e){body.textContent=e.message}
+    };
+    dialog.showModal();picker.onchange();
+  }catch(e){toast(e.message)}
+}
+function expandChat(value){
+  const feed=byId('chatFeed'),bottom=feed.scrollHeight-feed.scrollTop-feed.clientHeight<70;
+  const expanded=document.body.classList.toggle('chat-wide',value);
+  byId('expandChat').textContent=expanded?say('↙ До дошки','↙ Board'):say('⤢ Розгорнути','⤢ Expand');
+  if(bottom)feed.scrollTop=feed.scrollHeight;
+}
+
+function firstSteps(s){
+  const local=LOCAL&&!s.network?.lan_enabled, ready=s.chat_agents||[];
+  const hint=!local?say('У LAN видно дошку. Запуск ШІ доступний на ПК у локальному режимі.','LAN view. Start AI jobs on your computer in local mode.')
+    :!ready.length?say('SQAD не знайшов CLI. Перевір команду в налаштуваннях. Задачі вже можна планувати.','No CLI detected. Check your team in Setup. You can already plan tasks.')
+    :say('Обговори ідею в чаті або постав задачу. Запусти її на дошці й перевір результат.','Talk through an idea in chat or create a task. Run it from the board, then review the result.');
+  return '<small>'+esc(s.config.project_name)+' · '+(esc(ready.map(a=>'@'+a).join(' '))||'0 CLI')+'</small><h2>'+say('З чого почнемо?','What should we work on?')+'</h2><p>'+hint+'</p>'+
+    '<div class="decide"><button class="btn primary" onclick="openNewTask()">＋ '+say('Створити задачу','Create task')+'</button>'+
+    (!local?'':ready.length?'<button class="btn sage" onclick="startChat()">'+say('Написати команді','Message team')+' ↗</button>':'<button class="btn" onclick="openOnboarding(true)">'+say('Налаштувати команду','Team setup')+'</button>')+'</div>'+
+    (local&&ready.length?'<div class="decide"><button class="m-chip" onclick="startChat(1)">'+say('Попросити макет','Ask for a mockup')+'</button>'+
+      (s.image_agent?'<button class="m-chip" onclick="startChat(2)">'+say('Додати скрін','Share screenshot')+'</button>':'')+'</div>':'');
+}
+function startChat(mode){
+  if(isMobileLayout())setMobileTab('chat');else expandChat(true);
+  if(mode===1&&!chatBox.value)chatBox.value=say('Створи HTML-макет для ','Create an HTML mockup for ');
+  if(mode===2)byId('photoFile').click();
+  sizeComposer();chatBox.focus();
+}
+function cardActions(tk,s){
+  const id=tk.id,local=LOCAL&&!s.network?.lan_enabled;
+  const btn=(fn,label,style='')=>'<button class="btn sm '+style+'" onclick="'+fn+'('+id+')">'+label+'</button>';
+  const info=tk.status==='review'?tk.summary:tk.status==='queue'?tk.owner_note:'';
+  let actions='';
+  if(tk.status==='queue'){
+    const waiting=(tk.depends_on||[]).filter(x=>s.tasks.find(t=>t.id===x)?.status!=='done');
+    if(waiting.length)actions=esc(say('Чекає на ','Waiting on ')+waiting.map(x=>'#'+x).join(', '));
+    else if(!local)actions=say('Запуск на ПК','Run locally on PC');
+    else if(s.active_job)actions=say('Виконується #','Running #')+s.active_job;
+    else if(!s.chat_agents.length)actions=btn('openOnboarding',say('Налаштувати ШІ','Set up AI'));
+    else actions=btn('runOne',say('▶ Запустити','▶ Run task'),'sage');
+  }else if(tk.status==='review'){
+    actions=(local&&tk.worker_id?btn('openResult',say('Файли','Files')):'')+btn('acceptCard',say('✓ Прийняти','✓ Accept'),'sage')+btn('sendBack',say('↺ Повернути','↺ Return'));
+  }else if(tk.status==='done'&&local&&tk.worker_id){
+    actions=btn('openResult',say('Файли','Files'));
+  }else if(tk.status==='needs_owner'){
+    actions=btn('sendBack',say('↺ У чергу','↺ Requeue'),'ochre')+btn('openTask',say('Деталі','Details'));
+  }else if(tk.status==='in_progress'){
+    actions=s.active_job===id?say('● ШІ працює','● AI working'):btn('toReview',say('На перевірку','To review'));
+  }
+  return (info?'<div class="brief-note">'+esc(info.slice(0,280))+'</div>':'')+
+    (actions?'<div class="decide" onclick="event.stopPropagation()">'+actions+'</div>':'');
+}
+async function runOne(id){
+  const tk=STATE.tasks.find(t=>t.id===id);
+  if(!tk||tk.status!=='queue')return;
+  if(STATE.git_branch==='no-git')return toast(say('Відкрий корінь Git-проєкту з першим комітом','Open the Git project root with at least one commit'));
+  const mode=['fix','design'].includes(tk.kind)?say('Може змінювати файли в окремій копії Git.','Can edit files in a separate Git worktree.'):say('Лише читання.','Read only.');
+  if(!confirm('#'+id+' · '+tk.title+'\n'+(tk.assignee||'Auto')+' · '+mode+'\n\n'+
+    say('Запустити цю задачу з останнього коміту? Провайдер отримає контекст проєкту. Можливі витрати.','Run this task from the last commit? Project context goes to the provider. Charges may apply.')))return;
+  try{
+    const res=await api('/api/tasks/'+id+'/run',{approved_task:id});
+    if(!res.result.startsWith('dispatched'))toast(say('Перевір причину на картці','Check the reason on the card'));
+    else if(OPEN_TASK_ID===id)closeModals();
+  }catch(e){toast(e.message)}
+}
+async function acceptCard(id){if(await quickOwner(id,'approve'))toast(say('Готово · гілки Git залишились окремими','Done · Git branches remain separate'))}
+function toReview(id){moveStatus(id,'review')}
+function sendBack(id){
+  const note=prompt(say('Що треба змінити перед наступним запуском?','What should change before the next run?'),'');
+  if(note!==null)quickOwner(id,'requeue',note.trim());
+}
+function captureCards(s){
+  if(!PREV_TASK_STATUS||matchMedia('(prefers-reduced-motion: reduce)').matches)return [];
+  const moves=[];
+  for(const task of s.tasks){
+    if(!PREV_TASK_STATUS[task.id]||PREV_TASK_STATUS[task.id]===task.status)continue;
+    const selector=(isMobileLayout()?'[data-mobile-card="':'[data-task-card="')+task.id+'"]';
+    const el=document.querySelector(selector);
+    if(!el)continue;
+    const rect=el.getBoundingClientRect();
+    if(rect.width&&rect.bottom>0&&rect.top<innerHeight)moves.push({task,selector,rect,ghost:el.cloneNode(true)});
+  }
+  return moves;
+}
+function flyCards(moves){
+  for(const {task,selector,rect,ghost} of moves){
+    const dest=document.querySelector(selector);
+    const anchor=dest||document.querySelector(isMobileLayout()?(task.status==='done'?'#mBoardPills button:last-child':'#mBoardPills button'):'[data-drop="'+task.status+'"] .col-head');
+    if(!anchor)continue;
+    if(dest){
+      const scroller=dest.parentElement,viewport=scroller.getBoundingClientRect(),r=dest.getBoundingClientRect();
+      if(r.bottom>viewport.bottom)scroller.scrollTop+=r.bottom-viewport.bottom+8;
+      if(r.top<viewport.top)scroller.scrollTop+=r.top-viewport.top-8;
+    }
+    const end=anchor.getBoundingClientRect();
+    if(!end.width)continue;
+    const dx=end.left-rect.left,dy=end.top-rect.top;
+    ghost.removeAttribute('data-task-card');ghost.removeAttribute('data-mobile-card');
+    ghost.classList.add('flight');ghost.inert=true;ghost.setAttribute('aria-hidden','true');
+    Object.assign(ghost.style,{left:rect.left+'px',top:rect.top+'px',width:rect.width+'px',height:rect.height+'px',transformOrigin:'top left'});
+    document.body.appendChild(ghost);
+    const duration=430;
+    const move=ghost.animate([{transform:'translate(0,0)'},{transform:'translate('+(dx*.5+(Math.abs(dx)<5?12:0))+'px,'+(dy*.5-18)+'px) rotate(-1deg)',offset:.46},{transform:'translate('+dx+'px,'+dy+'px) scale('+Math.min(1,end.width/rect.width)+')',opacity:.1}],{duration,easing:'cubic-bezier(.22,.68,.32,1)'});
+    move.onfinish=move.oncancel=()=>ghost.remove();
+    dest?.animate([{opacity:0},{opacity:0,offset:.56},{opacity:1}],{duration});
+    if(!dest)anchor.animate([{opacity:.55},{opacity:1}],{duration:550});
+  }
+}
+
 function insertMention(txt) {
   const inp = document.getElementById('chatInput');
   const prefix = inp.value.match(/^#\d+\s+/)?.[0] || '';
@@ -2855,7 +3271,7 @@ function insertMention(txt) {
 }
 async function sendChat() {
   const inp = document.getElementById('chatInput');
-  const text = inp.value.trim(); if (!text) return;
+  const text = inp.value.trim() || (pendingImage?say('Що зображено на скріні?','What is shown in the screenshot?'):''); if (!text||preparing)return;
   if(inp.readOnly || !STATE)return;
   const match=text.match(/^#(\d+)\s+/);
   const task_id=match?Number(match[1]):null;
@@ -2863,24 +3279,42 @@ async function sendChat() {
   const control=resume||['/pause','@all pause','@усім пауза'].includes(text.toLowerCase());
   if(STATE.config.live_cli && resume&&!confirm(LANG==='uk'?'Запустити чергу через CLI з можливими витратами токенів?':'Start the CLI task queue? Provider charges may apply.'))return;
   const enable_chat=LOCAL&&!STATE.network?.lan_enabled&&!STATE.chat_live&&!control;
-  if(enable_chat && !confirm(LANG==='uk'?'Увімкнути ШІ-чат до закриття сервера? Команда CLI отримає повідомлення й контекст проєкту. Можливі витрати токенів. Черга задач залишиться в симуляції.':'Enable AI chat until the server stops? Messages and project context go to a CLI provider and may incur costs. Tasks stay simulated.'))return;
+  if(enable_chat && !confirm(LANG==='uk'?'Увімкнути ШІ-чат до закриття сервера? Команда CLI отримає повідомлення й контекст проєкту. Можливі витрати токенів. Звичайне повідомлення може піти кільком агентам.':'Enable AI chat until the server stops? Messages and project context go to a CLI provider and may incur costs. A message may reach multiple agents.'))return;
   inp.readOnly=true;
   try {
     CHAT_FILTER='all';MOBILE_CHAT_SENDER='all';
     document.querySelectorAll('.chat-filters .f-btn').forEach(b=>b.classList.toggle('active',b.dataset.f==='all'));
     const feed=document.getElementById('chatFeed');feed.scrollTop=feed.scrollHeight;
-    await api('/api/chat', { text, is_owner:true,task_id,enable_chat });
-    if(inp.value.trim()===text)inp.value='';
+    await api('/api/chat', { text, is_owner:true, task_id, enable_chat, broadcast_all: CHAT_ALL_MODE&&!pendingImage, image:pendingImage||undefined });
+    inp.value='';clearImage();sizeComposer();chatBox.focus();
   } catch(e){
     const msg=LANG==='uk' && e.message.startsWith('Claude Code CLI not found')
       ? 'Claude Code CLI не знайдено. Для чату потрібен CLI. Спробуй @codex або @antigravity.' : e.message;
-    document.getElementById('chatStatus').textContent=msg;
+    document.getElementById('chatStatus').textContent=msg;toast(msg);
   }finally{inp.readOnly=false;}
 }
 function closeModals() { OPEN_TASK_ID = null; document.querySelectorAll('.backdrop').forEach(b => b.classList.remove('open')); }
+function fillAssignees(select,kind,current){
+  const writes=['fix','design'].includes(kind);
+  select.replaceChildren(new Option(say('Автоматично','Auto'),''),...STATE.agents.map(a=>{
+    const missing=!STATE.chat_agents.includes(a.id);
+    const denied=writes&&(!a.can_write||a.cli_cmd.startsWith('agy '));
+    const option=new Option(a.name+(missing?' · No CLI':denied?say(' · читання',' · read only'):''),a.id);
+    option.disabled=denied||missing;return option;
+  }));
+  select.value=[...select.options].some(o=>o.value===current&&(!o.disabled||select.id==='editAssignee'))?current:'';
+}
 function openNewTask() {
-  const agents=document.getElementById('ntAssignee');
-  agents.replaceChildren(new Option('Auto',''),...(STATE?.agents||[]).map(a=>new Option(a.name,a.id)));
+  byId('taskOptions').open=false;
+  byId('moreLabel').textContent=say('Файли, залежності та інші параметри','Files, dependencies and more');
+  byId('ntTitle').placeholder=say('Що потрібно зробити?', 'What should the team do?');
+  byId('ntDesc').placeholder=say('Як перевірити результат?','How will you check the result?');
+  const kind=byId('ntKind');
+  kind.value='fix';
+  const labels=LANG==='uk'?['Змінити код','Рев’ю · читання','Аудит · читання','План · читання','Дизайн · запис']:['Change code','Review · read only','Audit · read only','Plan · read only','Design · write'];
+  [...kind.options].forEach((o,i)=>o.textContent=labels[i]);
+  kind.onchange=()=>fillAssignees(byId('ntAssignee'),kind.value,byId('ntAssignee').value);
+  fillAssignees(byId('ntAssignee'),kind.value,'');
   ['ntTitle','ntDesc','ntFiles','ntDeps'].forEach(id => document.getElementById(id).value = '');
   const sel = document.getElementById('ntThinking');
   if (sel) sel.value = 'auto';document.getElementById('ntBrowser').checked=!!STATE?.config.agent_browser_default;
@@ -2901,6 +3335,8 @@ async function createTask() {
   try {
     const tk = await api('/api/tasks', { title, description, kind, assignee, thinking_level, files, depends_on, use_browser });
     closeModals();
+    MOBILE_BOARD_FILTER='active';byId('ownerFocusToggle').checked=false;
+    if(isMobileLayout())setMobileTab('board');else switchWs('board');
     toast(tk.missing_files.length ? 'Blocked pre-flight (0 tokens)' : `Created #${String(tk.id).padStart(4,'0')}`);
   } catch (e) { toast(e.message); }
 }
@@ -2958,10 +3394,12 @@ async function refreshOpenTask() {
         <option value="xhigh" ${tk.thinking_level==='xhigh'?'selected':''}>Think: xhigh</option>
       </select>
     </div>
+    ${['queue','review','done'].includes(tk.status)?cardActions(tk,STATE):''}
     ${tk.description ? `<div>${esc(tk.description)}</div>` : ''}
     ${tk.blocked_reason ? `<div class="k-note">${esc(tk.blocked_reason)}</div>` : ''}
     <div><div style="font-size:11px;color:var(--muted);margin-bottom:4px">${esc(t('fFiles'))}</div>${filesHtml}</div>
-    ${tk.status==='needs_owner' || tk.status==='queue'?`<div style="display:flex;gap:6px">
+    ${tk.status==='needs_owner' || tk.status==='queue'?`<div style="display:flex;gap:6px;flex-wrap:wrap">
+      <select class="inp" id="editAssignee" aria-label="Assignee" onchange="reassign(${tk.id},this.value)"></select>
       <input class="inp" style="flex:1" aria-label="Task files" id="editTaskFiles" value="${esc(tk.files.join('; '))}">
       <button class="btn sm" onclick="saveTaskFiles(${tk.id})">${LANG==='uk'?'Перевірити':'Check files'}</button>
     </div>`:''}
@@ -2987,9 +3425,10 @@ async function refreshOpenTask() {
       <div>
         <div style="font-size:11.5px;font-weight:600;margin-bottom:5px">Owner Decision</div>
         <input id="owNote" class="inp" style="width:100%;margin-bottom:6px" placeholder="Directive…" value="${esc(tk.owner_note)}" />
-        <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm sq sage" onclick="quickOwner(${tk.id},'approve',document.getElementById('owNote').value)">✓ Approve</button><button class="btn sm sq" onclick="quickOwner(${tk.id},'requeue',document.getElementById('owNote').value)">↺ Requeue</button><button class="btn sm sq" onclick="moveStatus(${tk.id},'review')">→ Review</button></div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm sq" onclick="quickOwner(${tk.id},'note',document.getElementById('owNote').value)">Save note</button><button class="btn sm sq" onclick="quickOwner(${tk.id},'requeue',document.getElementById('owNote').value)">↺ Requeue</button><button class="btn sm sq" onclick="moveStatus(${tk.id},'review')">→ Review</button></div>
       </div>
     </div>`;
+  if(byId('editAssignee'))fillAssignees(byId('editAssignee'),tk.kind,tk.assignee||'');
   const saved=drafts.get(tk.id)||{};
   for(const el of body.querySelectorAll('input[id],select[id]')){
     if(Object.hasOwn(saved,el.id))el.value=saved[el.id];
@@ -3007,6 +3446,9 @@ async function refreshOpenTask() {
 async function addPlan(id) { const v = document.getElementById('newPlanInp')?.value.trim(); if (!v) return; try { await api(`/api/tasks/${id}/plans`, { action:'add_plan', title:v }); if(drafts.has(id))delete drafts.get(id).newPlanInp; if(OPEN_TASK_ID===id)refreshOpenTask(); } catch(e){ toast(e.message); } }
 async function addSub(id, pid) { const v = document.getElementById('spAdd_'+pid)?.value.trim(); if (!v) return; try { await api(`/api/tasks/${id}/plans`, { action:'add_subplan', plan_id:pid, title:v }); if(drafts.has(id))delete drafts.get(id)['spAdd_'+pid]; if(OPEN_TASK_ID===id)refreshOpenTask(); } catch(e){ toast(e.message); } }
 async function toggleSub(id, pid, sid) { try { await api(`/api/tasks/${id}/plans`, { action:'toggle_subplan', plan_id:pid, sub_id:sid }); } catch(e){ toast(e.message); } }
+async function reassign(id,assignee){
+  try{await api('/api/tasks/'+id+'/move',{assignee})}catch(e){toast(e.message);refreshOpenTask()}
+}
 async function saveTaskFiles(id){
   const files=document.getElementById('editTaskFiles').value.split(/[;,]+/).map(s=>s.trim()).filter(Boolean);
   try{
@@ -3021,7 +3463,7 @@ async function submitReview(id, verdict) {
   const reviewer=document.getElementById('rvAgent').value;
   try { await api(`/api/tasks/${id}/review`, { reviewer, verdict, comment, memory_fact }); drafts.delete(id);if(OPEN_TASK_ID===id)closeModals(); } catch(e){ toast(e.message); }
 }
-async function quickOwner(id, action, note='') { try { await api(`/api/tasks/${id}/owner`, { action, note });drafts.delete(id);if(OPEN_TASK_ID===id)closeModals(); } catch(e){ toast(e.message); } }
+async function quickOwner(id, action, note='') { try { await api(`/api/tasks/${id}/owner`, { action, note });drafts.delete(id);if(OPEN_TASK_ID===id)closeModals();return true; } catch(e){ toast(e.message); } }
 async function moveStatus(id, status) { try { await api(`/api/tasks/${id}/move`, { status }); } catch(e){ toast(e.message); } }
 async function togglePause() { if(!STATE)return;
   if(STATE.config.live_cli && STATE.config.paused_all && !confirm('Запустити чергу через локальні CLI? Завдання та контекст можуть бути передані провайдерам і використати платні токени.'))return;
@@ -3064,9 +3506,16 @@ function leaveDrop(ev) { ev.currentTarget.classList.remove('drag-over'); }
 async function dropTask(ev, status) {
   ev.preventDefault(); ev.currentTarget.classList.remove('drag-over');
   const id = parseInt(ev.dataTransfer.getData('text/plain'), 10);
-  if (!isNaN(id)) await moveStatus(id, status);
+  const task=STATE.tasks.find(t=>t.id===id);
+  if(!task||task.status===status)return;
+  if(task.status==='queue'&&status==='in_progress')return runOne(id);
+  if(task.status==='review'&&status==='done')return acceptCard(id);
+  if(['review','needs_owner'].includes(task.status)&&status==='queue')return sendBack(id);
+  await moveStatus(id,status);
 }
 window.addEventListener('keydown', ev => {
+  if(byId('assetView').open||byId('filesView').open)return;
+  if(ev.key==='Escape'&&document.body.classList.contains('chat-wide')&&!document.querySelector('.backdrop.open'))return expandChat(false);
   if (['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)) {
     if (ev.key === 'Escape') closeModals(); return;
   }
@@ -3116,6 +3565,8 @@ matchMedia('(max-width:1080px)').addEventListener('change',()=>{
   resetGraphLayout();render(STATE);
 });
 applyI18n();
+syncChatAllBtn();
+if(isMobileLayout()&&sessionStorage.getItem('sqad_tab')==='chat')setMobileTab('chat');
 connectSSE();
 </script>
 </body>
