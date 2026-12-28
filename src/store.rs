@@ -258,7 +258,7 @@ impl AppState {
                 name: "Claude".into(),
                 gender: "male".into(),
                 role: "Architect".into(),
-                cli_cmd: "claude --print --output-format text".into(),
+                cli_cmd: "claude -p".into(),
                 thinking_level: "inherit".into(),
                 color: "#d6a85c".into(),
                 status: "idle".into(),
@@ -278,7 +278,7 @@ impl AppState {
                 name: "Astra · Codex".into(),
                 gender: "female".into(),
                 role: "Critic QA".into(),
-                cli_cmd: "codex exec --full-auto".into(),
+                cli_cmd: "codex exec".into(),
                 thinking_level: "inherit".into(),
                 color: "#8fae7f".into(),
                 status: "idle".into(),
@@ -298,7 +298,13 @@ impl AppState {
                 name: "Neon".into(),
                 gender: "female".into(),
                 role: "UX Auditor".into(),
-                cli_cmd: "gemini -p".into(),
+                cli_cmd: if env_tools.get_bool("agy") == Some(true)
+                    && env_tools.get_bool("gemini") != Some(true)
+                {
+                    "agy -p".into()
+                } else {
+                    "gemini -p".into()
+                },
                 thinking_level: "inherit".into(),
                 color: "#7d9bb5".into(),
                 status: "idle".into(),

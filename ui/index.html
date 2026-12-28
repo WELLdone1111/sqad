@@ -174,18 +174,81 @@
   .ws-view { display: none; flex: 1; min-height: 0; flex-direction: column; overflow: hidden; }
   .ws-view.active { display: flex; }
 
-  /* Stitch Living Team Roster (Solo / Lead + Subagents / Resting) */
+  /* Stitch Living Team Roster (Docked Right Pane: Vertical Stack of Models) */
+  .roster-dock {
+    display: flex; flex-direction: column; border-bottom: 1px solid var(--outline);
+    background: var(--surface); flex-shrink: 0; max-height: 46%;
+  }
+  .roster-dock-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 9px 12px 6px; font-family: var(--head); font-size: 12.5px; font-weight: 600;
+  }
   .roster-grid {
-    display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-    gap: 8px; padding: 14px 16px 10px; flex-shrink: 0;
+    display: flex; flex-direction: column;
+    gap: 7px; padding: 0 10px 10px; overflow-y: auto; flex-shrink: 1;
   }
   .agent-card {
     background: var(--card); border: 1px solid var(--outline); border-radius: 8px;
-    padding: 11px 12px; display: flex; flex-direction: column; justify-content: space-between; gap: 9px;
+    padding: 9px 10px; display: flex; flex-direction: column; justify-content: space-between; gap: 7px;
+    transition: transform 220ms cubic-bezier(0.2, 0.9, 0.2, 1), border-color 200ms ease, box-shadow 220ms ease;
   }
   .agent-card.is-lead { border-color: var(--outline-sage); }
   .agent-card.is-working { border-color: var(--outline-ochre); }
   .agent-card.is-resting { border-color: var(--outline-slate); }
+  .agent-card.just-grabbed {
+    animation: agentGrab 680ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  @keyframes agentGrab {
+    0% { transform: translateX(0) scale(1); box-shadow: 0 0 0 0 rgba(214,168,92,0); }
+    28% { transform: translateX(-8px) scale(1.02); box-shadow: 0 0 0 3px rgba(214,168,92,0.45), 0 8px 20px rgba(0,0,0,0.45); }
+    100% { transform: translateX(0) scale(1); box-shadow: 0 0 0 0 rgba(214,168,92,0); }
+  }
+
+  /* Task Pickup Animations (Flying Agent Medallion + Arc + Card Landing Sheen) */
+  .pickup-overlay {
+    position: fixed; inset: 0; width: 100vw; height: 100vh;
+    pointer-events: none; z-index: 120; overflow: visible;
+  }
+  .pickup-flyer {
+    position: fixed; top: 0; left: 0; z-index: 125; pointer-events: none;
+    display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 5px;
+    border-radius: 9999px; font-family: var(--mono); font-size: 11px; font-weight: 700;
+    box-shadow: 0 10px 28px rgba(0,0,0,0.65), 0 0 18px currentColor;
+    will-change: transform, opacity;
+  }
+  .pickup-flyer .pf-av {
+    width: 22px; height: 22px; border-radius: 9999px; display: grid; place-items: center;
+    background: rgba(17,16,15,0.75); font-family: var(--head); font-size: 11.5px;
+  }
+  .k-card { position: relative; overflow: hidden; }
+  .k-card.is-active-work {
+    border-color: var(--outline-ochre);
+    box-shadow: inset 0 1px 0 rgba(214,168,92,0.12), 0 0 14px rgba(214,168,92,0.09);
+  }
+  .k-card.is-active-work .seg.working {
+    animation: segPulse 1.6s ease-in-out infinite;
+  }
+  @keyframes segPulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.42; }
+  }
+  .k-card.just-picked {
+    animation: cardLand 780ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .k-card.just-picked::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(110deg, transparent 15%, rgba(242,213,158,0.28) 48%, transparent 80%);
+    transform: translateX(-120%);
+    animation: cardSheen 760ms ease-out forwards;
+  }
+  @keyframes cardLand {
+    0% { transform: scale(0.95) translateX(12px); box-shadow: 0 0 0 0 rgba(214,168,92,0.65); }
+    40% { transform: scale(1.035) translateX(0); box-shadow: 0 0 0 3px rgba(214,168,92,0.5), 0 10px 26px rgba(0,0,0,0.5); }
+    100% { transform: scale(1) translateX(0); box-shadow: 0 0 0 0 rgba(214,168,92,0); }
+  }
+  @keyframes cardSheen {
+    to { transform: translateX(130%); }
+  }
   .a-row { display: flex; align-items: flex-start; gap: 9px; }
   .a-badge {
     width: 34px; height: 34px; flex-shrink: 0; border-radius: 8px;
@@ -234,7 +297,7 @@
   /* Board Toolbar & 5 Columns */
   .board-bar {
     display: flex; align-items: center; justify-content: space-between; gap: 10px;
-    margin: 0 16px; padding: 8px 0; border-top: 1px solid var(--outline); border-bottom: 1px solid var(--outline);
+    margin: 6px 16px 0; padding: 7px 0; border-bottom: 1px solid var(--outline);
     flex-shrink: 0;
   }
   .kbd {
@@ -556,14 +619,16 @@
   .wiz-choice b { font-size: 12.5px; }
   .wiz-choice small { font-size: 11px; color: var(--muted); font-family: var(--mono); }
   .wiz-agent-row {
-    display: grid; grid-template-columns: 30px 1fr 82px 0.9fr 96px 1.1fr auto; gap: 6px; align-items: center;
-    padding: 8px 10px; border-radius: 8px; background: var(--card); border: 1px solid var(--outline);
+    display: flex; flex-direction: column; gap: 7px;
+    padding: 9px 11px; border-radius: 8px; background: var(--card); border: 1px solid var(--outline);
   }
+  .wiz-ag-r1 { display: grid; grid-template-columns: 30px 1.2fr 88px 1fr auto; gap: 7px; align-items: center; }
+  .wiz-ag-r2 { display: grid; grid-template-columns: 132px 1fr auto; gap: 7px; align-items: center; padding-left: 37px; }
   .wiz-ag-av {
     width: 30px; height: 30px; border-radius: 7px; display: flex; align-items: center; justify-content: center;
     font-family: var(--head); font-weight: 700; font-size: 13px; border: 1px solid var(--outline);
   }
-  .wiz-ag-preview { grid-column: 2 / -1; font-family: var(--mono); font-size: 10.5px; color: var(--muted); display: flex; gap: 10px; align-items: center; }
+  .wiz-ag-preview { padding-left: 37px; font-family: var(--mono); font-size: 10.5px; color: var(--muted); display: flex; gap: 10px; align-items: center; }
   .env-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(122px, 1fr)); gap: 7px; }
   .env-chip {
     display: flex; align-items: center; gap: 7px; padding: 7px 9px; border-radius: 7px;
@@ -622,7 +687,7 @@
   }
 
   /* Shared Mobile Layout rules (both <= 1080px real phones AND body.mobile-preview) */
-  body.mobile-preview .waybar, body.mobile-preview .roster-grid, body.mobile-preview .board-bar,
+  body.mobile-preview .waybar, body.mobile-preview .roster-dock, body.mobile-preview .roster-grid, body.mobile-preview .board-bar,
   body.mobile-preview .board-grid, body.mobile-preview .chat-head, body.mobile-preview .chat-filters,
   body.mobile-preview .m-chips, body.mobile-preview .ll-desktop-only { display: none !important; }
 
@@ -650,7 +715,7 @@
 
   @media (max-width: 1080px) {
     .shell { padding: 0; gap: 0; height: 100dvh; }
-    .waybar, .roster-grid, .board-bar, .board-grid, .chat-head, .chat-filters, .m-chips, .ll-desktop-only { display: none !important; }
+    .waybar, .roster-dock, .roster-grid, .board-bar, .board-grid, .chat-head, .chat-filters, .m-chips, .ll-desktop-only { display: none !important; }
     .m-header { display: flex; flex-direction: column; background: var(--surface); border-bottom: 1px solid var(--outline); flex-shrink: 0; }
     .m-tabbar { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; padding: 5px 8px; background: var(--surface); border-top: 1px solid var(--outline); flex-shrink: 0; }
     .tiling { grid-template-columns: 1fr; gap: 0; }
@@ -762,7 +827,7 @@
   @media(max-width:380px){#mSavedBadge{display:none}.m-brand-wrap .m-sq-box{display:none}.m-top-row #mSubline{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
   ::-webkit-scrollbar { width: 6px; height: 6px; }
   ::-webkit-scrollbar-thumb { background: var(--outline); border-radius: 99px; }
-  .roster-grid {max-height:36%;overflow:auto}
+  .roster-grid {overflow-y:auto}
   .agent-card > div:last-child > div:first-child {flex-wrap:wrap}
   .a-quick {flex-wrap:wrap;margin-left:0}
   .k-top,.k-foot {flex-wrap:wrap;gap:4px}
@@ -866,9 +931,8 @@
   <div class="tiling">
     <!-- LEFT PANE (68%) -->
     <section class="pane retro-pane pane-main">
-      <!-- WS 1: LIVING ROSTER + KANBAN BOARD -->
+      <!-- WS 1: KANBAN BOARD (LEFT PANE — FULL HEIGHT) -->
       <div id="ws-board" class="ws-view active">
-        <div id="agentsBar" class="roster-grid"></div>
         <!-- Mobile Board Layout (code 3) -->
         <div class="m-board-only">
           <div id="mAgentStrip" class="m-agent-strip"></div>
@@ -1032,8 +1096,15 @@ agent-browser snapshot --session sqad_t0001</pre>
       </div>
     </section>
 
-    <!-- RIGHT PANE (32%): STITCH LIVE TEAM CHAT -->
+    <!-- RIGHT PANE (32%): MODELS ON TOP + LIVE TEAM CHAT -->
     <aside class="pane retro-pane pane-chat">
+      <div class="roster-dock">
+        <div class="roster-dock-head">
+          <span data-i="modelsHead">Команда моделей</span>
+          <span id="modelsLiveBadge" style="font-family:var(--mono);font-size:10.5px;color:var(--ochre)">live</span>
+        </div>
+        <div id="agentsBar" class="roster-grid"></div>
+      </div>
       <div class="chat-head">
         <h3 data-i="chatTitle">Team Chat</h3>
         <span id="onlineLabel" style="font-family:var(--mono);font-size:11.5px;color:var(--sage)">4 online</span>
@@ -1407,7 +1478,7 @@ const I18N = {
     showPlans: 'Плани', showSubs: 'Підплани', showMem: 'Пам’ять', showSubsAg: 'Субагенти',
     tier0Head: 'Рівень 0 · Паспорт проєкту (.sqad/brief.md)', saveBrief: 'Зберегти паспорт',
     injectBrowser: 'Вшивати в Prompt Capsule кожної задачі',
-    chatTitle: 'Чат команди', fAll: 'Усі', fOwner: 'Власник', fDec: 'Рішення', fAlert: 'Стоп-крани',
+    chatTitle: 'Чат команди', modelsHead: 'Команда моделей', fAll: 'Усі', fOwner: 'Власник', fDec: 'Рішення', fAlert: 'Стоп-крани',
     obTitle: 'Як команді до тебе звертатися?', obAskName: 'Як команді до тебе звертатися?',
     obBanter: 'Тон спілкування в чаті (Humor Mechanics + Persona Duel)', obStart: 'Запустити sqad →',
     wizTitle: 'Стартове налаштування sqad', ws1: 'Профіль', ws2: 'Команда', ws3: 'Середовище', ws4: 'Старт',
@@ -1438,7 +1509,7 @@ const I18N = {
     showPlans: 'Plans', showSubs: 'Sub-plans', showMem: 'Memory', showSubsAg: 'Subagents',
     tier0Head: 'Tier 0 · Project Brief (.sqad/brief.md)', saveBrief: 'Save Brief',
     injectBrowser: 'Inject into every Task Prompt Capsule',
-    chatTitle: 'Team Chat', fAll: 'All', fOwner: 'Owner', fDec: 'Decisions', fAlert: 'Alerts',
+    chatTitle: 'Team Chat', modelsHead: 'AI Squad', fAll: 'All', fOwner: 'Owner', fDec: 'Decisions', fAlert: 'Alerts',
     obTitle: 'How should the team address you?', obAskName: 'How should the team address you?',
     obBanter: 'Chat tone (Humor Mechanics + Persona Duel)', obStart: 'Launch sqad →',
     wizTitle: 'sqad First-Run Setup', ws1: 'Profile', ws2: 'Squad', ws3: 'Environment', ws4: 'Launch',
@@ -1714,6 +1785,86 @@ function openTaskInChat(tid) {
   if (inp) { inp.value = `#${String(tid).padStart(4,'0')} `; inp.focus(); }
 }
 
+let PREV_AGENT_TASKS = null;
+let PREV_TASK_STATUS = null;
+
+function animateTaskPickup(agent, taskId) {
+  const cardEl = document.querySelector(`[data-task-card="${taskId}"]`);
+  const agEl = document.querySelector(`[data-agent-card="${agent.id}"]`);
+  if (agEl) {
+    agEl.classList.remove('just-grabbed');
+    void agEl.offsetWidth;
+    agEl.classList.add('just-grabbed');
+  }
+  if (!cardEl) return;
+
+  // If both agent card (right) and task card (left) are visible, fly a glowing medallion across an arc!
+  const ar = agEl ? agEl.getBoundingClientRect() : null;
+  const tr = cardEl.getBoundingClientRect();
+  if (ar && ar.width > 0 && tr.width > 0 && !isMobileLayout()) {
+    const color = agent.color || '#d6a85c';
+    const x1 = ar.left + 16, y1 = ar.top + ar.height / 2;
+    const x2 = tr.left + tr.width / 2, y2 = tr.top + tr.height / 2;
+    const cx = (x1 + x2) / 2;
+    const cy = Math.min(y1, y2) - Math.min(110, Math.max(40, Math.abs(x1 - x2) * 0.16));
+
+    // Glowing arc trail
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('class', 'pickup-overlay');
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('d', `M ${x1} ${y1} Q ${cx} ${cy} ${x2} ${y2}`);
+    path.setAttribute('fill', 'none');
+    path.setAttribute('stroke', color);
+    path.setAttribute('stroke-width', '2.5');
+    path.setAttribute('stroke-linecap', 'round');
+    path.setAttribute('stroke-dasharray', '6 5');
+    path.setAttribute('opacity', '0.82');
+    svg.appendChild(path);
+    document.body.appendChild(svg);
+
+    // Flying agent pill
+    const flyer = document.createElement('div');
+    flyer.className = 'pickup-flyer';
+    flyer.style.background = color;
+    flyer.style.color = '#11100f';
+    flyer.innerHTML = `<span class="pf-av" style="color:${color}">${esc((agent.name || 'A').slice(0,1).toUpperCase())}</span><span>⚡ #${String(taskId).padStart(4,'0')}</span>`;
+    document.body.appendChild(flyer);
+
+    const dur = 640;
+    const t0 = performance.now();
+    function step(nowMs) {
+      const raw = Math.min(1, (nowMs - t0) / dur);
+      const u = 1 - Math.pow(1 - raw, 3); // easeOutCubic
+      const inv = 1 - u;
+      const x = inv * inv * x1 + 2 * inv * u * cx + u * u * x2;
+      const y = inv * inv * y1 + 2 * inv * u * cy + u * u * y2;
+      const sc = 0.88 + Math.sin(raw * Math.PI) * 0.24;
+      flyer.style.transform = `translate(${x - 36}px, ${y - 14}px) scale(${sc})`;
+      flyer.style.opacity = raw > 0.85 ? String((1 - raw) / 0.15) : '1';
+      path.setAttribute('opacity', String((1 - raw) * 0.85));
+      if (raw < 1) {
+        requestAnimationFrame(step);
+      } else {
+        flyer.remove();
+        svg.remove();
+        const landed = document.querySelector(`[data-task-card="${taskId}"]`);
+        if (landed) {
+          landed.classList.remove('just-picked');
+          void landed.offsetWidth;
+          landed.classList.add('just-picked');
+          setTimeout(() => landed.classList.remove('just-picked'), 850);
+        }
+      }
+    }
+    requestAnimationFrame(step);
+  } else {
+    cardEl.classList.remove('just-picked');
+    void cardEl.offsetWidth;
+    cardEl.classList.add('just-picked');
+    setTimeout(() => cardEl.classList.remove('just-picked'), 850);
+  }
+}
+
 function render(s) {
   STATE = s;
   applyI18n();
@@ -1786,7 +1937,10 @@ function render(s) {
   document.getElementById('llThink').textContent = `🧠 Think: ${defTh}`;
   document.getElementById('onlineLabel').textContent = localChat ? ready.length+' / '+s.agents.length+' CLI' : `${s.agents.length} ${LANG==='uk'?'у команді':'agents'}`;
 
-  // Stitch Living Team Roster (Solo / Lead + real-time Subagents / Resting)
+  const mlb = document.getElementById('modelsLiveBadge');
+  if (mlb) mlb.textContent = activeAgents + activeSubs > 0 ? `⚡ ${activeAgents} active` : `${s.agents.length} ready`;
+
+  // Stitch Living Team Roster (Docked Right Pane: Solo / Lead + Subagents / Resting)
   document.getElementById('agentsBar').innerHTML = s.agents.map(a => {
     const subs = a.subagents || [];
     const isLead = subs.length > 0 || a.status === 'orchestrating';
@@ -1814,7 +1968,7 @@ function render(s) {
       </div>`;
     }).join('')}</div>` : '';
 
-    return `<article class="${cardCls}">
+    return `<article class="${cardCls}" data-agent-card="${esc(a.id)}">
       <div class="a-row">
         <div class="a-badge tactile-btn" style="background:${badgeBg}">${esc(a.name.slice(0,1).toUpperCase())}</div>
         <div class="a-head">
@@ -1859,7 +2013,8 @@ function render(s) {
     if (!list.length) { el.innerHTML = `<div class="empty-col">${esc(t('empty'))}</div>`; continue; }
     el.innerHTML = list.map(tk => {
       const hasMissing = tk.missing_files && tk.missing_files.length > 0;
-      const cls = ['k-card tactile-card', tk.status === 'needs_owner' ? 'owner-wait' : '', hasMissing ? 'has-missing' : ''].join(' ');
+      const isWorkCard = tk.status === 'in_progress';
+      const cls = ['k-card tactile-card', isWorkCard ? 'is-active-work' : '', tk.status === 'needs_owner' ? 'owner-wait' : '', hasMissing ? 'has-missing' : ''].join(' ');
       let subTot = 0, subDone = 0;
       const segs = (tk.plans || []).map(p => {
         for (const sp of (p.subplans || [])) { subTot++; if (sp.done) subDone++; }
@@ -1875,7 +2030,7 @@ function render(s) {
            </div>` : '';
       const thBadge = tk.thinking_level && tk.thinking_level !== 'auto'
         ? ` · <span style="color:var(--slate)">🧠 ${esc(tk.thinking_level)}</span>` : '';
-      return `<div class="${cls}" draggable="true" ondragstart="dragTask(event,${tk.id})" onclick="openTask(${tk.id})">
+      return `<div class="${cls}" data-task-card="${tk.id}" draggable="true" ondragstart="dragTask(event,${tk.id})" onclick="openTask(${tk.id})">
         <div class="k-top">
           <span><span class="k-id">#${String(tk.id).padStart(4,'0')}</span> · <span style="color:var(--muted)">${esc(tk.kind)}</span>${thBadge}</span>
           <span class="${tokCls} tabular">~${tk.est_tokens}t</span>
@@ -1973,6 +2128,25 @@ function render(s) {
     }).join('');
   }
   if (atBottom) feed.scrollTop = feed.scrollHeight;
+
+  // Detect newly picked-up tasks and trigger smooth flying pickup animations!
+  if (PREV_AGENT_TASKS !== null && PREV_TASK_STATUS !== null) {
+    const animated = new Set();
+    for (const a of s.agents) {
+      if (a.current_task && PREV_AGENT_TASKS[a.id] !== a.current_task) {
+        animated.add(a.current_task);
+        setTimeout(() => animateTaskPickup(a, a.current_task), 30);
+      }
+    }
+    for (const tk of s.tasks) {
+      if (tk.status === 'in_progress' && PREV_TASK_STATUS[tk.id] && PREV_TASK_STATUS[tk.id] !== 'in_progress' && !animated.has(tk.id)) {
+        const ag = s.agents.find(x => x.id === tk.assignee) || s.agents[0];
+        if (ag) setTimeout(() => animateTaskPickup(ag, tk.id), 30);
+      }
+    }
+  }
+  PREV_AGENT_TASKS = Object.fromEntries(s.agents.map(a => [a.id, a.current_task || null]));
+  PREV_TASK_STATUS = Object.fromEntries(s.tasks.map(t => [t.id, t.status]));
 
   // Render Mobile Header, Pinned Owner Banner, Agent Strip, Stacked Board & Tab Badges
   renderMobileWidgets(s, pct, now);
@@ -2466,7 +2640,7 @@ function openOnboarding(allowClose) {
   if (STATE) {
     document.getElementById('obName').value = STATE.config.owner_name || '';
     document.getElementById('obProjectName').value = STATE.config.project_name || '';
-    document.getElementById('wizProjPath').textContent = STATE.project_dir || '';
+    document.getElementById('wizProjPath').textContent = (STATE.project_dir || '').replace(/^\\\\\?\\/, '');
     document.getElementById('obBanter').value = STATE.config.banter_level || 'spicy';
     document.getElementById('obBrowser').checked = !!STATE.config.agent_browser_default;
     document.getElementById('obBrief').value = STATE.brief || '';
@@ -2573,26 +2747,36 @@ function renderWizAgents() {
     const fem = a.gender === 'female';
     const sleepPreview = LANG === 'uk' ? (fem ? '🌙 Лягла спатки · 15m' : '🌙 Ліг спатки · 15m') : '🌙 Sleeping · 15m';
     const readyPreview = LANG === 'uk' ? (fem ? '✨ Вільна' : '✨ Вільний') : '✨ Ready';
+    const presets = ['claude -p', 'codex exec', 'agy -p', 'gemini -p'];
+    const curCmd = (a.cli_cmd || '').trim();
+    const opts = presets.includes(curCmd) ? presets : (curCmd ? [curCmd, ...presets] : presets);
     return `<div class="wiz-agent-row">
-      <div class="wiz-ag-av" style="color:${esc(a.color)}">${esc((a.name||'A').slice(0,1).toUpperCase())}</div>
-      <input class="inp" style="padding:5px 7px;font-size:12px" value="${esc(a.name)}" oninput="WIZ_AGENTS[${idx}].name=this.value" placeholder="Name" />
-      <select class="inp" style="padding:5px 6px;font-size:11.5px" onchange="WIZ_AGENTS[${idx}].gender=this.value;renderWizAgents()">
-        <option value="male" ${a.gender==='male'?'selected':''}>${LANG==='uk'?'він':'he/him'}</option>
-        <option value="female" ${a.gender==='female'?'selected':''}>${LANG==='uk'?'вона':'she/her'}</option>
-        <option value="neutral" ${a.gender==='neutral'?'selected':''}>${LANG==='uk'?'нейтр.':'they'}</option>
-      </select>
-      <input class="inp" style="padding:5px 7px;font-size:11.5px" value="${esc(a.role)}" oninput="WIZ_AGENTS[${idx}].role=this.value" placeholder="Role" />
-      <select class="inp" style="padding:5px 6px;font-size:11px;font-family:var(--mono)" onchange="WIZ_AGENTS[${idx}].thinking_level=this.value" title="Thinking effort">
-        <option value="inherit" ${(a.thinking_level||'inherit')==='inherit'?'selected':''}>🧠 inherit</option>
-        <option value="low" ${a.thinking_level==='low'?'selected':''}>⚡ low</option>
-        <option value="medium" ${a.thinking_level==='medium'?'selected':''}>medium</option>
-        <option value="high" ${a.thinking_level==='high'?'selected':''}>🧠 high</option>
-        <option value="xhigh" ${a.thinking_level==='xhigh'?'selected':''}>🔥 xhigh</option>
-      </select>
-      <input class="inp" style="padding:5px 7px;font-size:11px;font-family:var(--mono)" value="${esc(a.cli_cmd)}" oninput="WIZ_AGENTS[${idx}].cli_cmd=this.value" placeholder="CLI command" />
-      <label style="font-size:11px;color:var(--muted);white-space:nowrap;cursor:pointer">
-        <input type="checkbox" ${a.can_write?'checked':''} onchange="WIZ_AGENTS[${idx}].can_write=this.checked" /> write
-      </label>
+      <div class="wiz-ag-r1">
+        <div class="wiz-ag-av" style="color:${esc(a.color)}">${esc((a.name||'A').slice(0,1).toUpperCase())}</div>
+        <input class="inp" style="padding:5px 7px;font-size:12px;min-width:0" value="${esc(a.name)}" oninput="WIZ_AGENTS[${idx}].name=this.value" placeholder="Name" />
+        <select class="inp" style="padding:5px 6px;font-size:11.5px;min-width:0" onchange="WIZ_AGENTS[${idx}].gender=this.value;renderWizAgents()">
+          <option value="male" ${a.gender==='male'?'selected':''}>${LANG==='uk'?'він':'he/him'}</option>
+          <option value="female" ${a.gender==='female'?'selected':''}>${LANG==='uk'?'вона':'she/her'}</option>
+          <option value="neutral" ${a.gender==='neutral'?'selected':''}>${LANG==='uk'?'нейтр.':'they'}</option>
+        </select>
+        <input class="inp" style="padding:5px 7px;font-size:11.5px;min-width:0" value="${esc(a.role)}" oninput="WIZ_AGENTS[${idx}].role=this.value" placeholder="Role" />
+        ${WIZ_AGENTS.length > 1 ? `<button type="button" class="mini-icon-btn" onclick="WIZ_AGENTS.splice(${idx},1);renderWizAgents()" title="Remove agent">✕</button>` : '<span></span>'}
+      </div>
+      <div class="wiz-ag-r2">
+        <select class="inp" style="padding:5px 6px;font-size:11px;font-family:var(--mono);min-width:0" onchange="WIZ_AGENTS[${idx}].thinking_level=this.value" title="Thinking effort">
+          <option value="inherit" ${(a.thinking_level||'inherit')==='inherit'?'selected':''}>🧠 inherit</option>
+          <option value="low" ${a.thinking_level==='low'?'selected':''}>⚡ low</option>
+          <option value="medium" ${a.thinking_level==='medium'?'selected':''}>medium</option>
+          <option value="high" ${a.thinking_level==='high'?'selected':''}>🧠 high</option>
+          <option value="xhigh" ${a.thinking_level==='xhigh'?'selected':''}>🔥 xhigh</option>
+        </select>
+        <select class="inp" style="padding:5px 7px;font-size:11px;font-family:var(--mono);min-width:0" onchange="WIZ_AGENTS[${idx}].cli_cmd=this.value" title="CLI preset">
+          ${opts.map(p => `<option value="${esc(p)}" ${curCmd===p?'selected':''}>${esc(p)}</option>`).join('')}
+        </select>
+        <label style="font-size:11px;color:var(--muted);white-space:nowrap;cursor:pointer">
+          <input type="checkbox" ${a.can_write?'checked':''} onchange="WIZ_AGENTS[${idx}].can_write=this.checked" /> write
+        </label>
+      </div>
       <div class="wiz-ag-preview">
         <span>Preview: <b style="color:var(--sage)">${readyPreview}</b> · <b style="color:var(--slate)">${sleepPreview}</b></span>
       </div>

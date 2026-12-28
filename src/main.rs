@@ -19,8 +19,9 @@ use std::process::Command;
 fn main() {
     let mut project_dir = env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
     let mut port: u16 = 4747;
+    let mut explicit_port = false;
     let mut live_cli = false;
-    let mut open_browser = false;
+    let mut open_browser = true;
     let mut lan = false;
     let mut custom_pin: Option<String> = None;
 
@@ -38,6 +39,7 @@ fn main() {
                 };
                 match args[i].as_str() {
                     "--port" => {
+                        explicit_port = true;
                         port = value
                             .parse::<u16>()
                             .ok()
@@ -60,19 +62,21 @@ fn main() {
             "--lan" => lan = true,
             "--live" => live_cli = true,
             "--open" => open_browser = true,
+            "--no-open" => open_browser = false,
             "--help" | "-h" => {
                 println!(
                     "sqad v0.8.0 — Hyprland-styled autonomous AI team orchestrator (Desktop + Mobile)\n\
-                     Usage: sqad [--project <PATH>] [--port <PORT>] [--local | --lan --pin <CODE>] [--live] [--open]\n\
+                     Usage: sqad [--project <PATH>] [--port <PORT>] [--local | --lan --pin <CODE>] [--live] [--open | --no-open]\n\
                      \n\
                      Options:\n\
                        -p, --project <PATH>  Target project directory (default: current dir)\n\
-                           --port <PORT>     HTTP port (default: 4747)\n\
+                           --port <PORT>     HTTP port (default: 4747, auto-fallback if busy)\n\
                            --local           Bind 127.0.0.1 only (default)\n\
                            --lan             Enable phone access on trusted networks (requires PIN)\n\
                            --pin <CODE>      6 to 12 digits, or use SQAD_PIN\n\
                            --live            Enable live CLI execution (claude/codex/gemini)\n\
-                           --open            Open browser automatically"
+                           --open            Open browser automatically (default)\n\
+                           --no-open         Do not open browser on startup"
                 );
                 return;
             }
@@ -110,10 +114,25 @@ fn main() {
     };
     std::env::remove_var("SQAD_PIN");
     let host = if lan { "0.0.0.0" } else { "127.0.0.1" };
-    let listener = std::net::TcpListener::bind((host, port)).unwrap_or_else(|e| {
-        eprintln!("Bind failed: {e}");
-        std::process::exit(1)
-    });
+    let listener = if explicit_port {
+        std::net::TcpListener::bind((host, port)).unwrap_or_else(|e| {
+            eprintln!("Bind failed on {host}:{port}: {e}");
+            std::process::exit(1)
+        })
+    } else {
+        let mut bound = None;
+        for cand in port..=port.saturating_add(20) {
+            if let Ok(l) = std::net::TcpListener::bind((host, cand)) {
+                port = cand;
+                bound = Some(l);
+                break;
+            }
+        }
+        bound.unwrap_or_else(|| {
+            eprintln!("Bind failed on {host}:{port}..{}", port.saturating_add(20));
+            std::process::exit(1)
+        })
+    };
     let state = store::AppState::open(project_dir.clone(), live_cli).unwrap_or_else(|e| {
         eprintln!("sqad: {e}");
         std::process::exit(1)
@@ -183,12 +202,18 @@ fn main() {
     );
 
     if open_browser {
-        #[cfg(target_os = "windows")]
-        let _ = Command::new("cmd").args(["/C", "start", "", &url]).spawn();
-        #[cfg(target_os = "macos")]
-        let _ = Command::new("open").arg(&url).spawn();
-        #[cfg(target_os = "linux")]
-        let _ = Command::new("xdg-open").arg(&url).spawn();
+        let open_url = url.clone();
+        std::thread::spawn(move || {
+            std::thread::sleep(std::time::Duration::from_millis(180));
+            #[cfg(target_os = "windows")]
+            let _ = Command::new("cmd")
+                .args(["/C", "start", "", &open_url])
+                .spawn();
+            #[cfg(target_os = "macos")]
+            let _ = Command::new("open").arg(&open_url).spawn();
+            #[cfg(target_os = "linux")]
+            let _ = Command::new("xdg-open").arg(&open_url).spawn();
+        });
     }
 
     if let Err(e) = http::serve(listener, state) {
